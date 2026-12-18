@@ -99,9 +99,7 @@ export const searchAcademicPapers = async (req: Request, res: Response) => {
     if (!query) {
       return res.status(400).json({ error: 'query is required' });
     }
-    const openalexKey = process.env.OPENALEX_API_KEY || '';
-    let oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(String(query))}&per_page=${limit}`;
-    if (openalexKey) oaUrl += `&api_key=${openalexKey}`;
+    const oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(String(query))}&per_page=${limit}`;
 
     const oaRes = await axios.get(oaUrl, {
       headers: { 'User-Agent': 'ResearcherGPT/1.0 (mailto:support@researchergpt.io)' },
@@ -173,7 +171,7 @@ export const deleteCitation = async (req: Request, res: Response) => {
 export const updateCitation = async (req: Request, res: Response) => {
   try {
     const { citationId } = req.params;
-    const { doi, title, authors, journal, year, volume, issue, pages, publisher, apa, mla, ieee, chicago, harvard } = req.body;
+    const { doi, title, authors, journal, year, publishDate, url, volume, issue, pages, publisher, apa, mla, ieee, chicago, harvard } = req.body;
 
     const citation = await Citation.findById(citationId);
     if (!citation) {
@@ -181,10 +179,12 @@ export const updateCitation = async (req: Request, res: Response) => {
     }
 
     if (doi !== undefined) citation.doi = doi;
+    if (url !== undefined) citation.url = url;
     if (title !== undefined) citation.title = title;
     if (authors !== undefined) citation.authors = authors;
     if (journal !== undefined) citation.journal = journal;
     if (year !== undefined) citation.year = year;
+    if (publishDate !== undefined) citation.publishDate = publishDate;
     if (volume !== undefined) citation.volume = volume;
     if (issue !== undefined) citation.issue = issue;
     if (pages !== undefined) citation.pages = pages;
@@ -192,11 +192,11 @@ export const updateCitation = async (req: Request, res: Response) => {
 
     const styles = generateFallbackStyles(citation);
     citation.styles = {
-      apa: apa !== undefined ? apa : (citation.styles?.apa || styles.apa),
-      mla: mla !== undefined ? mla : (citation.styles?.mla || styles.mla),
-      ieee: ieee !== undefined ? ieee : (citation.styles?.ieee || styles.ieee),
-      chicago: chicago !== undefined ? chicago : (citation.styles?.chicago || styles.chicago),
-      harvard: harvard !== undefined ? harvard : (citation.styles?.harvard || styles.harvard),
+      apa: apa !== undefined && apa !== '' ? apa : styles.apa,
+      mla: mla !== undefined && mla !== '' ? mla : styles.mla,
+      ieee: ieee !== undefined && ieee !== '' ? ieee : styles.ieee,
+      chicago: chicago !== undefined && chicago !== '' ? chicago : styles.chicago,
+      harvard: harvard !== undefined && harvard !== '' ? harvard : styles.harvard,
     };
 
     const primaryAuthor = citation.authors?.[0]?.split(' ')?.pop() || 'Unknown';

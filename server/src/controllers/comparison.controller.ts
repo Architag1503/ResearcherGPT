@@ -206,6 +206,7 @@ export const getComparisonMatrix = async (req: Request, res: Response) => {
           {
             project_id: projectId,
             paper_ids: papers.map((p) => p._id.toString()),
+            user_id: userId,
             user_api_keys: userKeys,
           },
           { timeout: 30000 }

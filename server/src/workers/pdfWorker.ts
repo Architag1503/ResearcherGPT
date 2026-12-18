@@ -81,6 +81,8 @@ try {
             reuse_paper_id: reusePaperId,
             storage_url: storageUrl,
             file_path: '',
+            user_gemini_key: userGeminiKey || userApiKeys?.gemini || null,
+            user_api_keys: userApiKeys || (userGeminiKey ? { gemini: userGeminiKey } : null),
           });
 
           if (!response.data.success) {

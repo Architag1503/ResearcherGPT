@@ -25,6 +25,7 @@ from rag.hybrid_retriever import retrieve_hybrid
 from agents.router import agent_workflow, call_llm, report_progress
 from services.learning_service import generate_learning_node_details, answer_learning_node_question
 from services.formatex_service import FormaTeXService
+from services.token_tracker import set_token_context, reset_token_context
 
 app = FastAPI(title="ResearcherGPT AI Service", version="1.0.0")
 
@@ -38,6 +39,27 @@ app.add_middleware(
 
 EXPRESS_API_URL = os.getenv("EXPRESS_API_URL", "http://localhost:5000")
 
+
+def _has_user_ai_key(user_api_keys: Optional[Dict[str, Any]], include_visual_providers: bool = False) -> bool:
+    if not isinstance(user_api_keys, dict):
+        return False
+    candidate_fields = [
+        "groq", "groqApiKey", "GROQ_API_KEY",
+        "gemini", "geminiApiKey", "GEMINI_API_KEY",
+        "openai", "openaiApiKey", "OPENAI_API_KEY",
+        "anthropic", "anthropicApiKey", "ANTHROPIC_API_KEY",
+        "qwen", "qwenApiKey", "dashscope", "dashscopeApiKey", "QWEN_API_KEY", "DASHSCOPE_API_KEY",
+    ]
+    if include_visual_providers:
+        candidate_fields.extend([
+            "napkin", "napkinApiKey", "NAPKIN_API_KEY",
+        ])
+    for key_name in candidate_fields:
+        val = user_api_keys.get(key_name)
+        if isinstance(val, str) and len(val.strip()) > 3 and "your_" not in val.lower():
+            return True
+    return False
+
 # Request Models
 class ProcessPDFRequest(BaseModel):
     paper_id: str
@@ -47,16 +69,19 @@ class ProcessPDFRequest(BaseModel):
     storage_url: Optional[str] = None
     reuse_paper_id: Optional[str] = None
     user_gemini_key: Optional[str] = None  # Per-user Gemini API key to avoid server quota exhaustion
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 class GenerateGraphRequest(BaseModel):
     project_id: str
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 class ChatStreamRequest(BaseModel):
     query: str
     project_id: str
     session_id: str
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 class AgentRunRequest(BaseModel):
@@ -66,16 +91,19 @@ class AgentRunRequest(BaseModel):
     workflow_type: str = "paper"
     format: str = "IEEE"
     pages: int = 5
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 
 class ComparisonRequest(BaseModel):
     project_id: str
     paper_ids: List[str]
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 @app.post("/api/pdf/process")
 def process_pdf(req: ProcessPDFRequest):
+    ctx_tok = set_token_context(user_id=req.user_id, operation="PDF Parsing & Indexing", project_id=req.project_id)
     try:
         # Stage 11: Deduplication — Reuse existing vectors
         if req.reuse_paper_id:
@@ -206,6 +234,7 @@ def process_pdf(req: ProcessPDFRequest):
 
 @app.post("/api/graph/generate")
 def generate_graph(req: GenerateGraphRequest):
+    set_token_context(user_id=req.user_id, operation="Knowledge Graph Generation", project_id=req.project_id)
     try:
         # Fetch papers from Express server
         res = requests.get(f"{EXPRESS_API_URL}/api/papers?projectId={req.project_id}", timeout=15)
@@ -213,6 +242,24 @@ def generate_graph(req: GenerateGraphRequest):
             raise Exception("Failed to fetch papers from Express backend")
         
         papers = res.json()
+        if not isinstance(papers, list):
+            papers = []
+
+        # Also incorporate citations if papers list is empty so generated-paper projects build a real graph
+        if not papers:
+            try:
+                cit_res = requests.get(f"{EXPRESS_API_URL}/api/citations?projectId={req.project_id}", timeout=10)
+                if cit_res.status_code == 200 and isinstance(cit_res.json(), list):
+                    for idx, c in enumerate(cit_res.json()):
+                        papers.append({
+                            "_id": c.get("_id") or f"cit_{idx}",
+                            "title": c.get("title") or "Referenced Study",
+                            "authors": c.get("authors") or [],
+                            "abstract": f"Journal: {c.get('journal', '')}. Year: {c.get('year', '')}.",
+                            "year": c.get("year") or 2024,
+                        })
+            except Exception:
+                pass
         
         # Build network graph using strictly user keys (with heuristic fallback)
         graph_data = build_project_graph(req.project_id, papers, user_api_keys=req.user_api_keys)
@@ -231,6 +278,7 @@ def generate_graph(req: GenerateGraphRequest):
 
 @app.post("/api/chat/stream")
 def chat_stream(req: ChatStreamRequest):
+    set_token_context(user_id=req.user_id, operation="AI RAG Chat", project_id=req.project_id)
     # Stage 7: Multi-Index Hybrid KG-boosted Retrieval
     try:
         sources = retrieve_hybrid(req.project_id, req.query, limit=5, user_api_keys=req.user_api_keys)
@@ -248,7 +296,10 @@ def chat_stream(req: ChatStreamRequest):
         prompt = f"Using these context chunks:\n{context_str}\n\nAnswer the user's question: {req.query}"
         system = "You are a helpful academic RAG chatbot assistant. Synthesize a concise response backed by the contexts. Include citation keys if relevant."
 
-        # Query LLM (either Gemini or fallback, honoring user custom keys)
+        # Query LLM strictly using user custom keys
+        if not _has_user_ai_key(req.user_api_keys):
+            yield f"data: {json.dumps({'type': 'error', 'error': 'API_KEY_REQUIRED', 'provider': 'LLM', 'message': 'Your personal API keys are required. Please configure your keys in Settings.'})}\n\n"
+            return
         try:
             response_text = call_llm(system, prompt, user_api_keys=req.user_api_keys)
         except Exception as llm_err:
@@ -268,7 +319,14 @@ def chat_stream(req: ChatStreamRequest):
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
-def run_agent_workflow_in_background(run_id: str, project_id: str, query: str, workflow_type: str = "paper", format: str = "IEEE", pages: int = 5, user_api_keys: Optional[Dict[str, Any]] = None):
+def run_agent_workflow_in_background(run_id: str, project_id: str, query: str, workflow_type: str = "paper", format: str = "IEEE", pages: int = 5, user_api_keys: Optional[Dict[str, Any]] = None, user_id: Optional[str] = None):
+    op_label = {
+        "proposal": "Proposal Generation",
+        "survey": "Survey Generation",
+        "review": "Peer Review Generation",
+        "paper": f"Paper Generation ({format})",
+    }.get(workflow_type, f"Agent Workflow ({workflow_type})")
+    set_token_context(user_id=user_id, operation=op_label, project_id=project_id)
     if workflow_type == "proposal":
         report_progress(run_id, "Proposal Generation", "running", logs="Executing multi-agent proposal flow...")
         try:
@@ -377,41 +435,133 @@ def run_agent_workflow_in_background(run_id: str, project_id: str, query: str, w
 
 @app.post("/api/agent/run")
 def trigger_agent(req: AgentRunRequest, bg_tasks: BackgroundTasks):
+    if not _has_user_ai_key(req.user_api_keys):
+        raise HTTPException(
+            status_code=402,
+            detail="API_KEY_REQUIRED: User-entered AI API keys are required. Personal server keys are disabled.",
+        )
     # Execute workflow in background task with user keys
-    bg_tasks.add_task(run_agent_workflow_in_background, req.run_id, req.project_id, req.query, req.workflow_type, req.format, req.pages, req.user_api_keys)
+    bg_tasks.add_task(run_agent_workflow_in_background, req.run_id, req.project_id, req.query, req.workflow_type, req.format, req.pages, req.user_api_keys, req.user_id)
     return {"status": "running"}
+
+def _safe_cell_str(val: Any, fallback: str = "N/A") -> str:
+    if val is None:
+        return fallback
+    if isinstance(val, list):
+        joined = ", ".join(str(v).strip() for v in val if v is not None and str(v).strip())
+        return joined or fallback
+    if isinstance(val, dict):
+        joined = ", ".join(f"{k}: {v}" for k, v in val.items() if v is not None)
+        return joined or fallback
+    text = str(val).strip()
+    return text if text else fallback
+
+
+def _extract_structured_paper_row(p: Dict[str, Any]) -> Dict[str, Any]:
+    import re
+    title = _safe_cell_str(p.get("title"), "Untitled Study")
+    authors = _safe_cell_str(p.get("authors"), "Unknown Author")
+    year = p.get("year") or "N/A"
+    abstract = str(p.get("abstract") or "")
+    meta = p.get("metadata") if isinstance(p.get("metadata"), dict) else {}
+
+    method = _safe_cell_str(meta.get("method"), "")
+    dataset = _safe_cell_str(meta.get("dataset"), "")
+    results = _safe_cell_str(meta.get("results"), "")
+    limitation = _safe_cell_str(meta.get("limitation"), "")
+    accuracy = _safe_cell_str(meta.get("accuracy"), "")
+
+    if not method:
+        m = re.search(r"Method:\s*([^.]+)", abstract, re.IGNORECASE)
+        if m:
+            method = m.group(1).strip()
+    if not dataset:
+        m = re.search(r"Dataset:\s*([^.]+)", abstract, re.IGNORECASE)
+        if m:
+            dataset = m.group(1).strip()
+    if not results:
+        m = re.search(r"Results:\s*([^.]+)", abstract, re.IGNORECASE)
+        if m:
+            results = m.group(1).strip()
+    if not limitation:
+        m = re.search(r"Limitation:\s*([^.]+)", abstract, re.IGNORECASE)
+        if m:
+            limitation = m.group(1).strip()
+
+    if not accuracy:
+        acc_m = re.search(r"(\d{1,3}(?:\.\d+)?%|\b0?\.\d+\s*(?:F1|BLEU|ROUGE|Recall|AUC)\b)", f"{results} {abstract}", re.IGNORECASE)
+        accuracy = acc_m.group(1) if acc_m else ("Reported" if results else "N/A")
+
+    return {
+        "Title": title,
+        "Authors": authors,
+        "Year": year,
+        "Accuracy": accuracy or "N/A",
+        "Method/Models": method or title,
+        "Dataset": dataset or "Domain Corpus",
+        "Strengths": results or (abstract[:160].strip() + ("..." if len(abstract) > 160 else "") if abstract else "Synthesized in project corpus"),
+        "Weaknesses": limitation or "Requires further domain scaling & cross-benchmark validation",
+    }
+
+
+def _normalize_matrix_row(raw: Dict[str, Any], fallback_paper: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    fb = _extract_structured_paper_row(fallback_paper) if fallback_paper else {}
+    lower_map = {str(k).strip().lower(): v for k, v in raw.items()}
+
+    def pick(*keys: str, default: str = "N/A") -> str:
+        for k in keys:
+            if k in raw and raw[k] not in (None, ""):
+                return _safe_cell_str(raw[k], default)
+            lk = k.lower()
+            if lk in lower_map and lower_map[lk] not in (None, ""):
+                return _safe_cell_str(lower_map[lk], default)
+        return default
+
+    year_val = raw.get("Year") or lower_map.get("year") or fb.get("Year", "N/A")
+    return {
+        "Title": pick("Title", "paper", "paper_title", default=str(fb.get("Title", "Untitled Study"))),
+        "Authors": pick("Authors", "author", default=str(fb.get("Authors", "Unknown Author"))),
+        "Year": year_val,
+        "Accuracy": pick("Accuracy", "score", "metric", "performance", default=str(fb.get("Accuracy", "N/A"))),
+        "Method/Models": pick("Method/Models", "Method", "Methods", "Models", "model", "architecture", default=str(fb.get("Method/Models", "N/A"))),
+        "Dataset": pick("Dataset", "datasets", "corpus", default=str(fb.get("Dataset", "N/A"))),
+        "Strengths": pick("Strengths", "strength", "Results", "findings", default=str(fb.get("Strengths", "N/A"))),
+        "Weaknesses": pick("Weaknesses", "weakness", "Limitation", "limitations", default=str(fb.get("Weaknesses", "N/A"))),
+    }
+
 
 @app.post("/api/comparison/matrix")
 def get_comparison_matrix(req: ComparisonRequest):
+    set_token_context(user_id=req.user_id, operation="Literature Comparison Matrix", project_id=req.project_id)
+    columns = ["Title", "Authors", "Year", "Accuracy", "Method/Models", "Dataset", "Strengths", "Weaknesses"]
+    papers_info: List[Dict[str, Any]] = []
     try:
-        # To construct a comparison matrix, we fetch comparative insights for the specified papers.
-        # For each paper, we pull text snippets and prompt the LLM to format comparative rows.
-        papers_info = []
         for p_id in req.paper_ids:
             res = requests.get(f"{EXPRESS_API_URL}/api/papers/{p_id}", timeout=15)
             if res.status_code == 200:
                 papers_info.append(res.json())
 
         if not papers_info:
-            return {
-                "columns": ["Title", "Authors", "Year", "Accuracy", "Method/Models", "Dataset", "Strengths", "Weaknesses"],
-                "rows": []
-            }
+            return {"columns": columns, "rows": []}
 
+        # First check if all papers already carry rich structured metadata from AgentRun
+        structured_rows = [_extract_structured_paper_row(p) for p in papers_info]
+
+        from agents.router import parse_json_list_of_dicts
         system = (
             "You are an Academic Literature Comparison Assistant.\n"
             "Compare the list of papers provided in the prompt. "
-            "Output exactly a JSON list of objects (one for each paper) containing the keys:\n"
-            "- Title (string)\n"
-            "- Authors (string)\n"
-            "- Year (integer/string)\n"
-            "- Accuracy (string, e.g. 94.2% or N/A)\n"
-            "- Method/Models (string, name of the model/algorithm used)\n"
-            "- Dataset (string, evaluation datasets used)\n"
-            "- Strengths (string)\n"
-            "- Weaknesses (string)"
+            "Output ONLY a valid JSON array (list) of objects, one for each paper, with exact string values for keys:\n"
+            "- Title\n"
+            "- Authors\n"
+            "- Year\n"
+            "- Accuracy (numeric percentage or metric value from the abstract/results, or 'Reported' / 'N/A')\n"
+            "- Method/Models (concise model/architecture/algorithm name)\n"
+            "- Dataset (evaluation datasets or benchmarks)\n"
+            "- Strengths (concise key result or strength)\n"
+            "- Weaknesses (concise limitation or weakness)"
         )
-        
+
         user_prompt = "Papers to compare:\n"
         for p in papers_info:
             user_prompt += (
@@ -420,35 +570,19 @@ def get_comparison_matrix(req: ComparisonRequest):
                 f"Year: {p.get('year')}\n"
                 f"Abstract: {p.get('abstract', '')}\n\n"
             )
-            
+
         res_text = call_llm(system, user_prompt, user_api_keys=req.user_api_keys)
-        rows = json.loads(res_text)
-        
-        return {
-            "columns": ["Title", "Authors", "Year", "Accuracy", "Method/Models", "Dataset", "Strengths", "Weaknesses"],
-            "rows": rows
-        }
+        parsed_rows = parse_json_list_of_dicts(res_text)
+        normalized_rows = [
+            _normalize_matrix_row(r, papers_info[idx] if idx < len(papers_info) else None)
+            for idx, r in enumerate(parsed_rows)
+        ]
+
+        return {"columns": columns, "rows": normalized_rows or structured_rows}
     except Exception as e:
         print(f"Error in comparison matrix: {e}")
-        rows = []
-        for p in papers_info:
-            title = p.get("title", "Unknown")
-            author_str = ", ".join(p.get("authors", [])) or "N/A"
-            year = p.get("year", "N/A")
-            rows.append({
-                "Title": title,
-                "Authors": author_str,
-                "Year": year,
-                "Accuracy": "N/A",
-                "Method/Models": "Heuristic Extraction",
-                "Dataset": "N/A",
-                "Strengths": "Referenced in bibliography",
-                "Weaknesses": "Requires deeper PDF content parsing"
-            })
-        return {
-            "columns": ["Title", "Authors", "Year", "Accuracy", "Method/Models", "Dataset", "Strengths", "Weaknesses"],
-            "rows": rows
-        }
+        rows = [_extract_structured_paper_row(p) for p in papers_info]
+        return {"columns": columns, "rows": rows}
 
 # Graph Learning Node Models & Routes
 class LearningNodeGenerateRequest(BaseModel):
@@ -459,6 +593,7 @@ class LearningNodeGenerateRequest(BaseModel):
     context_papers: List[Dict[str, Any]] = []
     connected_nodes: List[Dict[str, Any]] = []
     connected_links: List[Dict[str, Any]] = []
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 class LearningNodeAskRequest(BaseModel):
@@ -468,10 +603,12 @@ class LearningNodeAskRequest(BaseModel):
     node_type: str
     question: str
     node_details: Dict[str, Any]
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 @app.post("/api/graph/learning-node")
 def generate_node_learning(req: LearningNodeGenerateRequest):
+    set_token_context(user_id=req.user_id, operation="Learning Node Generation", project_id=req.project_id)
     try:
         result = generate_learning_node_details(
             project_id=req.project_id,
@@ -490,6 +627,9 @@ def generate_node_learning(req: LearningNodeGenerateRequest):
 
 @app.post("/api/graph/learning-node/ask")
 def ask_node_learning(req: LearningNodeAskRequest):
+    set_token_context(user_id=req.user_id, operation="Learning Tutor Q&A", project_id=req.project_id)
+    if not _has_user_ai_key(req.user_api_keys):
+        return {"success": False, "error": "API_KEY_REQUIRED: Please enter your AI API keys in Settings."}
     try:
         answer = answer_learning_node_question(
             label=req.label,
@@ -505,10 +645,14 @@ def ask_node_learning(req: LearningNodeAskRequest):
 
 class DescriptionGenerateRequest(BaseModel):
     name: str
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 @app.post("/api/project/generate-description")
 def generate_project_description(req: DescriptionGenerateRequest):
+    set_token_context(user_id=req.user_id, operation="Project Description Generation")
+    if not _has_user_ai_key(req.user_api_keys):
+        return {"success": False, "error": "API_KEY_REQUIRED: Please enter your AI API keys in Settings."}
     try:
         system = (
             "You are an Academic Workspace Description Assistant.\n"
@@ -526,10 +670,14 @@ def generate_project_description(req: DescriptionGenerateRequest):
 class GapsGenerateRequest(BaseModel):
     name: str
     description: str
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 @app.post("/api/project/generate-gaps")
 def generate_project_gaps(req: GapsGenerateRequest):
+    set_token_context(user_id=req.user_id, operation="Research Gap Generation")
+    if not _has_user_ai_key(req.user_api_keys):
+        return {"success": False, "error": "API_KEY_REQUIRED: Please enter your AI API keys in Settings."}
     try:
         system = (
             "You are an Academic Research Gap Assistant.\n"
@@ -587,10 +735,14 @@ def generate_project_gaps(req: GapsGenerateRequest):
 class SingleGapGenerateRequest(BaseModel):
     name: str
     description: str
+    user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
 
 @app.post("/api/project/generate-single-gap")
 def generate_project_single_gap(req: SingleGapGenerateRequest):
+    set_token_context(user_id=req.user_id, operation="Single Gap Generation")
+    if not _has_user_ai_key(req.user_api_keys):
+        return {"success": False, "error": "API_KEY_REQUIRED: Please enter your AI API keys in Settings."}
     try:
         system = (
             "You are an Academic Research Gap Assistant.\n"
@@ -749,17 +901,30 @@ class GenerateVisualRequest(BaseModel):
     visual_type: str = "diagram"  # "diagram" | "table" | "formula"
     raw_content: Optional[str] = None
     size: str = "1024*1024"
+    user_id: Optional[str] = None
+    user_api_keys: Optional[Dict[str, Any]] = None
 
 @app.post("/api/visuals/generate")
 def api_generate_visual(req: GenerateVisualRequest):
     """
     Generates an academic visual (diagram, table figure, or formula figure)
-    using the Qwen AI engine with Napkin AI fallback.
+    strictly using the user's supplied API keys.
     """
+    set_token_context(user_id=req.user_id, operation=f"Visual Generation ({req.visual_type})")
+    if not _has_user_ai_key(req.user_api_keys, include_visual_providers=True):
+        return {
+            "success": False,
+            "error": "API_KEY_REQUIRED: Please enter your API keys in Settings to generate AI visuals."
+        }
     try:
         from services.visual_generator import generate_visual
         effective_prompt = req.prompt or req.raw_content or "Academic system architecture diagram"
-        img_path = generate_visual(effective_prompt, visual_type=req.visual_type, size=req.size)
+        img_path = generate_visual(
+            effective_prompt,
+            visual_type=req.visual_type,
+            size=req.size,
+            user_api_keys=req.user_api_keys,
+        )
         if img_path:
             return {"success": True, "image_url": img_path, "visual_type": req.visual_type}
         return {"success": False, "error": "Visual generation could not produce an image. You can upload or replace visuals manually in Writing Workspace."}

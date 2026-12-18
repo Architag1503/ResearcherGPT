@@ -349,7 +349,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
   // Quick Action: Insert AI Illustration Block
   const handleInsertImage = () => {
     const imageHTML = `
-      <figure class="my-6 p-4 rounded-xl border border-zinc-850 bg-zinc-900/40 text-center">
+      <figure class="my-6 p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 text-center">
         <div class="w-full h-32 rounded-lg bg-gradient-to-tr from-indigo-950 via-zinc-950 to-purple-950 flex flex-col items-center justify-center border border-indigo-500/20 relative overflow-hidden">
           <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.15),transparent_60%)]"></div>
           <span class="text-[10px] font-semibold text-indigo-300 tracking-widest uppercase relative z-10 flex items-center gap-2">
@@ -375,7 +375,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
       .join('');
       
     const currentContent = currentDocSections[activeSectionIdx].content;
-    const combined = currentContent + `<div class="p-3 my-4 bg-zinc-900/50 border border-zinc-800 rounded-lg text-xs leading-relaxed text-zinc-350">${paragraphs}</div>`;
+    const combined = currentContent + `<div class="p-3 my-4 bg-zinc-900/50 border border-zinc-800 rounded-lg text-xs leading-relaxed text-zinc-300">${paragraphs}</div>`;
     handleSectionContentChange(activeSectionIdx, combined);
   };
 
@@ -476,13 +476,13 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
         {/* New Chat Button */}
         <button
           onClick={handleCreateSession}
-          className="flex items-center justify-center gap-2 m-3 py-2.5 px-4 bg-indigo-650 hover:bg-indigo-600 active:bg-indigo-700 text-zinc-100 rounded-lg text-xs font-semibold transition-colors shadow-lg shadow-indigo-650/10 shrink-0"
+          className="flex items-center justify-center gap-2 m-3 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-600 active:bg-indigo-700 text-zinc-100 rounded-lg text-xs font-semibold transition-colors shadow-lg shadow-indigo-600/10 shrink-0"
         >
           <Plus className="w-4 h-4" /> New Chat
         </button>
 
         {/* Chat History Header */}
-        <div className="px-4 py-2 border-t border-b border-zinc-850 bg-zinc-900/30 flex items-center justify-between shrink-0">
+        <div className="px-4 py-2 border-t border-b border-zinc-800 bg-zinc-900/30 flex items-center justify-between shrink-0">
           <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Chat Sessions</span>
           <span className="text-[10px] font-medium text-zinc-600">{sessions.length} chats</span>
         </div>
@@ -500,7 +500,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
                 className={`group relative flex items-center justify-between p-2.5 rounded-lg text-xs transition-all cursor-pointer ${
                   isActive 
                     ? 'bg-zinc-800 border border-zinc-700/50 text-zinc-100' 
-                    : 'text-zinc-405 hover:text-zinc-200 hover:bg-zinc-850 border border-transparent'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 border border-transparent'
                 }`}
               >
                 <div className="flex items-center min-w-0 flex-1">
@@ -536,14 +536,14 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
                         setEditingSessionId(s._id);
                         setEditTitleInput(s.title);
                       }}
-                      className="p-1 rounded hover:bg-zinc-750 text-zinc-500 hover:text-zinc-300 transition-colors"
+                      className="p-1 rounded hover:bg-zinc-700 text-zinc-500 hover:text-zinc-300 transition-colors"
                       title="Rename Chat"
                     >
                       <Edit2 className="w-3 h-3" />
                     </button>
                     <button
                       onClick={(e) => handleDeleteSession(s._id, e)}
-                      className="p-1 rounded hover:bg-zinc-750 text-zinc-500 hover:text-red-400 transition-colors"
+                      className="p-1 rounded hover:bg-zinc-700 text-zinc-500 hover:text-red-400 transition-colors"
                       title="Delete Chat"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -611,11 +611,11 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
         <div className="flex-grow p-4 overflow-y-auto space-y-4">
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-6 select-none max-w-lg mx-auto">
-              <div className="w-12 h-12 rounded-full bg-indigo-650/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 animate-pulse">
+              <div className="w-12 h-12 rounded-full bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 animate-pulse">
                 <Sparkles className="w-6 h-6" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-base font-bold text-zinc-250">Start a Research Conversation</h3>
+                <h3 className="text-base font-bold text-zinc-200">Start a Research Conversation</h3>
                 <p className="text-xs text-zinc-500 leading-relaxed">
                   {selectedDocType === 'generated'
                     ? `You are chatting in workspace focus mode with "${currentDocTitle}". Ask questions or prompt changes to apply them to your manuscript draft.`
@@ -651,11 +651,11 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
                       </span>
                       <div className="grid grid-cols-1 gap-1.5 mt-1">
                         {msg.sources.map((src: any, idx: number) => (
-                          <div key={idx} className="p-2 rounded bg-zinc-950/60 border border-zinc-850 flex items-start gap-2">
-                            <FileText className="w-3.5 h-3.5 text-zinc-550 mt-0.5 shrink-0" />
+                          <div key={idx} className="p-2 rounded bg-zinc-950/60 border border-zinc-800 flex items-start gap-2">
+                            <FileText className="w-3.5 h-3.5 text-zinc-500 mt-0.5 shrink-0" />
                             <div className="min-w-0 flex-1">
                               <p className="text-[10px] font-semibold text-zinc-300 truncate" title={src.paperTitle}>{src.paperTitle}</p>
-                              <p className="text-[9px] text-zinc-550 mt-0.5">
+                              <p className="text-[9px] text-zinc-500 mt-0.5">
                                 Page {src.pageNumber || 'N/A'} • Score {Math.round(src.confidenceScore * 100)}%
                               </p>
                             </div>
@@ -719,7 +719,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-semibold transition-colors shrink-0 ${
                   activeSectionIdx === idx
                     ? 'bg-indigo-600 text-zinc-100 shadow'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
                 }`}
               >
                 {s.title}
@@ -742,7 +742,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
             </div>
 
             {/* Editing Context Header */}
-            <div className="flex items-center justify-between border-b border-zinc-850 pb-2">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
               <div className="flex items-center gap-2">
                 <FileCode className="w-4 h-4 text-indigo-400" />
                 <span className="font-bold text-xs text-zinc-200">
@@ -755,7 +755,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
                 <button
                   onClick={handleFormaTexAutoCorrect}
                   disabled={formattingLoad}
-                  className="px-2.5 h-7 rounded border border-zinc-800 bg-zinc-900 hover:bg-zinc-850 text-zinc-400 hover:text-zinc-350 text-[10px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-50"
+                  className="px-2.5 h-7 rounded border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-300 text-[10px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-50"
                   title="Correct layouts, fix styling anomalies"
                 >
                   {formattingLoad ? (
@@ -820,7 +820,7 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
             
             {/* 3D Floating Icon Ring */}
             <div 
-              className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-650 to-purple-500 flex items-center justify-center mx-auto text-zinc-100 shadow-xl shadow-indigo-600/30 transition-transform duration-700 hover:rotate-12"
+              className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-500 flex items-center justify-center mx-auto text-zinc-100 shadow-xl shadow-indigo-600/30 transition-transform duration-700 hover:rotate-12"
               style={{ transform: 'translateZ(35px)' }}
             >
               <Sparkles className="w-8 h-8 text-zinc-100" />

@@ -46,7 +46,7 @@ export const createProject = async (req: Request, res: Response) => {
     if (!hasAllRequiredUserKeys(userKeys)) {
       return res.status(402).json({
         error: 'API_KEY_REQUIRED',
-        message: 'You must configure all 4 LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) before creating a research project.',
+        message: 'You must configure all 5 LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) before creating a research project.',
       });
     }
 
@@ -55,6 +55,7 @@ export const createProject = async (req: Request, res: Response) => {
       try {
         const aiRes = await axios.post(`${AI_SERVICE_URL}/api/project/generate-description`, {
           name,
+          user_id: userId,
           user_api_keys: userKeys,
         });
         if (aiRes.data && aiRes.data.success) {
@@ -208,13 +209,14 @@ export const generateAIGaps = async (req: Request, res: Response) => {
     if (!hasAllRequiredUserKeys(userKeys)) {
       return res.status(402).json({
         error: 'API_KEY_REQUIRED',
-        message: 'You must configure all 4 LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) before generating AI gaps.',
+        message: 'You must configure all 5 LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) before generating AI gaps.',
       });
     }
 
     const aiRes = await axios.post(`${AI_SERVICE_URL}/api/project/generate-gaps`, {
       name: project.name,
       description: project.description || '',
+      user_id: userId,
       user_api_keys: userKeys,
     });
 
@@ -301,13 +303,14 @@ export const generateSingleAIGap = async (req: Request, res: Response) => {
     if (!hasAllRequiredUserKeys(userKeys)) {
       return res.status(402).json({
         error: 'API_KEY_REQUIRED',
-        message: 'You must configure all 4 LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) before generating AI gaps.',
+        message: 'You must configure all 5 LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) before generating AI gaps.',
       });
     }
 
     const aiRes = await axios.post(`${AI_SERVICE_URL}/api/project/generate-single-gap`, {
       name: project.name,
       description: project.description || '',
+      user_id: userId,
       user_api_keys: userKeys,
     });
 
@@ -498,12 +501,13 @@ export const generateAIDescription = async (req: Request, res: Response) => {
     if (!hasAllRequiredUserKeys(userKeys)) {
       return res.status(402).json({
         error: 'API_KEY_REQUIRED',
-        message: 'You must configure all 4 LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) before using AI description generation.',
+        message: 'You must configure all 5 LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) before using AI description generation.',
       });
     }
 
     const aiRes = await axios.post(`${AI_SERVICE_URL}/api/project/generate-description`, {
       name,
+      user_id: userId,
       user_api_keys: userKeys,
     });
     if (aiRes.data && aiRes.data.success) {
@@ -797,6 +801,7 @@ export const generateVisualWithQwen = async (req: Request, res: Response) => {
         prompt: prompt || 'Academic architecture diagram',
         visual_type: visualType || 'diagram',
         raw_content: rawContent || '',
+        user_id: userId,
         user_api_keys: userKeys,
       },
       { timeout: 60000 }

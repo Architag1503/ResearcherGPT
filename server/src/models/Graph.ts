@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface IGraphNode {
   id: string; // unique string identifier
   label: string; // display text
-  type: 'paper' | 'author' | 'method' | 'dataset' | 'keyword' | 'concept';
+  type: 'paper' | 'author' | 'method' | 'dataset' | 'keyword' | 'concept' | 'technology' | 'metric' | 'result' | 'institution';
   val?: number; // visual scale/size
   color?: string;
 }
@@ -27,7 +27,7 @@ const GraphNodeSchema = new Schema({
   label: { type: String, required: true },
   type: {
     type: String,
-    enum: ['paper', 'author', 'method', 'dataset', 'keyword', 'concept'],
+    enum: ['paper', 'author', 'method', 'dataset', 'keyword', 'concept', 'technology', 'metric', 'result', 'institution'],
     required: true,
   },
   val: { type: Number, default: 1 },

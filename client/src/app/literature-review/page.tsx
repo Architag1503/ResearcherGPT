@@ -1,112 +1,112 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { useProjectStore } from '../../store/projectStore';
 import axios from 'axios';
-import { ArrowLeft, BookOpen, Layers, RefreshCw } from 'lucide-react';
+import { BookOpen, FolderPlus } from 'lucide-react';
+import { useProjectStore } from '../../store/projectStore';
 import { getApiUrl } from '../../utils/apiUrl';
+import WorkspaceSubHeader from '../../components/WorkspaceSubHeader';
+import LiteratureMatrixView, { MatrixRow } from '../../components/LiteratureMatrixView';
 
 const API_URL = getApiUrl();
 
+const DEFAULT_COLUMNS = [
+  'Title',
+  'Authors',
+  'Year',
+  'Accuracy',
+  'Method/Models',
+  'Dataset',
+  'Strengths',
+  'Weaknesses',
+];
+
 export default function LiteratureReviewPage() {
-  const { activeProject, fetchProjects } = useProjectStore();
-  const [reviews, setReviews] = useState<any[]>([]);
+  const { activeProject, loading: storeLoading } = useProjectStore();
+  const [columns, setColumns] = useState<string[]>(DEFAULT_COLUMNS);
+  const [rows, setRows] = useState<MatrixRow[]>([]);
+  const [reviews, setReviews] = useState<MatrixRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchLiterature = useCallback(
+    async (refresh = false) => {
+      if (!activeProject?._id) {
+        if (!storeLoading) setLoading(false);
+        return;
+      }
+      if (refresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError('');
+      try {
+        const res = await axios.get(
+          `${API_URL}/api/comparison/matrix?projectId=${activeProject._id}${refresh ? '&refresh=true' : ''}`
+        );
+        const data = res.data || {};
+        setColumns(
+          Array.isArray(data.columns) && data.columns.length > 0 ? data.columns : DEFAULT_COLUMNS
+        );
+        setRows(Array.isArray(data.rows) ? data.rows : []);
+        setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      } catch (err: any) {
+        setError(err.response?.data?.message || 'Failed to synthesize literature matrix.');
+        setRows([]);
+        setReviews([]);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [activeProject?._id, storeLoading]
+  );
 
   useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  const loadReviews = async () => {
-    if (!activeProject) return;
-    setLoading(true);
-    try {
-      const res = await axios.get(`${API_URL}/api/comparison/matrix?projectId=${activeProject._id}`);
-      setReviews(res.data.rows || []);
-    } catch {
-      setReviews([
-        { Title: 'Sample Paper Synthesis', Authors: 'Jenkins et al.', Year: 2024, Accuracy: '94.2%', 'Method/Models': 'Multi-Agent RL', Dataset: 'GLUE Benchmark', Strengths: 'Strong convergence', Weaknesses: 'Token footprint' }
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadReviews();
-  }, [activeProject]);
+    fetchLiterature(false);
+  }, [fetchLiterature]);
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 p-6 md:p-10 space-y-8">
-      
-      {/* Header */}
-      <div className="max-w-6xl mx-auto flex items-center gap-3 border-b border-zinc-800 pb-6">
-        <Link href="/dashboard" className="p-2 rounded-lg hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-indigo-400" /> Literature Review compiler
-          </h1>
-          <p className="text-zinc-500 text-xs mt-1">Project Workspace: {activeProject?.name || 'Loading...'}</p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
+      <WorkspaceSubHeader
+        title="Literature & Matrix Synthesis"
+        subtitle="AI-compiled systematic review cards and comparative research matrix across project studies"
+        badgeText={rows.length > 0 ? `${rows.length} Studies` : undefined}
+        icon={<BookOpen className="w-5 h-5 text-indigo-400" />}
+      />
 
-      {/* Main Review View */}
-      <div className="max-w-6xl mx-auto">
-        {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3 text-zinc-500">
-            <RefreshCw className="w-6 h-6 animate-spin text-indigo-500" />
-            <p className="text-xs">Synthesizing literature reviews...</p>
-          </div>
-        ) : reviews.length === 0 ? (
-          <div className="py-20 border border-dashed border-zinc-800 rounded-2xl text-center space-y-2">
-            <Layers className="w-10 h-10 text-zinc-600 mx-auto" />
-            <p className="text-zinc-400 font-semibold">No literature elements processed</p>
-            <p className="text-zinc-650 text-xs">Upload paper articles inside your dashboard to analyze them.</p>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {!activeProject && !storeLoading ? (
+          <div className="py-24 px-6 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 text-center space-y-3">
+            <FolderPlus className="w-10 h-10 text-zinc-600 mx-auto" />
+            <h2 className="text-base font-semibold text-zinc-200">No Research Project Selected</h2>
+            <p className="text-xs text-zinc-500 max-w-md mx-auto">
+              Select or create a project from the dashboard to view its synthesized literature review and methodology matrix.
+            </p>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors"
+            >
+              Go to Dashboard
+            </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {reviews.map((r, idx) => (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                key={idx}
-                className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950/40 space-y-4"
-              >
-                <div className="flex items-start justify-between border-b border-zinc-850 pb-3">
-                  <div>
-                    <h3 className="font-bold text-lg text-zinc-200">{r.Title}</h3>
-                    <p className="text-zinc-500 text-xs mt-0.5">{r.Authors} • {r.Year}</p>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold">
-                    Score: {r.Accuracy}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                  <div className="space-y-1">
-                    <p className="text-zinc-500 font-semibold uppercase tracking-wider text-[10px]">Method/Model</p>
-                    <p className="text-zinc-300 font-serif">{r['Method/Models']}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-zinc-500 font-semibold uppercase tracking-wider text-[10px]">Dataset</p>
-                    <p className="text-zinc-300">{r.Dataset}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-zinc-500 font-semibold uppercase tracking-wider text-[10px]">Critique Bounds</p>
-                    <p className="text-zinc-400">Strengths: {r.Strengths}</p>
-                    <p className="text-zinc-400">Weaknesses: {r.Weaknesses}</p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          <LiteratureMatrixView
+            columns={columns}
+            rows={rows}
+            reviews={reviews}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            onRefresh={() => fetchLiterature(true)}
+            defaultMode="split"
+            emptyMessage="No literature synthesis data found yet. Upload research PDFs or execute the Multi-Agent generator inside your project workspace, then click Re-synthesize."
+          />
         )}
-      </div>
-
+      </main>
     </div>
   );
 }

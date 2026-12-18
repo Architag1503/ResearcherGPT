@@ -58,8 +58,8 @@ export const sendMessage = async (req: Request, res: Response) => {
   if (!hasAllRequiredUserKeys(userKeys)) {
     return res.status(402).json({
       error: 'API_KEY_REQUIRED',
-      provider: !userKeys.groq ? 'groq' : !userKeys.gemini ? 'gemini' : !userKeys.openai ? 'openai' : 'anthropic',
-      message: 'All 4 personal LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) are required to use AI Chat. Please configure your keys before proceeding.',
+      provider: !userKeys.groq ? 'groq' : !userKeys.gemini ? 'gemini' : !userKeys.openai ? 'openai' : !userKeys.anthropic ? 'anthropic' : 'qwen',
+      message: 'All 5 personal LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) are required to use AI Chat. Please configure your keys before proceeding.',
     });
   }
 
@@ -95,6 +95,7 @@ export const sendMessage = async (req: Request, res: Response) => {
         query: content,
         project_id: session.projectId,
         session_id: sessionId,
+        user_id: userId,
         user_api_keys: userKeys,
       },
       responseType: 'stream',

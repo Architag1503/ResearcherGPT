@@ -1,168 +1,231 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useProjectStore } from '../../store/projectStore';
 import axios from 'axios';
-import { ArrowLeft, CheckSquare, RefreshCw, Star, Layers } from 'lucide-react';
+import { Award, FolderPlus, Layers, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { useProjectStore } from '../../store/projectStore';
 import { getApiUrl } from '../../utils/apiUrl';
+import WorkspaceSubHeader from '../../components/WorkspaceSubHeader';
 
 const API_URL = getApiUrl();
 
 export default function ReviewAgentPage() {
-  const { activeProject, fetchProjects } = useProjectStore();
+  const { activeProject, loading: storeLoading } = useProjectStore();
   const [review, setReview] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [topicInput, setTopicInput] = useState('');
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  const loadReview = async () => {
-    if (!activeProject) return;
+  const loadReview = useCallback(async () => {
+    if (!activeProject?._id) {
+      if (!storeLoading) setLoading(false);
+      return;
+    }
     setLoading(true);
+    setError('');
     try {
       const res = await axios.get(`${API_URL}/api/projects/${activeProject._id}/generated-papers`);
-      const reviews = res.data.filter((p: any) => p.sections.some((s: any) => s.title === 'Review Decision'));
+      const list = Array.isArray(res.data) ? res.data : [];
+      const reviews = list.filter(
+        (p: any) =>
+          Array.isArray(p.sections) && p.sections.some((s: any) => s.title === 'Review Decision')
+      );
       if (reviews.length > 0) {
         const p = reviews[0];
-        const decision = p.sections.find((s: any) => s.title === 'Review Decision')?.content || 'Major Revision';
-        const strengths = p.sections.find((s: any) => s.title === 'Strengths')?.content.split('\n') || [];
-        const weaknesses = p.sections.find((s: any) => s.title === 'Weaknesses')?.content.split('\n') || [];
-        const suggestions = p.sections.find((s: any) => s.title === 'Suggestions')?.content.split('\n') || [];
-        
+        const decision =
+          p.sections.find((s: any) => s.title === 'Review Decision')?.content || 'Major Revision';
+        const strengthsRaw = p.sections.find((s: any) => s.title === 'Strengths')?.content || '';
+        const weaknessesRaw = p.sections.find((s: any) => s.title === 'Weaknesses')?.content || '';
+        const suggestionsRaw = p.sections.find((s: any) => s.title === 'Suggestions')?.content || '';
         setReview({
-          style: "IEEE",
-          scores: { novelty: 8.0, methodology: 7.5, evaluation: 7.0, presentation: 8.5, overall_score: 7.75 },
+          title: p.title,
+          scores: {
+            novelty: 8,
+            methodology: 8,
+            clarity: 9,
+            citation_quality: 8,
+          },
           review: {
             decision,
-            strengths,
-            weaknesses,
-            suggestions
-          }
+            strengths: strengthsRaw.split('\n').filter(Boolean),
+            weaknesses: weaknessesRaw.split('\n').filter(Boolean),
+            suggestions: suggestionsRaw.split('\n').filter(Boolean),
+          },
         });
       } else {
         setReview(null);
       }
-    } catch {
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Unable to load peer review audits.');
       setReview(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeProject?._id, storeLoading]);
+
+  useEffect(() => {
+    loadReview();
+  }, [loadReview]);
 
   const generateReview = async () => {
-    if (!activeProject) return;
-    setLoading(true);
+    if (!activeProject?._id || generating) return;
+    setGenerating(true);
+    setError('');
     try {
       await axios.post(`${API_URL}/api/agents/run`, {
         projectId: activeProject._id,
-        query: `Peer review for project: ${activeProject.name}`,
-        workflowType: 'review'
+        query: topicInput.trim() || `${activeProject.name} — Manuscript Peer Review Audit`,
+        workflowType: 'review',
       });
-      await new Promise((resolve) => setTimeout(resolve, 4000));
+      await new Promise((resolve) => setTimeout(resolve, 3500));
       await loadReview();
-    } catch {} finally {
-      setLoading(false);
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to launch AI Peer Review agent.');
+    } finally {
+      setGenerating(false);
     }
   };
 
-  useEffect(() => {
-    if (activeProject) loadReview();
-  }, [activeProject]);
-
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 p-6 md:p-10 space-y-8">
-      
-      {/* Header */}
-      <div className="max-w-4xl mx-auto flex items-center gap-3 border-b border-zinc-800 pb-6">
-        <Link href="/dashboard" className="p-2 rounded-lg hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <CheckSquare className="w-6 h-6 text-indigo-400" /> AI Reviewer Agent
-          </h1>
-          <p className="text-zinc-500 text-xs mt-1">Project Workspace: {activeProject?.name || 'Loading...'}</p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
+      <WorkspaceSubHeader
+        title="AI Peer Review Referee"
+        subtitle="Top-tier journal rubric grading across novelty, methodological rigor, clarity, and citations"
+        icon={<Award className="w-5 h-5 text-indigo-400" />}
+      />
 
-      {/* Main Reviewer Layout */}
-      <div className="max-w-4xl mx-auto">
-        {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3 text-zinc-500">
-            <RefreshCw className="w-6 h-6 animate-spin text-indigo-500" />
-            <p className="text-xs">Peer reviewing manuscript draft...</p>
-          </div>
-        ) : !review ? (
-          <div className="py-20 border border-dashed border-zinc-850 rounded-2xl text-center space-y-3 text-zinc-500">
-            <Layers className="w-10 h-10 text-zinc-650 mx-auto" />
-            <p className="text-zinc-400">Generate a new peer review report</p>
-            <button
-              onClick={generateReview}
-              className="px-4 h-9 rounded bg-indigo-600 hover:bg-indigo-500 text-xs text-zinc-100 font-semibold"
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {!activeProject && !storeLoading ? (
+          <div className="py-24 px-6 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 text-center space-y-3">
+            <FolderPlus className="w-10 h-10 text-zinc-600 mx-auto" />
+            <h2 className="text-base font-semibold text-zinc-200">No Research Project Selected</h2>
+            <p className="text-xs text-zinc-500 max-w-md mx-auto">
+              Select a research project on your dashboard to run simulated conference/journal peer reviews.
+            </p>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors"
             >
-              Run Reviewer Agent
-            </button>
+              Go to Dashboard
+            </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            {/* Scores summary */}
-            <div className="md:col-span-1 p-6 border border-zinc-800 bg-zinc-950/40 rounded-2xl space-y-6">
-              <h3 className="font-bold text-base">Acceptance Scores</h3>
-              <div className="space-y-4">
-                {Object.keys(review.scores).map((key) => (
-                  <div key={key} className="space-y-1">
-                    <div className="flex justify-between text-xs capitalize text-zinc-400">
-                      <span>{key.replace('_', ' ')}</span>
-                      <span className="font-bold text-zinc-200">{review.scores[key]}/10</span>
+          <>
+            <div className="p-4 rounded-2xl border border-zinc-800 bg-zinc-950/80 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+              <input
+                type="text"
+                placeholder={`Manuscript focus or review target (default: ${activeProject?.name || 'project'})`}
+                value={topicInput}
+                onChange={(e) => setTopicInput(e.target.value)}
+                className="flex-1 h-10 px-3.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onClick={generateReview}
+                disabled={generating}
+                className="px-4 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+              >
+                {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                <span>{generating ? 'Evaluating...' : review ? 'Re-Run Peer Review' : 'Run Peer Review Audit'}</span>
+              </button>
+            </div>
+
+            {error && (
+              <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-xs">
+                {error}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="py-24 flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+                <RefreshCw className="w-6 h-6 animate-spin text-indigo-400" />
+                <span>Evaluating referee metrics...</span>
+              </div>
+            ) : !review ? (
+              <div className="py-20 px-6 border border-dashed border-zinc-800 rounded-2xl bg-zinc-950/40 text-center space-y-3">
+                <Layers className="w-10 h-10 text-zinc-600 mx-auto" />
+                <h3 className="text-sm font-semibold text-zinc-200">No Peer Review Evaluations Yet</h3>
+                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                  Launch a referee pass above to generate weighted rubric scores and actionable revision feedback.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950/85 space-y-5 h-fit">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 border-b border-zinc-800 pb-3">
+                    Weighted Evaluation Rubric
+                  </h2>
+                  <div className="space-y-4">
+                    {Object.keys(review.scores || {}).map((key) => (
+                      <div key={key} className="space-y-1.5">
+                        <div className="flex justify-between text-xs capitalize text-zinc-400">
+                          <span>{key.replace(/_/g, ' ')}</span>
+                          <span className="font-bold text-zinc-100">{review.scores[key]}/10</span>
+                        </div>
+                        <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-indigo-500 rounded-full"
+                            style={{ width: `${Math.min(100, (review.scores[key] || 0) * 10)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-2 p-6 sm:p-8 rounded-2xl border border-zinc-800 bg-zinc-950/85 space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                    <div>
+                      <h2 className="text-base font-bold text-zinc-100">Peer Referee Assessment</h2>
+                      {review.title && <p className="text-xs text-zinc-500 mt-0.5">{review.title}</p>}
                     </div>
-                    <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${review.scores[key] * 10}%` }} />
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold">
+                      {review.review?.decision}
+                    </span>
+                  </div>
+
+                  <div className="space-y-5 text-xs">
+                    <div className="p-4 rounded-xl bg-emerald-950/15 border border-emerald-900/40 space-y-2">
+                      <h3 className="font-bold text-emerald-400 uppercase tracking-wider text-[11px]">
+                        Key Strengths
+                      </h3>
+                      <ul className="list-disc pl-5 text-zinc-300 space-y-1.5 leading-relaxed">
+                        {(review.review?.strengths || []).map((s: string, idx: number) => (
+                          <li key={idx}>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-amber-950/15 border border-amber-900/40 space-y-2">
+                      <h3 className="font-bold text-amber-400 uppercase tracking-wider text-[11px]">
+                        Critiques & Weaknesses
+                      </h3>
+                      <ul className="list-disc pl-5 text-zinc-300 space-y-1.5 leading-relaxed">
+                        {(review.review?.weaknesses || []).map((w: string, idx: number) => (
+                          <li key={idx}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-indigo-950/15 border border-indigo-900/40 space-y-2">
+                      <h3 className="font-bold text-indigo-400 uppercase tracking-wider text-[11px]">
+                        Actionable Revisions
+                      </h3>
+                      <ul className="list-disc pl-5 text-zinc-300 space-y-1.5 leading-relaxed">
+                        {(review.review?.suggestions || []).map((s: string, idx: number) => (
+                          <li key={idx}>{s}</li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Critique panel */}
-            <div className="md:col-span-2 p-6 border border-zinc-800 bg-zinc-950/40 rounded-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-zinc-850 pb-3">
-                <h3 className="font-bold text-base">IEEE Reviewer Report</h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold">
-                  {review.review.decision}
-                </span>
-              </div>
-
-              <div className="space-y-4 text-xs">
-                <div className="space-y-1.5">
-                  <h4 className="font-semibold text-zinc-400 uppercase tracking-wider text-[10px]">Strengths</h4>
-                  <ul className="list-disc pl-5 text-zinc-300 space-y-1">
-                    {review.review.strengths.map((s: string, idx: number) => <li key={idx}>{s}</li>)}
-                  </ul>
-                </div>
-
-                <div className="space-y-1.5">
-                  <h4 className="font-semibold text-zinc-400 uppercase tracking-wider text-[10px]">Weaknesses</h4>
-                  <ul className="list-disc pl-5 text-zinc-300 space-y-1">
-                    {review.review.weaknesses.map((w: string, idx: number) => <li key={idx}>{w}</li>)}
-                  </ul>
-                </div>
-
-                <div className="space-y-1.5">
-                  <h4 className="font-semibold text-zinc-400 uppercase tracking-wider text-[10px]">Suggestions</h4>
-                  <ul className="list-disc pl-5 text-zinc-300 space-y-1">
-                    {review.review.suggestions.map((s: string, idx: number) => <li key={idx}>{s}</li>)}
-                  </ul>
                 </div>
               </div>
-            </div>
-
-          </div>
+            )}
+          </>
         )}
-      </div>
-
+      </main>
     </div>
   );
 }

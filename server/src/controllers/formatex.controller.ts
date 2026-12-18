@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { FormaTeXService } from '../services/formatex.service.js';
 import GeneratedPaper from '../models/GeneratedPaper.js';
 import axios from 'axios';
+import { getUserApiKeys } from '../utils/userKeys.js';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 
@@ -117,6 +118,8 @@ export const repairPaper = async (req: Request, res: Response) => {
   try {
     const { paperId } = req.params;
     const { projectId } = req.body;
+    const userId = (req as any).user?.id || '';
+    const userKeys = await getUserApiKeys(userId, req);
 
     if (!paperId || !projectId) {
       return res.status(400).json({ error: 'paperId (URL param) and projectId (body) are required' });
@@ -125,7 +128,7 @@ export const repairPaper = async (req: Request, res: Response) => {
     // Delegate to Python AI service for content enhancement
     const aiRes = await axios.post(
       `${AI_SERVICE_URL}/api/formatex/repair-paper`,
-      { paper_id: paperId, project_id: projectId },
+      { paper_id: paperId, project_id: projectId, user_api_keys: userKeys },
       { timeout: 60000 }
     );
 
@@ -143,6 +146,8 @@ export const repairPaper = async (req: Request, res: Response) => {
 export const repairAllPapers = async (req: Request, res: Response) => {
   try {
     const { projectId } = req.params;
+    const userId = (req as any).user?.id || '';
+    const userKeys = await getUserApiKeys(userId, req);
 
     // Fetch all papers for this project from MongoDB
     const papers = await GeneratedPaper.find({ projectId }).sort({ createdAt: -1 });
@@ -162,7 +167,7 @@ export const repairAllPapers = async (req: Request, res: Response) => {
         // Call Python AI service to enhance sections
         const aiRes = await axios.post(
           `${AI_SERVICE_URL}/api/formatex/repair-sections`,
-          { sections: paper.sections },
+          { sections: paper.sections, user_api_keys: userKeys },
           { timeout: 30000 }
         );
 
@@ -203,13 +208,15 @@ export const repairAllPapers = async (req: Request, res: Response) => {
 export const autoCorrect = async (req: Request, res: Response) => {
   try {
     const { htmlContent } = req.body;
+    const userId = (req as any).user?.id || '';
+    const userKeys = await getUserApiKeys(userId, req);
     if (!htmlContent) {
       return res.status(400).json({ error: 'htmlContent is required' });
     }
 
     const aiRes = await axios.post(
       `${AI_SERVICE_URL}/api/formatex/auto-correct`,
-      { html_content: htmlContent },
+      { html_content: htmlContent, user_api_keys: userKeys },
       { timeout: 30000 }
     );
 

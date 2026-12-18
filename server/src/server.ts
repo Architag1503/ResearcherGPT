@@ -72,6 +72,12 @@ app.use(cors({
     'X-Openai-Api-Key',
     'x-anthropic-api-key',
     'X-Anthropic-Api-Key',
+    'x-qwen-api-key',
+    'X-Qwen-Api-Key',
+    'x-napkin-api-key',
+    'X-Napkin-Api-Key',
+    'x-formatex-api-key',
+    'X-Formatex-Api-Key',
   ],
 }));
 

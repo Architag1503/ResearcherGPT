@@ -4,7 +4,6 @@ import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, Optional
 import requests
 
-OPENALEX_API_KEY = os.getenv("OPENALEX_API_KEY", "")
 USER_AGENT = "ResearcherGPT/1.0 (mailto:support@researchergpt.io)"
 HEADERS = {"User-Agent": USER_AGENT}
 
@@ -31,8 +30,6 @@ def search_openalex(query: str, limit: int = 6) -> List[Dict[str, Any]]:
     Search OpenAlex for real peer-reviewed papers and preprints.
     """
     url = f"https://api.openalex.org/works?search={requests.utils.quote(query)}&per_page={limit}"
-    if OPENALEX_API_KEY:
-        url += f"&api_key={OPENALEX_API_KEY}"
 
     try:
         resp = requests.get(url, headers=HEADERS, timeout=12)

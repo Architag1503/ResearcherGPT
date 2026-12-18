@@ -17,6 +17,7 @@ export const getUserApiKeysHandler = async (req: Request, res: Response) => {
     const geminiKey = record?.geminiApiKey || '';
     const openaiKey = record?.openaiApiKey || '';
     const anthropicKey = record?.anthropicApiKey || '';
+    const qwenKey = record?.qwenApiKey || '';
 
     // Mask helper
     const mask = (k: string) => {
@@ -26,7 +27,7 @@ export const getUserApiKeysHandler = async (req: Request, res: Response) => {
     };
 
     const hasConfiguredKeys = Boolean(
-      groqKey && geminiKey && openaiKey && anthropicKey
+      groqKey && geminiKey && openaiKey && anthropicKey && qwenKey
     );
 
     return res.status(200).json({
@@ -37,12 +38,14 @@ export const getUserApiKeysHandler = async (req: Request, res: Response) => {
         gemini: geminiKey,
         openai: openaiKey,
         anthropic: anthropicKey,
+        qwen: qwenKey,
       },
       masked: {
         groq: mask(groqKey),
         gemini: mask(geminiKey),
         openai: mask(openaiKey),
         anthropic: mask(anthropicKey),
+        qwen: mask(qwenKey),
       },
     });
   } catch (error: any) {
@@ -57,13 +60,14 @@ export const getUserApiKeysHandler = async (req: Request, res: Response) => {
 export const saveUserApiKeysHandler = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user?.id || 'mock_user_id';
-    const { groqApiKey, geminiApiKey, openaiApiKey, anthropicApiKey } = req.body;
+    const { groqApiKey, geminiApiKey, openaiApiKey, anthropicApiKey, qwenApiKey } = req.body;
 
     const updateData: any = {};
     if (groqApiKey !== undefined) updateData.groqApiKey = groqApiKey.trim();
     if (geminiApiKey !== undefined) updateData.geminiApiKey = geminiApiKey.trim();
     if (openaiApiKey !== undefined) updateData.openaiApiKey = openaiApiKey.trim();
     if (anthropicApiKey !== undefined) updateData.anthropicApiKey = anthropicApiKey.trim();
+    if (qwenApiKey !== undefined) updateData.qwenApiKey = qwenApiKey.trim();
 
     const record = await UserApiKey.findOneAndUpdate(
       { userId },
@@ -75,7 +79,7 @@ export const saveUserApiKeysHandler = async (req: Request, res: Response) => {
       success: true,
       message: 'API keys saved successfully across your workspace.',
       hasConfiguredKeys: Boolean(
-        record.groqApiKey && record.geminiApiKey && record.openaiApiKey && record.anthropicApiKey
+        record.groqApiKey && record.geminiApiKey && record.openaiApiKey && record.anthropicApiKey && record.qwenApiKey
       ),
     });
   } catch (error: any) {

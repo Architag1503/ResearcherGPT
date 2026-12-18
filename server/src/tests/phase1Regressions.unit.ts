@@ -8,7 +8,9 @@ import {
 } from '../utils/plagiarismEngine.js';
 import { authMiddleware, AuthenticatedRequest } from '../middlewares/auth.middleware.js';
 import { extractPdfFallback } from '../utils/pdfFallback.js';
-import { isPrimaryOwner, getUserApiKeys } from '../utils/userKeys.js';
+import { isPrimaryOwner, getUserApiKeys, hasAnyUserKey, hasAllRequiredUserKeys } from '../utils/userKeys.js';
+import { generateVisualWithQwen } from '../controllers/project.controller.js';
+import { askGraphNodeQuestion } from '../controllers/learningNode.controller.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -129,6 +131,45 @@ async function runTests() {
 
   // 6. Strict user-only API key enforcement (never unlock .env owner bypass or emit boolean flags)
   assert.equal(isPrimaryOwner({ id: '666a7b29d5b51a0211a7c501', email: 'archit@test.edu' }), false);
+  const prevAiEnv = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GROQ_API_KEY: process.env.GROQ_API_KEY,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+  };
+  process.env.GEMINI_API_KEY = 'env_personal_gemini';
+  process.env.GROQ_API_KEY = 'env_personal_groq';
+  process.env.OPENAI_API_KEY = 'env_personal_openai';
+  process.env.ANTHROPIC_API_KEY = 'env_personal_anthropic';
+  try {
+    const emptyKeys = await getUserApiKeys('', { headers: {} } as any);
+    assert.equal(hasAnyUserKey(emptyKeys), false, 'Env keys must never leak into getUserApiKeys');
+    assert.equal(hasAllRequiredUserKeys(emptyKeys), false);
+
+    // Visual generation & learning tutor endpoints must reject keyless requests with 402 even when env keys exist
+    const makeRes = () => {
+      const box = { statusCode: 200, payload: null as any };
+      const resObj = {
+        status(code: number) { box.statusCode = code; return this; },
+        json(data: any) { box.payload = data; return this; },
+      } as any;
+      return { box, resObj };
+    };
+
+    const vis = makeRes();
+    await generateVisualWithQwen({ headers: {}, body: { prompt: 'arch' } } as any, vis.resObj);
+    assert.equal(vis.box.statusCode, 402);
+    assert.equal(vis.box.payload?.error, 'API_KEY_REQUIRED');
+
+    const ask = makeRes();
+    await askGraphNodeQuestion({ headers: {}, params: { projectId: 'p1', nodeId: 'n1' }, body: { question: 'Why?' } } as any, ask.resObj);
+    assert.equal(ask.box.statusCode, 402);
+  } finally {
+    for (const [k, v] of Object.entries(prevAiEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
   const extractedKeys = await getUserApiKeys('', {
     headers: { 'x-gemini-api-key': 'user_gemini_test_key' },
   } as any);

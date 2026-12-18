@@ -90,7 +90,7 @@ export default function EvidencePanel({ claims }: EvidencePanelProps) {
 
           {/* Expanded Analysis */}
           {expandedIndex === idx && (
-            <div className="p-4 border-t border-zinc-850 bg-zinc-950/60 space-y-4">
+            <div className="p-4 border-t border-zinc-800 bg-zinc-950/60 space-y-4">
               <div className="space-y-1.5">
                 <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Analysis</h4>
                 <p className="text-sm text-zinc-300 leading-relaxed">{c.analysis}</p>

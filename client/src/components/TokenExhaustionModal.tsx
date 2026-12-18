@@ -19,6 +19,7 @@ export default function TokenExhaustionModal() {
     geminiApiKey: '',
     openaiApiKey: '',
     anthropicApiKey: '',
+    qwenApiKey: '',
   });
   const [showKey, setShowKey] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -66,6 +67,7 @@ export default function TokenExhaustionModal() {
   const isGemini = providerName.toLowerCase().includes('gemini');
   const isOpenAI = providerName.toLowerCase().includes('openai');
   const isAnthropic = providerName.toLowerCase().includes('anthropic') || providerName.toLowerCase().includes('claude');
+  const isQwen = providerName.toLowerCase().includes('qwen') || providerName.toLowerCase().includes('dashscope');
 
   // Provider registration console URLs
   const getConsoleLink = () => {
@@ -141,7 +143,7 @@ export default function TokenExhaustionModal() {
             {/* Key Inputs Form */}
             <form onSubmit={handleSave} className="space-y-4">
               {/* Primary Key Field tailored to affected provider */}
-              {(isGroq || (!isGemini && !isOpenAI && !isAnthropic)) && (
+              {(isGroq || (!isGemini && !isOpenAI && !isAnthropic && !isQwen)) && (
                 <div>
                   <div className="flex items-center justify-between text-xs font-medium text-zinc-300 mb-1.5">
                     <span className="flex items-center gap-1.5">
@@ -176,7 +178,7 @@ export default function TokenExhaustionModal() {
                 </div>
               )}
 
-              {(isGemini || (!isGroq && !isOpenAI && !isAnthropic)) && (
+              {(isGemini || (!isGroq && !isOpenAI && !isAnthropic && !isQwen)) && (
                 <div>
                   <div className="flex items-center justify-between text-xs font-medium text-zinc-300 mb-1.5">
                     <span className="flex items-center gap-1.5">
@@ -253,6 +255,29 @@ export default function TokenExhaustionModal() {
                     onChange={(e) => setKeys({ ...keys, anthropicApiKey: e.target.value })}
                     placeholder="sk-ant-..."
                     className="w-full bg-zinc-900/90 border border-zinc-800 focus:border-orange-500 rounded-lg px-3.5 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-orange-500 font-mono transition-colors"
+                  />
+                </div>
+              )}
+
+              {(isQwen || (!isGroq && !isGemini && !isOpenAI && !isAnthropic)) && (
+                <div>
+                  <div className="flex items-center justify-between text-xs font-medium text-zinc-300 mb-1.5">
+                    <span>Qwen (DashScope) API Key</span>
+                    <a
+                      href="https://dashscope.console.aliyun.com/apiKey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-purple-400 hover:text-purple-300 flex items-center gap-1 text-[11px] underline underline-offset-2"
+                    >
+                      Get Key <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <input
+                    type={showKey ? 'text' : 'password'}
+                    value={keys.qwenApiKey || ''}
+                    onChange={(e) => setKeys({ ...keys, qwenApiKey: e.target.value })}
+                    placeholder="sk-..."
+                    className="w-full bg-zinc-900/90 border border-zinc-800 focus:border-purple-500 rounded-lg px-3.5 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-purple-500 font-mono transition-colors"
                   />
                 </div>
               )}

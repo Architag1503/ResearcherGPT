@@ -432,9 +432,9 @@ export default function Home() {
                     <div className={`p-2 rounded-lg border ${
                       isActive 
                         ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' 
-                        : 'bg-zinc-900 text-zinc-500 border-zinc-850'
+                        : 'bg-zinc-900 text-zinc-500 border-zinc-800'
                     }`}>
-                      <Icon className="w-4.5 h-4.5" />
+                      <Icon className="w-4 h-4" />
                     </div>
                     <div>
                       <h4 className={`font-bold text-sm ${isActive ? 'text-zinc-100' : 'text-zinc-400'}`}>{cap.title}</h4>

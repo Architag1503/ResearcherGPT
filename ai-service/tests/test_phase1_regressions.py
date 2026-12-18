@@ -357,6 +357,208 @@ class Phase1RegressionTests(unittest.TestCase):
         self.assertEqual(failed, [])
         self.assertEqual(len(completed), 1)
         self.assertIn("sections", completed[0]["result"])
+        self.assertIn("comparison_matrix", completed[0]["result"])
+        self.assertIn("methodologies", completed[0]["result"])
+
+    def test_graph_entity_dedup_and_comparison_matrix_parsing(self):
+        from unittest.mock import MagicMock
+        from fastapi.testclient import TestClient
+        from services import graph_service
+        import main
+
+        papers = [
+            {
+                "_id": "p1",
+                "title": "Sparse RAG over Knowledge Graphs",
+                "authors": ["Alice Smith", "Bob Lee"],
+                "metadata": {"year": 2024, "method": "GraphRAG", "dataset": "HotpotQA", "results": "92.4% F1"},
+                "abstract": "Method: GraphRAG with Transformer encoder. Dataset: HotpotQA. Results: 92.4% F1 score.",
+            },
+            {
+                "_id": "p2",
+                "title": "Hybrid Retrieval with Dense Re-rankers",
+                "authors": ["Carol Tan"],
+                "metadata": {"year": 2025, "method": "GraphRAG", "dataset": "HotpotQA", "results": "94.1% F1"},
+                "abstract": "Method: GraphRAG and BERT reranker. Dataset: HotpotQA.",
+            },
+        ]
+
+        # Test fallback deterministic extraction merges shared canonical entities
+        with patch("services.graph_service.requests.post", side_effect=RuntimeError("offline")):
+            graph = graph_service.build_project_graph("proj-dedup", papers, user_api_keys={"gemini": "k"})
+
+        method_nodes = [n for n in graph["nodes"] if n["type"] == "method" and n["label"].lower() == "graphrag"]
+        dataset_nodes = [n for n in graph["nodes"] if n["type"] == "dataset" and n["label"].lower() == "hotpotqa"]
+        self.assertEqual(len(method_nodes), 1)
+        self.assertEqual(len(dataset_nodes), 1)
+        # Shared canonical entities should link to both papers
+        m_id = method_nodes[0]["id"]
+        m_links = [l for l in graph["links"] if l["target"] == m_id]
+        self.assertEqual(len(m_links), 2)
+        ds_id = dataset_nodes[0]["id"]
+        ds_links = [l for l in graph["links"] if l["target"] == ds_id]
+        self.assertEqual(len(ds_links), 2)
+
+        client = TestClient(main.app)
+
+        def fake_get_paper(url, timeout=15):
+            resp = MagicMock()
+            resp.status_code = 200
+            resp.json.return_value = papers[0] if url.endswith("/p1") else papers[1]
+            return resp
+
+        # Wrapped JSON object response should parse cleanly
+        with patch("main.requests.get", side_effect=fake_get_paper), \
+             patch("main.call_llm", return_value='```json\n{"rows": [{"Title": "Paper X", "Authors": "Alice", "Year": 2025, "Accuracy": "95%", "Method/Models": "GraphRAG", "Dataset": "MMLU", "Strengths": "Fast", "Weaknesses": "Memory"}]}\n```'):
+            resp = client.post(
+                "/api/comparison/matrix",
+                json={"project_id": "proj-dedup", "paper_ids": ["p1", "p2"], "user_api_keys": {"gemini": "k"}},
+            )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["rows"][0]["Method/Models"], "GraphRAG")
+
+        # Fallback path should use structured metadata rather than 'Heuristic Extraction'
+        with patch("main.requests.get", side_effect=fake_get_paper), \
+             patch("main.call_llm", side_effect=RuntimeError("offline")):
+            resp_fb = client.post(
+                "/api/comparison/matrix",
+                json={"project_id": "proj-dedup", "paper_ids": ["p1", "p2"], "user_api_keys": {"gemini": "k"}},
+            )
+        self.assertEqual(resp_fb.status_code, 200)
+        fb_rows = resp_fb.json()["rows"]
+        self.assertEqual(len(fb_rows), 2)
+        self.assertNotEqual(fb_rows[0]["Method/Models"], "Heuristic Extraction")
+        self.assertEqual(fb_rows[0]["Dataset"], "HotpotQA")
+
+    def test_router_skips_synthetic_agent_papers_for_citations(self):
+        from agents import router
+
+        synthetic_papers = [
+            {
+                "title": "Prior Research by Unknown (2025)",
+                "authors": ["Unknown"],
+                "metadata": {"source": "agent_literature_review"},
+            },
+            {
+                "title": "Attention Is All You Need",
+                "authors": ["Vaswani A.", "Shazeer N."],
+                "metadata": {"source": "upload", "year": 2017, "journal": "NeurIPS"},
+            },
+        ]
+        state = {
+            "run_id": "run-cit",
+            "project_id": "proj-cit",
+            "query": "Transformers",
+            "user_api_keys": {"groq": "k"},
+            "collected_papers": [],
+            "literature_reviews": [{"author": "Synthetic Review", "year": 2025}],
+            "draft_content": "Section text",
+            "logs": [],
+        }
+        with patch.object(router, "get_project_papers", return_value=synthetic_papers), \
+             patch.object(router, "report_progress"), \
+             patch.object(
+                 router,
+                 "search_academic_papers",
+                 return_value=[{
+                     "title": "External Baseline Paper",
+                     "authors": ["Vaswani A."],
+                     "journal": "NeurIPS",
+                     "year": 2017,
+                     "publish_date": "2017",
+                     "volume": "",
+                     "issue": "",
+                     "pages": "",
+                     "publisher": "NeurIPS",
+                     "doi": "10.1000/ext",
+                     "url": "https://example.org",
+                     "abstract": "",
+                 }],
+             ):
+            out = router.citation_verification_node(state)
+
+        titles = [c["title"] for c in out["citations"]]
+        self.assertNotIn("Prior Research by Unknown (2025)", titles)
+        self.assertIn("Attention Is All You Need", titles)
+        self.assertIn("External Baseline Paper", titles)
+
+    def test_strict_no_personal_or_env_keys_in_visual_formatex_or_ai_endpoints(self):
+        from pathlib import Path
+        from fastapi.testclient import TestClient
+        from services import napkin_service, qwen_image_service, visual_generator, formatex_service, academic_service
+        import main
+
+        for mod in (napkin_service, qwen_image_service, formatex_service, academic_service, visual_generator):
+            src = Path(mod.__file__).read_text(encoding="utf-8")
+            self.assertNotIn("sk-", src, f"Hardcoded sk- token found in {mod.__name__}")
+            self.assertNotIn("fex_", src, f"Hardcoded fex_ token found in {mod.__name__}")
+            self.assertNotIn('os.getenv("NAPKIN_API', src)
+            self.assertNotIn('os.getenv("QWEN_API', src)
+            self.assertNotIn('os.getenv("DASHSCOPE_API', src)
+            self.assertNotIn('os.getenv("FORMATEX_API_KEY', src)
+            self.assertNotIn('os.getenv("OPENALEX_API_KEY', src)
+
+        env_keys = {
+            "NAPKIN_API_KEY": "env_personal_napkin",
+            "QWEN_API_KEY": "env_personal_qwen",
+            "DASHSCOPE_API_KEY": "env_personal_dash",
+            "FORMATEX_API_KEY": "env_personal_formatex",
+            "GEMINI_API_KEY": "env_personal_gemini",
+            "GROQ_API_KEY": "env_personal_groq",
+            "OPENAI_API_KEY": "env_personal_openai",
+            "ANTHROPIC_API_KEY": "env_personal_anthropic",
+        }
+        prev = {k: os.environ.get(k) for k in env_keys}
+        for k, v in env_keys.items():
+            os.environ[k] = v
+
+        try:
+            with patch("services.napkin_service.requests.post", side_effect=AssertionError("Must not call Napkin without user key")), \
+                 patch("services.qwen_image_service.requests.post", side_effect=AssertionError("Must not call Qwen without user key")):
+                self.assertIsNone(napkin_service.generate_diagram("test flow"))
+                self.assertIsNone(qwen_image_service.generate_qwen_image("test flow"))
+                self.assertIsNone(visual_generator.generate_visual("test flow", user_api_keys=None))
+                _, fmt_err = formatex_service.FormaTeXService._call_api("format", {"latex": "test"})
+                self.assertIsNotNone(fmt_err)
+
+            # With user-supplied LLM key, visual generator creates sanitized SVG via user key
+            svg_sample = '<svg width="400" height="200"><script>alert(1)</script><rect width="100" height="50"/></svg>'
+            with patch("agents.router.call_model", return_value=svg_sample) as mock_call_model:
+                out_path = visual_generator.generate_visual(
+                    "Architecture schematic",
+                    visual_type="diagram",
+                    user_api_keys={"groq": "user_supplied_groq_1234"},
+                )
+            mock_call_model.assert_called_once()
+            self.assertIsNotNone(out_path)
+            self.assertTrue(out_path.endswith(".svg"))
+            # Verify <script> stripped cleanly
+            uploads_candidate = Path("uploads") / Path(out_path).name
+            server_candidate = Path(__file__).resolve().parents[2] / "server" / "uploads" / Path(out_path).name
+            saved = uploads_candidate if uploads_candidate.exists() else server_candidate
+            if saved.exists():
+                svg_disk = saved.read_text(encoding="utf-8")
+                self.assertNotIn("<script", svg_disk.lower())
+                saved.unlink(missing_ok=True)
+
+            client = TestClient(main.app)
+            r_agent = client.post("/api/agent/run", json={"run_id": "r1", "project_id": "p1", "query": "test", "user_api_keys": {}})
+            self.assertEqual(r_agent.status_code, 402)
+
+            r_desc = client.post("/api/project/generate-description", json={"name": "Proj", "user_api_keys": None})
+            self.assertFalse(r_desc.json().get("success"))
+            self.assertIn("API_KEY_REQUIRED", r_desc.json().get("error", ""))
+
+            r_vis = client.post("/api/visuals/generate", json={"prompt": "Diagram", "user_api_keys": {}})
+            self.assertFalse(r_vis.json().get("success"))
+            self.assertIn("API_KEY_REQUIRED", r_vis.json().get("error", ""))
+        finally:
+            for k, old in prev.items():
+                if old is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = old
 
 
 if __name__ == "__main__":

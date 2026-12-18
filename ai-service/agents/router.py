@@ -8,6 +8,7 @@ from langgraph.graph import StateGraph, END
 from .state import AgentWorkflowState
 from services.qdrant_service import search_relevant_chunks
 from services.academic_service import search_academic_papers, generate_citation_styles
+from services.token_tracker import report_token_usage, estimate_tokens_from_text, set_token_context, reset_token_context
 
 EXPRESS_API_URL = os.getenv("EXPRESS_API_URL", "http://localhost:5000")
 
@@ -83,6 +84,7 @@ def call_gemini_direct(model_name: str, temp: float, system_prompt: str, user_pr
     def _do_gemini_call():
         res = requests.post(url, headers=headers, json=data, timeout=300)
         if res.status_code == 429 or "resource_exhausted" in res.text.lower() or "quota" in res.text.lower():
+            report_token_usage("gemini", model=model_name, prompt_tokens=0, completion_tokens=0, total_tokens=0, status="exhausted")
             raise Exception(f"TOKEN_LIMIT_EXCEEDED:GEMINI: {res.text}")
         if res.status_code != 200:
             raise Exception(f"Gemini API returned {res.status_code}: {res.text}")
@@ -92,6 +94,11 @@ def call_gemini_direct(model_name: str, temp: float, system_prompt: str, user_pr
         text = candidate["content"]["parts"][0]["text"]
         if finish_reason == "MAX_TOKENS" and len(text) > 100:
             print(f"[Gemini] Output truncated at MAX_TOKENS ({max_output_tokens}). Returning partial content.")
+        meta = res_data.get("usageMetadata") or {}
+        p_tok = meta.get("promptTokenCount") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
+        c_tok = meta.get("candidatesTokenCount") or estimate_tokens_from_text(text)
+        t_tok = meta.get("totalTokenCount") or (p_tok + c_tok)
+        report_token_usage("gemini", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=t_tok)
         return text
 
     return _call_with_retry(_do_gemini_call, max_retries=2, base_delay=4.0)
@@ -128,10 +135,18 @@ def call_openai_direct(model_name: str, temp: float, system_prompt: str, user_pr
     def _do_openai_call():
         res = requests.post(url, headers=headers, json=data, timeout=300)
         if res.status_code == 429 or "insufficient_quota" in res.text.lower():
+            report_token_usage("openai", model=model_name, prompt_tokens=0, completion_tokens=0, total_tokens=0, status="exhausted")
             raise Exception(f"TOKEN_LIMIT_EXCEEDED:OPENAI: {res.text}")
         if res.status_code != 200:
             raise Exception(f"OpenAI API returned {res.status_code}: {res.text}")
-        return res.json()["choices"][0]["message"]["content"]
+        res_json = res.json()
+        content = res_json["choices"][0]["message"]["content"]
+        usage = res_json.get("usage") or {}
+        p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
+        c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
+        t_tok = usage.get("total_tokens") or (p_tok + c_tok)
+        report_token_usage("openai", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=t_tok)
+        return content
 
     return _call_with_retry(_do_openai_call, max_retries=2, base_delay=4.0)
 
@@ -156,10 +171,17 @@ def call_anthropic_direct(model_name: str, temp: float, system_prompt: str, user
     def _do_anthropic_call():
         res = requests.post(url, headers=headers, json=data, timeout=300)
         if res.status_code == 429 or "rate_limit" in res.text.lower() or "quota" in res.text.lower() or "credit" in res.text.lower():
+            report_token_usage("anthropic", model=model_name, prompt_tokens=0, completion_tokens=0, total_tokens=0, status="exhausted")
             raise Exception(f"TOKEN_LIMIT_EXCEEDED:ANTHROPIC: {res.text}")
         if res.status_code != 200:
             raise Exception(f"Anthropic API returned {res.status_code}: {res.text}")
-        return res.json()["content"][0]["text"]
+        res_json = res.json()
+        content = res_json["content"][0]["text"]
+        usage = res_json.get("usage") or {}
+        p_tok = usage.get("input_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
+        c_tok = usage.get("output_tokens") or estimate_tokens_from_text(content)
+        report_token_usage("anthropic", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=p_tok + c_tok)
+        return content
     return _call_with_retry(_do_anthropic_call, max_retries=2, base_delay=4.0)
 
 def call_groq_direct(model_name: str, temp: float, system_prompt: str, user_prompt: str, max_tokens: int = 4096, api_key: Optional[str] = None) -> str:
@@ -183,11 +205,57 @@ def call_groq_direct(model_name: str, temp: float, system_prompt: str, user_prom
     def _do_groq():
         res = requests.post(url, headers=headers, json=data, timeout=180)
         if res.status_code == 429 or "rate_limit" in res.text.lower() or "quota" in res.text.lower():
+            report_token_usage("groq", model=model_name, prompt_tokens=0, completion_tokens=0, total_tokens=0, status="exhausted")
             raise Exception(f"TOKEN_LIMIT_EXCEEDED:GROQ: {res.text}")
         if res.status_code != 200:
             raise Exception(f"Groq API returned {res.status_code}: {res.text}")
-        return res.json()["choices"][0]["message"]["content"]
+        res_json = res.json()
+        content = res_json["choices"][0]["message"]["content"]
+        usage = res_json.get("usage") or {}
+        p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
+        c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
+        t_tok = usage.get("total_tokens") or (p_tok + c_tok)
+        report_token_usage("groq", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=t_tok)
+        return content
     return _call_with_retry(_do_groq, max_retries=2, base_delay=4.0)
+
+
+def call_qwen_direct(model_name: str, temp: float, system_prompt: str, user_prompt: str, max_tokens: int = 4096, api_key: Optional[str] = None) -> str:
+    # Strictly use ONLY the user-provided Qwen / DashScope API key
+    qwen_key = api_key.strip() if isinstance(api_key, str) and api_key.strip() else None
+    if not qwen_key or "your_qwen_api_key" in qwen_key:
+        raise ValueError("TOKEN_LIMIT_EXCEEDED:QWEN: Personal Qwen (DashScope) API key is required. Please upload your own Qwen API key in the application.")
+    url = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+    headers = {"Authorization": f"Bearer {qwen_key}", "Content-Type": "application/json"}
+    data = {
+        "model": model_name,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ],
+        "temperature": temp,
+        "max_tokens": max_tokens
+    }
+    if _wants_json_object(system_prompt):
+        data["response_format"] = {"type": "json_object"}
+
+    def _do_qwen():
+        res = requests.post(url, headers=headers, json=data, timeout=180)
+        if res.status_code == 429 or "rate_limit" in res.text.lower() or "quota" in res.text.lower() or "arrears" in res.text.lower():
+            report_token_usage("qwen", model=model_name, prompt_tokens=0, completion_tokens=0, total_tokens=0, status="exhausted")
+            raise Exception(f"TOKEN_LIMIT_EXCEEDED:QWEN: {res.text}")
+        if res.status_code != 200:
+            raise Exception(f"Qwen API returned {res.status_code}: {res.text}")
+        res_json = res.json()
+        content = res_json["choices"][0]["message"]["content"]
+        usage = res_json.get("usage") or {}
+        p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
+        c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
+        t_tok = usage.get("total_tokens") or (p_tok + c_tok)
+        report_token_usage("qwen", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=t_tok)
+        return content
+
+    return _call_with_retry(_do_qwen, max_retries=2, base_delay=4.0)
 
 def _call_with_retry(call_fn, max_retries: int = 3, base_delay: float = 5.0):
     """Call a function with exponential backoff retry on rate-limit errors (429)."""
@@ -227,6 +295,7 @@ def call_model(agent_role: str, system_prompt: str, user_prompt: str, user_api_k
     user_gemini = _extract_user_key(user_api_keys, "gemini", "geminiApiKey", "GEMINI_API_KEY")
     user_openai = _extract_user_key(user_api_keys, "openai", "openaiApiKey", "OPENAI_API_KEY")
     user_anthropic = _extract_user_key(user_api_keys, "anthropic", "anthropicApiKey", "ANTHROPIC_API_KEY")
+    user_qwen = _extract_user_key(user_api_keys, "qwen", "qwenApiKey", "dashscope", "dashscopeApiKey", "QWEN_API_KEY", "DASHSCOPE_API_KEY")
 
     provider = None
     clean_model = model
@@ -245,6 +314,8 @@ def call_model(agent_role: str, system_prompt: str, user_prompt: str, user_api_k
         attempts.append(("openai", lambda: call_openai_direct(model, temp, system_prompt, user_prompt, max_tokens=16384 if is_writer else 4096, api_key=user_openai)))
     elif model.startswith("claude-") and user_anthropic:
         attempts.append(("anthropic", lambda: call_anthropic_direct(model, temp, system_prompt, user_prompt, max_tokens=16000 if is_writer else 4096, api_key=user_anthropic)))
+    elif model.startswith("qwen") and user_qwen:
+        attempts.append(("qwen", lambda: call_qwen_direct(model, temp, system_prompt, user_prompt, max_tokens=8192 if is_writer else 4096, api_key=user_qwen)))
 
     # Add remaining user-configured providers as automatic fallback cascade on 429 or transient errors
     if user_groq and not any(p == "groq" for p, _ in attempts):
@@ -256,6 +327,8 @@ def call_model(agent_role: str, system_prompt: str, user_prompt: str, user_api_k
         attempts.append(("openai", lambda: call_openai_direct("gpt-4o-mini", temp, system_prompt, user_prompt, max_tokens=16384 if is_writer else 4096, api_key=user_openai)))
     if user_anthropic and not any(p == "anthropic" for p, _ in attempts):
         attempts.append(("anthropic", lambda: call_anthropic_direct("claude-3-5-haiku-latest", temp, system_prompt, user_prompt, max_tokens=8192 if is_writer else 4096, api_key=user_anthropic)))
+    if user_qwen and not any(p == "qwen" for p, _ in attempts):
+        attempts.append(("qwen", lambda: call_qwen_direct("qwen-plus", temp, system_prompt, user_prompt, max_tokens=8192 if is_writer else 4096, api_key=user_qwen)))
 
     if not attempts:
         raise ValueError("TOKEN_LIMIT_EXCEEDED:GROQ: User API keys are required. Please configure your personal API keys in Settings.")

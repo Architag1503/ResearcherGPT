@@ -39,11 +39,13 @@ export default function ApiKeyRequiredModal({
   const [geminiKey, setGeminiKey] = useState('');
   const [openaiKey, setOpenaiKey] = useState('');
   const [anthropicKey, setAnthropicKey] = useState('');
+  const [qwenKey, setQwenKey] = useState('');
 
   const [showGroq, setShowGroq] = useState(false);
   const [showGemini, setShowGemini] = useState(false);
   const [showOpenai, setShowOpenai] = useState(false);
   const [showAnthropic, setShowAnthropic] = useState(false);
+  const [showQwen, setShowQwen] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -59,6 +61,7 @@ export default function ApiKeyRequiredModal({
       if (local.geminiApiKey) setGeminiKey(local.geminiApiKey);
       if (local.openaiApiKey) setOpenaiKey(local.openaiApiKey);
       if (local.anthropicApiKey) setAnthropicKey(local.anthropicApiKey);
+      if (local.qwenApiKey) setQwenKey(local.qwenApiKey);
 
       fetchRemoteApiKeys()
         .then((remote) => {
@@ -67,6 +70,7 @@ export default function ApiKeyRequiredModal({
             if (remote.keys.gemini) setGeminiKey(remote.keys.gemini);
             if (remote.keys.openai) setOpenaiKey(remote.keys.openai);
             if (remote.keys.anthropic) setAnthropicKey(remote.keys.anthropic);
+            if (remote.keys.qwen) setQwenKey(remote.keys.qwen);
           }
         })
         .catch(() => {});
@@ -81,6 +85,7 @@ export default function ApiKeyRequiredModal({
     const cleanGemini = geminiKey.trim();
     const cleanOpenai = openaiKey.trim();
     const cleanAnthropic = anthropicKey.trim();
+    const cleanQwen = qwenKey.trim();
 
     if (!cleanGroq) {
       setErrorMessage('Please enter your Groq API key (compulsory for 13-agent orchestration).');
@@ -98,6 +103,10 @@ export default function ApiKeyRequiredModal({
       setErrorMessage('Please enter your Anthropic Claude API key (compulsory for scholarly drafting & review).');
       return;
     }
+    if (!cleanQwen) {
+      setErrorMessage('Please enter your Qwen (DashScope) API key (compulsory for academic visuals & synthesis).');
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -106,6 +115,7 @@ export default function ApiKeyRequiredModal({
         geminiApiKey: cleanGemini,
         openaiApiKey: cleanOpenai,
         anthropicApiKey: cleanAnthropic,
+        qwenApiKey: cleanQwen,
       };
 
       setLocalApiKeys(payload);
@@ -131,6 +141,7 @@ export default function ApiKeyRequiredModal({
   const isGeminiValid = geminiKey.trim().length > 10;
   const isOpenaiValid = openaiKey.trim().length > 10;
   const isAnthropicValid = anthropicKey.trim().length > 10;
+  const isQwenValid = qwenKey.trim().length > 10;
 
   return (
     <AnimatePresence>
@@ -174,14 +185,14 @@ export default function ApiKeyRequiredModal({
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-bold tracking-tight text-white">
-                    4 Compulsory LLM API Keys Required
+                    5 Compulsory LLM API Keys Required
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
                     Compulsory
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
-                  To create a research project, you must provide your personal API keys for all 4 AI engines below. In ResearcherGPT, each user runs on their own keys to ensure dedicated speed and total privacy.
+                  To create a research project, you must provide your personal API keys for all 5 AI engines below (including Qwen). In ResearcherGPT, each user runs on their own keys to ensure dedicated speed and total privacy.
                 </p>
               </div>
             </div>
@@ -361,6 +372,46 @@ export default function ApiKeyRequiredModal({
                 </div>
               </div>
 
+              {/* 5. Qwen Key Input */}
+              <div className="space-y-1.5 p-3 rounded-xl border border-zinc-800 bg-zinc-900/40">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" /> Qwen (DashScope) API Key <span className="text-purple-400 font-normal">(Compulsory)</span>
+                  </span>
+                  <a
+                    href="https://dashscope.console.aliyun.com/apiKey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-purple-400 hover:text-purple-300 flex items-center gap-1 text-[11px] underline underline-offset-2"
+                  >
+                    DashScope Console <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <p className="text-[11px] text-zinc-500">
+                  Powers AI diagram/visual synthesis via <span className="font-mono text-zinc-400">qwen-image</span> and multi-agent fallback via <span className="font-mono text-zinc-400">qwen-plus</span>.
+                </p>
+                <div className="relative">
+                  <input
+                    type={showQwen ? 'text' : 'password'}
+                    value={qwenKey}
+                    onChange={(e) => setQwenKey(e.target.value)}
+                    placeholder="sk-..."
+                    required
+                    className="w-full bg-zinc-950 border border-zinc-800 focus:border-purple-500 rounded-lg px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-purple-500/50 pr-16 font-mono transition-colors"
+                  />
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                    {isQwenValid && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
+                    <button
+                      type="button"
+                      onClick={() => setShowQwen(!showQwen)}
+                      className="p-1 text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      {showQwen ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* Bottom Actions */}
               <div className="pt-2 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
@@ -394,7 +445,7 @@ export default function ApiKeyRequiredModal({
                     ) : (
                       <>
                         <Key className="w-3.5 h-3.5" />
-                        <span>Save All 4 Keys & Continue</span>
+                        <span>Save All 5 Keys & Continue</span>
                       </>
                     )}
                   </button>

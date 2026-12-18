@@ -6,6 +6,7 @@ export interface IUserApiKey extends Document {
   geminiApiKey?: string;
   openaiApiKey?: string;
   anthropicApiKey?: string;
+  qwenApiKey?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,6 +18,7 @@ const UserApiKeySchema: Schema = new Schema(
     geminiApiKey: { type: String, default: '' },
     openaiApiKey: { type: String, default: '' },
     anthropicApiKey: { type: String, default: '' },
+    qwenApiKey: { type: String, default: '' },
   },
   { timestamps: true }
 );

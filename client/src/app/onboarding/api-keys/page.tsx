@@ -82,12 +82,14 @@ export default function OnboardingApiKeysPage() {
   const [geminiKey, setGeminiKey] = useState('');
   const [openaiKey, setOpenaiKey] = useState('');
   const [anthropicKey, setAnthropicKey] = useState('');
+  const [qwenKey, setQwenKey] = useState('');
 
   // Visibility Toggles
   const [showGroq, setShowGroq] = useState(false);
   const [showGemini, setShowGemini] = useState(false);
   const [showOpenai, setShowOpenai] = useState(false);
   const [showAnthropic, setShowAnthropic] = useState(false);
+  const [showQwen, setShowQwen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -99,6 +101,7 @@ export default function OnboardingApiKeysPage() {
         if (local.geminiApiKey) setGeminiKey(local.geminiApiKey);
         if (local.openaiApiKey) setOpenaiKey(local.openaiApiKey);
         if (local.anthropicApiKey) setAnthropicKey(local.anthropicApiKey);
+        if (local.qwenApiKey) setQwenKey(local.qwenApiKey);
 
         // Fetch latest saved from server
         const remote = await fetchRemoteApiKeys();
@@ -107,6 +110,7 @@ export default function OnboardingApiKeysPage() {
           if (remote.keys.gemini) setGeminiKey(remote.keys.gemini);
           if (remote.keys.openai) setOpenaiKey(remote.keys.openai);
           if (remote.keys.anthropic) setAnthropicKey(remote.keys.anthropic);
+          if (remote.keys.qwen) setQwenKey(remote.keys.qwen);
         }
       } catch (err) {
         // Silently continue if new user or server offline
@@ -121,8 +125,8 @@ export default function OnboardingApiKeysPage() {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!groqKey.trim() || !geminiKey.trim() || !openaiKey.trim() || !anthropicKey.trim()) {
-      setErrorMessage('All 4 LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) are compulsory. Please fill in all keys.');
+    if (!groqKey.trim() || !geminiKey.trim() || !openaiKey.trim() || !anthropicKey.trim() || !qwenKey.trim()) {
+      setErrorMessage('All 5 LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) are compulsory. Please fill in all keys.');
       return;
     }
 
@@ -133,6 +137,7 @@ export default function OnboardingApiKeysPage() {
         geminiApiKey: geminiKey.trim(),
         openaiApiKey: openaiKey.trim(),
         anthropicApiKey: anthropicKey.trim(),
+        qwenApiKey: qwenKey.trim(),
       };
 
       setLocalApiKeys(keysPayload);
@@ -154,6 +159,7 @@ export default function OnboardingApiKeysPage() {
   const isGeminiValid = geminiKey.trim().length > 10;
   const isOpenaiValid = openaiKey.trim().length > 10;
   const isAnthropicValid = anthropicKey.trim().length > 10;
+  const isQwenValid = qwenKey.trim().length > 10;
 
   return (
     <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col justify-between overflow-x-hidden">
@@ -446,6 +452,62 @@ export default function OnboardingApiKeysPage() {
                       className="p-1 text-zinc-500 hover:text-zinc-300 transition-colors"
                     >
                       {showAnthropic ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Qwen (DashScope) Card */}
+              <motion.div
+                whileHover={{ y: -2 }}
+                transition={{ duration: 0.2 }}
+                className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950/70 backdrop-blur-xl shadow-xl space-y-4 hover:border-purple-500/40 transition-colors"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-bold">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-semibold text-zinc-100">Qwen (DashScope) API Key</h2>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                          Compulsory
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500 mt-0.5">
+                        Powers AI diagram/table visuals (<span className="text-zinc-400 font-mono">qwen-image</span>) and academic fallback via <span className="text-zinc-400 font-mono">qwen-plus</span>.
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href="https://dashscope.console.aliyun.com/apiKey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-purple-400 hover:text-purple-300 font-medium px-3 py-1.5 rounded-lg border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 transition-colors shrink-0"
+                  >
+                    <span>DashScope Console</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                <div className="relative">
+                  <input
+                    type={showQwen ? 'text' : 'password'}
+                    value={qwenKey}
+                    onChange={(e) => setQwenKey(e.target.value)}
+                    placeholder="sk-..."
+                    required
+                    className="w-full bg-zinc-900/90 border border-zinc-800 focus:border-purple-500 rounded-xl px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-purple-500/50 pr-12 font-mono transition-all"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                    {isQwenValid && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                    <button
+                      type="button"
+                      onClick={() => setShowQwen(!showQwen)}
+                      className="p-1 text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      {showQwen ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>

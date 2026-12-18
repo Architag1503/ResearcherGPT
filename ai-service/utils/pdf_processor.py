@@ -78,6 +78,11 @@ def ocr_page_multimodal(
                         if parts and "text" in parts[0]:
                             text = parts[0]["text"].strip()
                             if text:
+                                from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                                meta = res_data.get("usageMetadata") or {}
+                                p_tok = meta.get("promptTokenCount") or 512
+                                c_tok = meta.get("candidatesTokenCount") or estimate_tokens_from_text(text)
+                                report_token_usage("gemini", model=gemini_model, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=meta.get("totalTokenCount") or (p_tok + c_tok), operation="PDF Vision OCR")
                                 return text
                 elif res.status_code == 429:
                     wait = 2 + random.uniform(0, 1.5)
@@ -105,8 +110,14 @@ def ocr_page_multimodal(
             }
             res = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=30)
             if res.status_code == 200:
-                text = res.json()["choices"][0]["message"]["content"].strip()
+                res_json = res.json()
+                text = res_json["choices"][0]["message"]["content"].strip()
                 if text:
+                    from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                    usage = res_json.get("usage") or {}
+                    p_tok = usage.get("prompt_tokens") or 512
+                    c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(text)
+                    report_token_usage("openai", model="gpt-4o-mini", prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=usage.get("total_tokens") or (p_tok + c_tok), operation="PDF Vision OCR")
                     return text
         except Exception as e:
             print(f"[pdf_processor] User OpenAI Vision OCR fallback error: {e}")
@@ -205,7 +216,14 @@ def extract_metadata_with_gemini(
                 timeout=15,
             )
             if res.status_code == 200:
-                return _parse_metadata_json(res.json()["choices"][0]["message"]["content"])
+                from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                res_json = res.json()
+                content = res_json["choices"][0]["message"]["content"]
+                usage = res_json.get("usage") or {}
+                p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(prompt)
+                c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
+                report_token_usage("groq", model="llama-3.3-70b-versatile", prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=usage.get("total_tokens") or (p_tok + c_tok), operation="PDF Metadata Extraction")
+                return _parse_metadata_json(content)
         except Exception as e:
             print(f"[pdf_processor] User Groq metadata extraction fallback: {e}")
 
@@ -227,7 +245,13 @@ def extract_metadata_with_gemini(
                     timeout=12,
                 )
                 if res.status_code == 200:
-                    text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                    res_data = res.json()
+                    text = res_data["candidates"][0]["content"]["parts"][0]["text"]
+                    meta = res_data.get("usageMetadata") or {}
+                    p_tok = meta.get("promptTokenCount") or estimate_tokens_from_text(prompt)
+                    c_tok = meta.get("candidatesTokenCount") or estimate_tokens_from_text(text)
+                    report_token_usage("gemini", model=gemini_model, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=meta.get("totalTokenCount") or (p_tok + c_tok), operation="PDF Metadata Extraction")
                     return _parse_metadata_json(text)
             except Exception as e:
                 print(f"[pdf_processor] User Gemini metadata fallback on {gemini_model}: {e}")
@@ -247,7 +271,14 @@ def extract_metadata_with_gemini(
                 timeout=15,
             )
             if res.status_code == 200:
-                return _parse_metadata_json(res.json()["choices"][0]["message"]["content"])
+                from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                res_json = res.json()
+                content = res_json["choices"][0]["message"]["content"]
+                usage = res_json.get("usage") or {}
+                p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(prompt)
+                c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
+                report_token_usage("openai", model="gpt-4o-mini", prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=usage.get("total_tokens") or (p_tok + c_tok), operation="PDF Metadata Extraction")
+                return _parse_metadata_json(content)
         except Exception as e:
             print(f"[pdf_processor] User OpenAI metadata fallback: {e}")
 
@@ -269,7 +300,14 @@ def extract_metadata_with_gemini(
                 timeout=15,
             )
             if res.status_code == 200:
-                return _parse_metadata_json(res.json()["content"][0]["text"])
+                from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                res_json = res.json()
+                content = res_json["content"][0]["text"]
+                usage = res_json.get("usage") or {}
+                p_tok = usage.get("input_tokens") or estimate_tokens_from_text(prompt)
+                c_tok = usage.get("output_tokens") or estimate_tokens_from_text(content)
+                report_token_usage("anthropic", model="claude-3-5-haiku-latest", prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=p_tok + c_tok, operation="PDF Metadata Extraction")
+                return _parse_metadata_json(content)
         except Exception as e:
             print(f"[pdf_processor] User Anthropic metadata fallback: {e}")
 

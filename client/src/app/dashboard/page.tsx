@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import axios from 'axios';
 import { useAuth, UserButton } from '@clerk/nextjs';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { FolderPlus, RefreshCw, ChevronRight, Plus, FileText, BookOpen, Layers, Cpu, BookMarked, Pencil, Trash2, Key } from 'lucide-react';
+import { FolderPlus, RefreshCw, ChevronRight, Plus, FileText, BookOpen, Layers, Cpu, BookMarked, Pencil, Trash2, Key, Gauge } from 'lucide-react';
 import { getApiUrl } from '../../utils/apiUrl';
 import { fetchRemoteApiKeys, getLocalApiKeys, hasRequiredApiKeys } from '../../utils/apiKeys';
 import ApiKeyRequiredModal from '../../components/ApiKeyRequiredModal';
@@ -327,6 +327,13 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              href="/token-usage"
+              className="px-4 h-10 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:text-white hover:bg-emerald-500/20 transition-colors flex items-center gap-2 font-medium text-sm"
+            >
+              <Gauge className="w-4 h-4 text-emerald-400" />
+              <span>Token Quotas</span>
+            </Link>
+            <Link
               href="/onboarding/api-keys"
               className="px-4 h-10 rounded-lg border border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:text-white hover:bg-zinc-800/80 transition-colors flex items-center gap-2 font-medium text-sm"
             >
@@ -352,7 +359,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <strong className="text-zinc-100 font-semibold block sm:inline mr-1">Configure your LLM API Keys:</strong>
-                <span className="text-zinc-400">Add your compulsory Groq, Google Gemini, OpenAI, and Anthropic Claude keys to unlock autonomous agent pipelines and create research projects.</span>
+                <span className="text-zinc-400">Add your compulsory Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen keys to unlock autonomous agent pipelines and create research projects.</span>
               </div>
             </div>
             <Link
@@ -509,7 +516,7 @@ export default function Dashboard() {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
-                    <ChevronRight className="w-5 h-5 text-zinc-650 group-hover:text-zinc-300 transition-colors ml-1" />
+                    <ChevronRight className="w-5 h-5 text-zinc-500 group-hover:text-zinc-300 transition-colors ml-1" />
                   </div>
                 </motion.div>
               ))}
@@ -551,7 +558,7 @@ export default function Dashboard() {
                     type="button"
                     onClick={handleGenerateDescriptionWithAI}
                     disabled={isGeneratingDesc}
-                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 disabled:text-zinc-650 flex items-center gap-1 transition-colors"
+                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 disabled:text-zinc-500 flex items-center gap-1 transition-colors"
                   >
                     {isGeneratingDesc ? (
                       <>
@@ -641,7 +648,7 @@ export default function Dashboard() {
                     type="button"
                     onClick={handleGenerateEditDescriptionWithAI}
                     disabled={isGeneratingEditDesc}
-                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 disabled:text-zinc-650 flex items-center gap-1 transition-colors"
+                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 disabled:text-zinc-500 flex items-center gap-1 transition-colors"
                   >
                     {isGeneratingEditDesc ? (
                       <>

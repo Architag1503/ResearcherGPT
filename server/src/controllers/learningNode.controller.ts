@@ -4,7 +4,7 @@ import LearningNode from '../models/LearningNode.js';
 import Paper from '../models/Paper.js';
 import GeneratedPaper from '../models/GeneratedPaper.js';
 import KnowledgeGraph from '../models/Graph.js';
-import { getUserApiKeys } from '../utils/userKeys.js';
+import { getUserApiKeys, hasAllRequiredUserKeys, hasAnyUserKey } from '../utils/userKeys.js';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 
@@ -113,7 +113,63 @@ const getTypeSpecificFallbackData = (type: string, label: string): Record<string
       methods_using: ["Standard baseline models"]
     };
   }
-  return {};
+  return {
+    definition: `"${label}" is a core ${cleanType || 'research'} entity extracted from your project literature.`,
+    why_exists: `Represents an important ${cleanType || 'conceptual'} element connecting multiple papers, methodologies, or experimental evaluations in this workspace.`,
+    key_aspects: [
+      `Core role in ${label} modeling and research synthesis`,
+      `Connects related methodologies, datasets, and benchmarks`,
+      `Provides grounding context for paper claims and citations`,
+    ],
+  };
+};
+
+const normalizeLearningAssetsForSave = (raw: any) => {
+  const assets = raw && typeof raw === 'object' ? raw : {};
+  return {
+    summary: assets.summary || '',
+    notes: assets.notes || '',
+    flashcards: Array.isArray(assets.flashcards) ? assets.flashcards : [],
+    quizQuestions: Array.isArray(assets.quizQuestions)
+      ? assets.quizQuestions
+      : Array.isArray(assets.quiz_questions)
+        ? assets.quiz_questions
+        : [],
+    mcqs: Array.isArray(assets.mcqs) ? assets.mcqs : [],
+    vivaQuestions: Array.isArray(assets.vivaQuestions)
+      ? assets.vivaQuestions
+      : Array.isArray(assets.viva_questions)
+        ? assets.viva_questions
+        : [],
+    interviewQuestions: Array.isArray(assets.interviewQuestions)
+      ? assets.interviewQuestions
+      : Array.isArray(assets.interview_questions)
+        ? assets.interview_questions
+        : [],
+    revisionNotes: assets.revisionNotes || assets.revision_notes || '',
+  };
+};
+
+const formatLearningNodeResponse = (doc: any) => {
+  const obj = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+  const assets = obj.learningAssets || {};
+  return {
+    ...obj,
+    connections: {
+      direct: obj.connections?.direct || [],
+      indirect: obj.connections?.indirect || [],
+      mostImportant: obj.connections?.mostImportant || [],
+      most_important: obj.connections?.mostImportant || [],
+      explanation: obj.connections?.explanation || '',
+    },
+    learningAssets: {
+      ...assets,
+      quiz_questions: assets.quizQuestions || assets.quiz_questions || [],
+      viva_questions: assets.vivaQuestions || assets.viva_questions || [],
+      interview_questions: assets.interviewQuestions || assets.interview_questions || [],
+      revision_notes: assets.revisionNotes || assets.revision_notes || '',
+    },
+  };
 };
 
 export const getGraphNodeLearningDetails = async (req: Request, res: Response) => {
@@ -128,17 +184,7 @@ export const getGraphNodeLearningDetails = async (req: Request, res: Response) =
       // Also ensure it has some direct connections mapped to avoid cached zeros
       const hasConnections = cachedNode.connections && cachedNode.connections.direct && cachedNode.connections.direct.length > 0;
       if (hasTypeSpecificData && hasConnections) {
-        const responsePayload = {
-          ...cachedNode.toObject(),
-          connections: {
-            direct: cachedNode.connections.direct,
-            indirect: cachedNode.connections.indirect,
-            mostImportant: cachedNode.connections.mostImportant,
-            most_important: cachedNode.connections.mostImportant,
-            explanation: cachedNode.connections.explanation
-          }
-        };
-        return res.status(200).json(responsePayload);
+        return res.status(200).json(formatLearningNodeResponse(cachedNode));
       }
       console.log(`[LearningNodeController] Cached node ${nodeId} is incomplete (no connections or empty typeSpecificData). Invalidating cache to regenerate.`);
       await LearningNode.deleteOne({ _id: cachedNode._id });
@@ -284,29 +330,31 @@ export const getGraphNodeLearningDetails = async (req: Request, res: Response) =
       }
     }
 
-    // 5. Query FastAPI AI service to generate learning content
-    console.log(`[LearningNodeController] Generating learning node details from AI service for label: ${label} (${type})`);
+    // 5. Query FastAPI AI service strictly using user's entered API keys
     const userId = (req as any).user?.id || '';
     const userKeys = await getUserApiKeys(userId, req);
-    
+
     let aiData: any = null;
-    try {
-      const aiResponse = await axios.post(`${AI_SERVICE_URL}/api/graph/learning-node`, {
-        project_id: projectId,
-        node_id: nodeId,
-        label,
-        node_type: type,
-        context_papers: contextPapers,
-        connected_nodes: finalConnectedNodes,
-        connected_links: finalDirectLinks.map((l) => ({ source: l.source, target: l.target, label: l.label })),
-        user_api_keys: userKeys,
-      }, { timeout: 15000 }); // Add timeout to prevent hanging forever
-      
-      if (aiResponse.data && aiResponse.data.success) {
-        aiData = aiResponse.data;
+    if (hasAnyUserKey(userKeys)) {
+      console.log(`[LearningNodeController] Generating learning node details from AI service for label: ${label} (${type})`);
+      try {
+        const aiResponse = await axios.post(`${AI_SERVICE_URL}/api/graph/learning-node`, {
+          project_id: projectId,
+          node_id: nodeId,
+          label,
+          node_type: type,
+          context_papers: contextPapers,
+          connected_nodes: finalConnectedNodes,
+          connected_links: finalDirectLinks.map((l) => ({ source: l.source, target: l.target, label: l.label })),
+          user_api_keys: userKeys,
+        }, { timeout: 15000 });
+
+        if (aiResponse.data && aiResponse.data.success) {
+          aiData = aiResponse.data;
+        }
+      } catch (e: any) {
+        console.warn(`[LearningNodeController] Failed to query AI service, using fallback generator: ${e.message}`);
       }
-    } catch (e: any) {
-      console.warn(`[LearningNodeController] Failed to query AI service, using fallback generator: ${e.message}`);
     }
 
     let newLearningNode;
@@ -326,8 +374,8 @@ export const getGraphNodeLearningDetails = async (req: Request, res: Response) =
           mostImportant: aiData.connections?.most_important || aiData.connections?.mostImportant || [],
           explanation: aiData.connections?.explanation || ""
         },
-        typeSpecificData: aiData.type_specific_data,
-        learningAssets: aiData.learning_assets
+        typeSpecificData: aiData.type_specific_data || getTypeSpecificFallbackData(type, label),
+        learningAssets: normalizeLearningAssetsForSave(aiData.learning_assets)
       });
     } else {
       // Create a rich, helpful fallback structure
@@ -383,19 +431,7 @@ export const getGraphNodeLearningDetails = async (req: Request, res: Response) =
     }
 
     await newLearningNode.save();
-    
-    // Map response to include both mostImportant (Mongoose) and most_important (Client UI)
-    const responsePayload = {
-      ...newLearningNode.toObject(),
-      connections: {
-        direct: newLearningNode.connections.direct,
-        indirect: newLearningNode.connections.indirect,
-        mostImportant: newLearningNode.connections.mostImportant,
-        most_important: newLearningNode.connections.mostImportant,
-        explanation: newLearningNode.connections.explanation
-      }
-    };
-    return res.status(200).json(responsePayload);
+    return res.status(200).json(formatLearningNodeResponse(newLearningNode));
 
   } catch (error: any) {
     console.error(`[LearningNodeController] Error in getGraphNodeLearningDetails:`, error.message);
@@ -452,14 +488,20 @@ export const askGraphNodeQuestion = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Question is required' });
     }
 
+    // Call FastAPI Ask endpoint strictly with user's entered API keys
+    const userId = (req as any).user?.id || '';
+    const userKeys = await getUserApiKeys(userId, req);
+    if (!hasAllRequiredUserKeys(userKeys)) {
+      return res.status(402).json({
+        error: 'API_KEY_REQUIRED',
+        message: 'Please configure your personal AI API keys in Settings before asking the Learning Tutor.',
+      });
+    }
+
     const learningNode = await LearningNode.findOne({ projectId, nodeId });
     if (!learningNode) {
       return res.status(404).json({ error: 'Learning node details not yet generated. Visit the node first.' });
     }
-
-    // Call FastAPI Ask endpoint
-    const userId = (req as any).user?.id || '';
-    const userKeys = await getUserApiKeys(userId, req);
     const aiResponse = await axios.post(`${AI_SERVICE_URL}/api/graph/learning-node/ask`, {
       project_id: projectId,
       node_id: nodeId,
@@ -471,6 +513,7 @@ export const askGraphNodeQuestion = async (req: Request, res: Response) => {
         whySeeingThis: learningNode.whySeeingThis,
         typeSpecificData: learningNode.typeSpecificData
       },
+      user_id: userId,
       user_api_keys: userKeys,
     });
 

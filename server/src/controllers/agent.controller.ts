@@ -7,7 +7,10 @@ import FactCheck from '../models/FactCheck.js';
 import GeneratedPaper from '../models/GeneratedPaper.js';
 import Paper from '../models/Paper.js';
 import Citation from '../models/Citation.js';
-import { getUserApiKeys, isPrimaryOwner, hasAllRequiredUserKeys } from '../utils/userKeys.js';
+import Project from '../models/Project.js';
+import UserApiKey from '../models/UserApiKey.js';
+import { getUserApiKeys, isPrimaryOwner, hasAllRequiredUserKeys, ExtractedUserKeys } from '../utils/userKeys.js';
+import { rebuildProjectGraph } from '../utils/graphBuilder.js';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 
@@ -22,12 +25,12 @@ export const triggerAgentRun = async (req: Request, res: Response) => {
 
     const userKeys = await getUserApiKeys(userId, req);
 
-    // Strictly enforce that every user provides all 4 personal LLM API keys (never use personal .env keys)
+    // Strictly enforce that every user provides all 5 personal LLM API keys (never use personal .env keys)
     if (!hasAllRequiredUserKeys(userKeys)) {
       return res.status(402).json({
         error: 'API_KEY_REQUIRED',
-        provider: !userKeys.groq ? 'groq' : !userKeys.gemini ? 'gemini' : !userKeys.openai ? 'openai' : 'anthropic',
-        message: 'All 4 personal LLM API keys (Groq, Google Gemini, OpenAI, and Anthropic Claude) are required to run autonomous agents. Please configure your keys before proceeding.',
+        provider: !userKeys.groq ? 'groq' : !userKeys.gemini ? 'gemini' : !userKeys.openai ? 'openai' : !userKeys.anthropic ? 'anthropic' : 'qwen',
+        message: 'All 5 personal LLM API keys (Groq, Google Gemini, OpenAI, Anthropic Claude, and Qwen) are required to run autonomous agents. Please configure your keys before proceeding.',
       });
     }
 
@@ -67,6 +70,7 @@ export const triggerAgentRun = async (req: Request, res: Response) => {
       workflow_type: workflowType,
       format,
       pages,
+      user_id: userId,
       user_api_keys: userKeys,
     }).catch(err => {
       console.error('[triggerAgentRun] AI Service trigger failed asynchronously:', err.message);
@@ -277,15 +281,28 @@ export const updateAgentRunStep = async (req: Request, res: Response) => {
 
       if (result.literature_reviews && Array.isArray(result.literature_reviews)) {
         for (const lr of result.literature_reviews) {
-          const mockTitle = `${lr.method} study by ${lr.author}`;
-          const exists = await Paper.findOne({ projectId, title: mockTitle });
+          const methodName = String(lr.method || 'Comparative Method').trim();
+          const authorName = String(lr.author || 'Unknown Author').trim();
+          const cleanTitle = String(lr.title || lr.paper || (methodName.length > 80 ? `${methodName.slice(0, 77)}...` : methodName)).trim();
+          const fullTitle = cleanTitle.toLowerCase().includes(authorName.toLowerCase())
+            ? cleanTitle
+            : `${cleanTitle} (${authorName})`;
+          const exists = await Paper.findOne({ projectId, title: fullTitle });
           if (!exists) {
             const parsedPaper = new Paper({
               projectId,
-              title: mockTitle,
-              authors: lr.author ? [lr.author] : ['Unknown Author'],
+              title: fullTitle,
+              authors: authorName ? [authorName] : ['Unknown Author'],
               year: parseSafeYear(lr.year),
-              abstract: `Method: ${lr.method}. Dataset: ${lr.dataset}. Results: ${lr.results}. Limitation: ${lr.limitation}.`,
+              abstract: `Method: ${methodName}. Dataset: ${lr.dataset || 'N/A'}. Results: ${lr.results || 'N/A'}. Limitation: ${lr.limitation || 'N/A'}.`,
+              metadata: {
+                source: 'agent_literature_review',
+                method: methodName,
+                dataset: lr.dataset || 'N/A',
+                results: lr.results || 'N/A',
+                limitation: lr.limitation || 'N/A',
+                accuracy: lr.accuracy || '',
+              },
               status: 'processed'
             });
             await parsedPaper.save();
@@ -296,24 +313,44 @@ export const updateAgentRunStep = async (req: Request, res: Response) => {
       // 5. Save Citations to Citation collection (populates Citations tab)
       if (result.citations && Array.isArray(result.citations)) {
         for (const c of result.citations) {
-          const exists = await Citation.findOne({ projectId, key: c.key });
+          const citTitle = String(c.title || 'Untitled Reference').trim();
+          const citDoi = String(c.doi || '').trim();
+          const dupQuery = citDoi
+            ? { projectId, $or: [{ doi: citDoi }, { title: citTitle }] }
+            : { projectId, title: citTitle };
+          const exists = await Citation.findOne(dupQuery);
           if (!exists) {
+            // Ensure unique citation key within the project
+            let baseKey = String(c.key || `Ref${Math.floor(Math.random() * 1000)}`).trim();
+            let uniqueKey = baseKey;
+            let suffixIdx = 0;
+            while (await Citation.findOne({ projectId, key: uniqueKey })) {
+              uniqueKey = `${baseKey}${String.fromCharCode(97 + (suffixIdx % 26))}`;
+              suffixIdx++;
+            }
+
+            const authorsArr = Array.isArray(c.authors)
+              ? c.authors.filter(Boolean)
+              : (c.author ? [String(c.author)] : []);
+            const authorLabel = authorsArr.length > 0 ? authorsArr.join(', ') : 'Unknown Author';
+            const yearVal = parseSafeYear(c.year);
+
             const styles = c.styles || {
-              apa: c.apa || `${c.author || 'Author'} (${c.year || '2024'}). ${c.title || 'Title'}.`,
-              mla: c.mla || `${c.author || 'Author'}. "${c.title || 'Title'}." 2024.`,
-              ieee: c.ieee || `[1] ${c.author || 'Author'}, "${c.title || 'Title'}," 2024.`,
-              chicago: c.chicago || `${c.author || 'Author'}. 2024. "${c.title || 'Title'}."`,
-              harvard: c.harvard || `${c.author || 'Author'} 2024, '${c.title || 'Title'}'.`
+              apa: c.apa || `${authorLabel} (${yearVal}). ${citTitle}.`,
+              mla: c.mla || `${authorLabel}. "${citTitle}." ${yearVal}.`,
+              ieee: c.ieee || `[1] ${authorLabel}, "${citTitle}," ${yearVal}.`,
+              chicago: c.chicago || `${authorLabel}. ${yearVal}. "${citTitle}."`,
+              harvard: c.harvard || `${authorLabel} ${yearVal}, '${citTitle}'.`
             };
             const citation = new Citation({
               projectId,
-              key: c.key || `Ref${Math.floor(Math.random()*1000)}`,
-              doi: c.doi || '',
-              url: c.url || (c.doi ? (c.doi.startsWith('http') ? c.doi : `https://doi.org/${c.doi}`) : ''),
-              title: c.title || 'Untitled Reference',
-              authors: c.authors || (c.author ? [c.author] : []),
+              key: uniqueKey,
+              doi: citDoi,
+              url: c.url || (citDoi ? (citDoi.startsWith('http') ? citDoi : `https://doi.org/${citDoi}`) : ''),
+              title: citTitle,
+              authors: authorsArr,
               journal: c.journal || '',
-              year: parseSafeYear(c.year),
+              year: yearVal,
               publishDate: c.publish_date || c.publishDate || (c.year ? String(c.year) : ''),
               volume: c.volume || '',
               issue: c.issue || '',
@@ -324,6 +361,26 @@ export const updateAgentRunStep = async (req: Request, res: Response) => {
             await citation.save();
           }
         }
+      }
+
+      // 6. Automatically rebuild the 3D Knowledge Graph from new papers, citations, and gaps
+      try {
+        let ownerKeys: ExtractedUserKeys | null = null;
+        const proj = await Project.findById(projectId);
+        if (proj?.userId) {
+          const dbKeys = await UserApiKey.findOne({ userId: proj.userId });
+          if (dbKeys) {
+            ownerKeys = {
+              groq: dbKeys.groqApiKey?.trim(),
+              gemini: dbKeys.geminiApiKey?.trim(),
+              openai: dbKeys.openaiApiKey?.trim(),
+              anthropic: dbKeys.anthropicApiKey?.trim(),
+            };
+          }
+        }
+        await rebuildProjectGraph(String(projectId), ownerKeys);
+      } catch (graphErr: any) {
+        console.warn('[updateAgentRunStep] Post-run graph rebuild warning:', graphErr?.message || graphErr);
       }
     }
 

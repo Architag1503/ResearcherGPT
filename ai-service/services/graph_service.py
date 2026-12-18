@@ -131,7 +131,7 @@ def extract_graph_gemini(
 
     preferred = os.getenv("GEMINI_MODEL")
     models_to_try = [preferred] if preferred else []
-    for m in ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash"]:
+    for m in ["gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]:
         if m not in models_to_try:
             models_to_try.append(m)
 
@@ -157,12 +157,18 @@ def extract_graph_gemini(
         "contents": [{"parts": [{"text": prompt}]}]
     }
 
+    from services.token_tracker import report_token_usage, estimate_tokens_from_text
     for gemini_model in models_to_try:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent?key={gemini_key}"
             res = requests.post(url, headers=headers, json=payload, timeout=12)
             if res.status_code == 200:
-                text = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                res_data = res.json()
+                text = res_data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                meta = res_data.get("usageMetadata") or {}
+                p_tok = meta.get("promptTokenCount") or estimate_tokens_from_text(prompt)
+                c_tok = meta.get("candidatesTokenCount") or estimate_tokens_from_text(text)
+                report_token_usage("gemini", model=gemini_model, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=meta.get("totalTokenCount") or (p_tok + c_tok), operation="Knowledge Graph Extraction")
                 if text.startswith("```json"):
                     text = text.replace("```json", "").replace("```", "").strip()
                 elif text.startswith("```"):
@@ -172,48 +178,107 @@ def extract_graph_gemini(
             print(f"[graph_service] Fast fallback from Gemini graph extraction on {gemini_model}: {e}")
     return {}
 
+def _slugify_entity(prefix: str, text: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "_", (text or "").strip().lower()).strip("_")
+    return f"{prefix}_{cleaned[:60]}" if cleaned else f"{prefix}_unknown"
+
+
+def _split_clean_items(raw: str) -> List[str]:
+    if not raw:
+        return []
+    parts = re.split(r"[,;/]|(?:\band\b)", raw)
+    items = []
+    for part in parts:
+        val = part.strip(" .:-")
+        if len(val) >= 2 and val.lower() not in {"n/a", "na", "none", "unknown", "unknown author"}:
+            items.append(val)
+    return items
+
+
 def extract_entities_heuristics(paper: Dict[str, Any]) -> Dict[str, List[str]]:
-    title = paper.get("title", "")
-    abstract = paper.get("abstract", "")
-    authors = paper.get("authors", [])
-    
-    entities = {
-        "authors": authors,
+    title = paper.get("title", "") or ""
+    abstract = paper.get("abstract", "") or ""
+    authors = paper.get("authors", []) or []
+    meta = paper.get("metadata") or {}
+
+    entities: Dict[str, List[str]] = {
+        "authors": [str(a).strip() for a in authors if str(a).strip() and str(a).strip().lower() != "unknown author"],
         "methods": [],
         "datasets": [],
-        "keywords": []
+        "keywords": [],
+        "metrics": [],
     }
-    
+
+    # Parse structured metadata & structured literature-review abstracts
+    if isinstance(meta, dict):
+        if meta.get("method"):
+            entities["methods"].extend(_split_clean_items(str(meta.get("method")))[:3])
+        if meta.get("dataset"):
+            entities["datasets"].extend(_split_clean_items(str(meta.get("dataset")))[:3])
+        if meta.get("accuracy"):
+            entities["metrics"].append(str(meta.get("accuracy")).strip())
+
+    method_match = re.search(r"Method:\s*([^.]+)", abstract, re.IGNORECASE)
+    if method_match:
+        entities["methods"].extend(_split_clean_items(method_match.group(1))[:3])
+
+    dataset_match = re.search(r"Dataset:\s*([^.]+)", abstract, re.IGNORECASE)
+    if dataset_match:
+        entities["datasets"].extend(_split_clean_items(dataset_match.group(1))[:3])
+
+    combined_text = f"{title} {abstract}"
     method_keywords = [
         "ResNet", "Transformer", "BERT", "GPT-3", "GPT-4", "LSTM", "CNN", "RNN",
         "Random Forest", "SVM", "Gradient Boosting", "Autoencoder", "Diffusion Model",
-        "Retrieval-Augmented Generation", "RAG", "LangGraph", "Fine-Tuning", "Reinforcement Learning"
+        "Retrieval-Augmented Generation", "RAG", "GraphRAG", "LangGraph", "Fine-Tuning",
+        "Reinforcement Learning", "Multi-Agent", "Knowledge Graph", "Attention", "LoRA",
+        "Chain-of-Thought", "ReAct", "BGE", "BM25", "Reciprocal Rank Fusion", "HNSW"
     ]
     for mk in method_keywords:
-        if re.search(r'\b' + re.escape(mk) + r'\b', title + " " + abstract, re.IGNORECASE):
+        if re.search(r'\b' + re.escape(mk) + r'\b', combined_text, re.IGNORECASE):
             entities["methods"].append(mk)
-            
+
     dataset_keywords = [
         "MNIST", "ImageNet", "CIFAR-10", "SST-2", "GLUE", "SQuAD", "CoLA", "COCO",
-        "IMDb", "Wikipedia", "Common Crawl", "LlamaIndex", "PubMed", "arXiv"
+        "IMDb", "Wikipedia", "Common Crawl", "LlamaIndex", "PubMed", "arXiv",
+        "HotpotQA", "Natural Questions", "MS MARCO", "MMLU", "GSM8K", "OpenAlex"
     ]
     for dk in dataset_keywords:
-        if re.search(r'\b' + re.escape(dk) + r'\b', title + " " + abstract, re.IGNORECASE):
+        if re.search(r'\b' + re.escape(dk) + r'\b', combined_text, re.IGNORECASE):
             entities["datasets"].append(dk)
-            
+
     concept_keywords = [
         "Deep Learning", "Natural Language Processing", "Computer Vision",
         "Graph Neural Networks", "Agentic Workflow", "Self-Supervised Learning",
-        "Semantic Search", "Vector Embeddings", "Zero-Shot Learning"
+        "Semantic Search", "Vector Embeddings", "Zero-Shot Learning",
+        "Hallucination Mitigation", "Fact Verification", "Information Retrieval",
+        "Large Language Models", "State Synchronization", "Citation Grounding"
     ]
     for ck in concept_keywords:
-        if re.search(r'\b' + re.escape(ck) + r'\b', title + " " + abstract, re.IGNORECASE):
+        if re.search(r'\b' + re.escape(ck) + r'\b', combined_text, re.IGNORECASE):
             entities["keywords"].append(ck)
-            
+
+    # Extract significant capitalized domain phrases from title when concepts/methods are sparse
+    if not entities["keywords"] and title:
+        stop_words = {"the", "and", "for", "with", "from", "using", "based", "study", "analysis", "approach", "system", "framework", "paper", "via", "into"}
+        title_words = [
+            w.strip(".,:;()[]") for w in title.split()
+            if len(w.strip(".,:;()[]")) > 4 and w.strip(".,:;()[]").lower() not in stop_words
+        ]
+        for w in title_words[:3]:
+            entities["keywords"].append(w)
+
     for key in entities:
         if isinstance(entities[key], list):
-            entities[key] = list(set(entities[key]))
-            
+            seen = set()
+            deduped = []
+            for item in entities[key]:
+                norm = item.strip().lower()
+                if norm and norm not in seen:
+                    seen.add(norm)
+                    deduped.append(item.strip())
+            entities[key] = deduped[:6]
+
     return entities
 
 ENTITY_TYPE_CONFIG = {
@@ -225,7 +290,8 @@ ENTITY_TYPE_CONFIG = {
     "technology": {"color": "#8b5cf6", "val": 2.5},
     "metric": {"color": "#14b8a6", "val": 2},
     "result": {"color": "#22c55e", "val": 2},
-    "institution": {"color": "#3b82f6", "val": 2.5}
+    "institution": {"color": "#3b82f6", "val": 2.5},
+    "keyword": {"color": "#06b6d4", "val": 2}
 }
 
 _paper_graph_cache: Dict[str, Any] = {}
@@ -235,26 +301,46 @@ def build_project_graph(
     papers: List[Dict[str, Any]],
     user_api_keys: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    G = nx.Graph()
+    G = nx.DiGraph()
     nodes: Dict[str, Dict[str, Any]] = {}
-    
+    canonical_map: Dict[tuple, str] = {}
+
+    def ensure_node(node_id: str, label: str, ent_type: str, default_val: Optional[float] = None) -> str:
+        norm_type = (ent_type or "concept").lower().strip()
+        if norm_type not in ENTITY_TYPE_CONFIG:
+            norm_type = "concept"
+        clean_label = str(label or node_id or "Entity").strip()[:120]
+        canon_key = (norm_type, clean_label.lower())
+        if canon_key in canonical_map:
+            return canonical_map[canon_key]
+        cfg = ENTITY_TYPE_CONFIG.get(norm_type, {"color": "#06b6d4", "val": 2})
+        final_id = node_id if node_id not in nodes else _slugify_entity(norm_type, clean_label)
+        nodes[final_id] = {
+            "id": final_id,
+            "label": clean_label,
+            "type": norm_type,
+            "val": default_val if default_val is not None else cfg["val"],
+            "color": cfg["color"]
+        }
+        canonical_map[canon_key] = final_id
+        return final_id
+
     for paper in papers:
         paper_id = paper["_id"]
         paper_title = paper.get("title", "Untitled Paper")
         abstract = paper.get("abstract", "")
-        authors = paper.get("authors", [])
-        
+
         # Add Paper Node
         p_node_id = f"paper_{paper_id}"
         nodes[p_node_id] = {
             "id": p_node_id,
-            "label": paper_title,
+            "label": str(paper_title)[:120],
             "type": "paper",
             "val": 4,
             "color": "#6366f1"
         }
-        
-        # Query user's Gemini for rich KG entities with caching (avoids re-extracting previous papers on every new upload)
+
+        # Query user's Gemini for rich KG entities with caching
         pid_str = str(paper_id)
         if pid_str in _paper_graph_cache:
             gemini_graph = _paper_graph_cache[pid_str]
@@ -262,92 +348,74 @@ def build_project_graph(
             gemini_graph = extract_graph_gemini(paper_title, abstract, user_api_keys=user_api_keys)
             if gemini_graph and gemini_graph.get("entities"):
                 _paper_graph_cache[pid_str] = gemini_graph
-        
+
         if gemini_graph and gemini_graph.get("entities"):
-            # Add Gemini scientific entities and link to Paper node
+            local_id_map: Dict[str, str] = {}
             for ent in gemini_graph["entities"]:
                 if not isinstance(ent, dict):
                     continue
-                ent_id = ent.get("id") or ent.get("label") or ent.get("name")
-                if not ent_id or ent_id == p_node_id:
+                raw_id = str(ent.get("id") or ent.get("label") or ent.get("name") or "").strip()
+                if not raw_id or raw_id == p_node_id:
                     continue
-                ent_id = str(ent_id)
-                ent_type = str(ent.get("type", "concept")).lower()
-                cfg = ENTITY_TYPE_CONFIG.get(ent_type, {"color": "#06b6d4", "val": 2})
-                ent_label = ent.get("label") or ent.get("name") or ent.get("id") or "Unknown"
-                if ent_id not in nodes:
-                    nodes[ent_id] = {
-                        "id": ent_id,
-                        "label": ent_label,
-                        "type": ent_type,
-                        "val": cfg["val"],
-                        "color": cfg["color"]
-                    }
-                G.add_edge(p_node_id, ent_id, label="relates_to")
-                
+                ent_type = str(ent.get("type", "concept")).lower().strip()
+                ent_label = str(ent.get("label") or ent.get("name") or raw_id).strip()
+                # Skip duplicate paper node pointing to itself
+                if ent_type == "paper" and ent_label.lower() == str(paper_title).lower():
+                    local_id_map[raw_id] = p_node_id
+                    local_id_map[ent_label.lower()] = p_node_id
+                    continue
+                canon_id = ensure_node(_slugify_entity(ent_type, ent_label), ent_label, ent_type)
+                local_id_map[raw_id] = canon_id
+                local_id_map[ent_label.lower()] = canon_id
+                rel_name = "authored_by" if ent_type == "author" else "implements" if ent_type == "method" else "evaluates_on" if ent_type == "dataset" else "relates_to"
+                G.add_edge(p_node_id, canon_id, label=rel_name)
+
             # Add internal relations extracted by Gemini
             for rel in gemini_graph.get("relations", []):
-                src = rel.get("source")
-                tgt = rel.get("target")
+                if not isinstance(rel, dict):
+                    continue
+                raw_src = str(rel.get("source") or "").strip()
+                raw_tgt = str(rel.get("target") or "").strip()
+                src = local_id_map.get(raw_src) or local_id_map.get(raw_src.lower()) or (raw_src if raw_src in nodes else None)
+                tgt = local_id_map.get(raw_tgt) or local_id_map.get(raw_tgt.lower()) or (raw_tgt if raw_tgt in nodes else None)
                 rel_label = rel.get("label") or rel.get("type") or rel.get("relationship") or "relates_to"
-                if src and tgt and src in nodes and tgt in nodes:
-                    G.add_edge(src, tgt, label=rel_label)
+                if src and tgt and src != tgt and src in nodes and tgt in nodes and not G.has_edge(tgt, src):
+                    G.add_edge(src, tgt, label=str(rel_label))
         else:
-            # Fallback to heuristics
+            # Fallback to structured & heuristic extraction (merges shared entities across papers!)
             ents = extract_entities_heuristics(paper)
-            
+
             for author in ents["authors"]:
-                auth_node_id = f"author_{author.replace(' ', '_').lower()}"
-                if auth_node_id not in nodes:
-                    nodes[auth_node_id] = {
-                        "id": auth_node_id,
-                        "label": author,
-                        "type": "author",
-                        "val": 2,
-                        "color": "#10b981"
-                    }
-                G.add_edge(p_node_id, auth_node_id, label="authored_by")
-                
+                auth_id = ensure_node(_slugify_entity("author", author), author, "author", 2.2)
+                G.add_edge(p_node_id, auth_id, label="authored_by")
+
             for method in ents["methods"]:
-                method_node_id = f"method_{method.replace(' ', '_').lower()}"
-                if method_node_id not in nodes:
-                    nodes[method_node_id] = {
-                        "id": method_node_id,
-                        "label": method,
-                        "type": "method",
-                        "val": 2,
-                        "color": "#f59e0b"
-                    }
-                G.add_edge(p_node_id, method_node_id, label="implements")
-                
+                method_id = ensure_node(_slugify_entity("method", method), method, "method", 2.8)
+                G.add_edge(p_node_id, method_id, label="implements")
+
             for dataset in ents["datasets"]:
-                ds_node_id = f"dataset_{dataset.replace(' ', '_').lower()}"
-                if ds_node_id not in nodes:
-                    nodes[ds_node_id] = {
-                        "id": ds_node_id,
-                        "label": dataset,
-                        "type": "dataset",
-                        "val": 2.5,
-                        "color": "#ec4899"
-                    }
-                G.add_edge(p_node_id, ds_node_id, label="evaluates_on")
-                
+                ds_id = ensure_node(_slugify_entity("dataset", dataset), dataset, "dataset", 2.5)
+                G.add_edge(p_node_id, ds_id, label="evaluates_on")
+
+            for metric in ents.get("metrics", []):
+                metric_id = ensure_node(_slugify_entity("metric", metric), metric, "metric", 2.0)
+                G.add_edge(p_node_id, metric_id, label="achieves")
+
             for kw in ents["keywords"]:
-                kw_node_id = f"concept_{kw.replace(' ', '_').lower()}"
-                if kw_node_id not in nodes:
-                    nodes[kw_node_id] = {
-                        "id": kw_node_id,
-                        "label": kw,
-                        "type": "concept",
-                        "val": 1.5,
-                        "color": "#06b6d4"
-                    }
-                G.add_edge(p_node_id, kw_node_id, label="relates_to")
+                kw_id = ensure_node(_slugify_entity("concept", kw), kw, "concept", 2.0)
+                G.add_edge(p_node_id, kw_id, label="relates_to")
+
+    # Scale node size subtly by degree so hub nodes stand out cleanly
+    for node_id, node_obj in nodes.items():
+        if node_id in G:
+            deg = G.degree(node_id)
+            base_val = ENTITY_TYPE_CONFIG.get(node_obj["type"], {}).get("val", 2)
+            node_obj["val"] = round(min(5.5, base_val + deg * 0.2), 2)
 
     # Format nodes and links
     formatted_nodes = list(nodes.values())
     formatted_links = []
-    
+
     for u, v, d in G.edges(data=True):
         formatted_links.append({
             "source": u,

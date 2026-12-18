@@ -1422,7 +1422,7 @@ export default function VisualElementReplacer({
                           <button
                             type="button"
                             onClick={() => handleRevertElement(item)}
-                            className="h-9 px-3 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 border border-zinc-750"
+                            className="h-9 px-3 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 border border-zinc-700"
                             title="Revert back to original manuscript version"
                           >
                             <RotateCcw className="w-3.5 h-3.5 text-zinc-400" /> Revert

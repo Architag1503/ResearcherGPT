@@ -1,105 +1,112 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useProjectStore } from '../../store/projectStore';
 import axios from 'axios';
-import { ArrowLeft, Table, RefreshCw, FileText } from 'lucide-react';
+import { FolderPlus, Table as TableIcon } from 'lucide-react';
+import { useProjectStore } from '../../store/projectStore';
 import { getApiUrl } from '../../utils/apiUrl';
+import WorkspaceSubHeader from '../../components/WorkspaceSubHeader';
+import LiteratureMatrixView, { MatrixRow } from '../../components/LiteratureMatrixView';
 
 const API_URL = getApiUrl();
 
+const DEFAULT_COLUMNS = [
+  'Title',
+  'Authors',
+  'Year',
+  'Accuracy',
+  'Method/Models',
+  'Dataset',
+  'Strengths',
+  'Weaknesses',
+];
+
 export default function ComparisonPage() {
-  const { activeProject, fetchProjects } = useProjectStore();
-  const [matrix, setMatrix] = useState<any>({ columns: [], rows: [] });
+  const { activeProject, loading: storeLoading } = useProjectStore();
+  const [columns, setColumns] = useState<string[]>(DEFAULT_COLUMNS);
+  const [rows, setRows] = useState<MatrixRow[]>([]);
+  const [reviews, setReviews] = useState<MatrixRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchMatrix = useCallback(
+    async (refresh = false) => {
+      if (!activeProject?._id) {
+        if (!storeLoading) setLoading(false);
+        return;
+      }
+      if (refresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError('');
+      try {
+        const res = await axios.get(
+          `${API_URL}/api/comparison/matrix?projectId=${activeProject._id}${refresh ? '&refresh=true' : ''}`
+        );
+        const data = res.data || {};
+        setColumns(
+          Array.isArray(data.columns) && data.columns.length > 0 ? data.columns : DEFAULT_COLUMNS
+        );
+        setRows(Array.isArray(data.rows) ? data.rows : []);
+        setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      } catch (err: any) {
+        setError(err.response?.data?.message || 'Unable to load comparison matrix.');
+        setRows([]);
+        setReviews([]);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [activeProject?._id, storeLoading]
+  );
 
   useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  const loadMatrix = async () => {
-    if (!activeProject) return;
-    setLoading(true);
-    try {
-      const res = await axios.get(`${API_URL}/api/comparison/matrix?projectId=${activeProject._id}`);
-      setMatrix(res.data);
-    } catch {
-      setMatrix({
-        columns: ['Title', 'Authors', 'Year', 'Accuracy', 'Method/Models', 'Dataset', 'Strengths', 'Weaknesses'],
-        rows: [
-          { Title: 'Sample Analysis', Authors: 'Jenkins et al.', Year: 2024, Accuracy: '94.2%', 'Method/Models': 'Multi-Agent RL', Dataset: 'GLUE Benchmark', Strengths: 'Strong convergence', Weaknesses: 'Token footprint' }
-        ]
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadMatrix();
-  }, [activeProject]);
+    fetchMatrix(false);
+  }, [fetchMatrix]);
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 p-6 md:p-10 space-y-8">
-      
-      {/* Header */}
-      <div className="max-w-6xl mx-auto flex items-center gap-3 border-b border-zinc-800 pb-6">
-        <Link href="/dashboard" className="p-2 rounded-lg hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Table className="w-6 h-6 text-cyan-400" /> Comparison Matrix
-          </h1>
-          <p className="text-zinc-500 text-xs mt-1">Project Workspace: {activeProject?.name || 'Loading...'}</p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
+      <WorkspaceSubHeader
+        title="Comparison Matrix Generator"
+        subtitle="Cross-paper evaluation benchmark comparing architectures, datasets, accuracy metrics, and limitations"
+        badgeText={rows.length > 0 ? `${rows.length} Rows` : undefined}
+        icon={<TableIcon className="w-5 h-5 text-cyan-400" />}
+      />
 
-      {/* Grid */}
-      <div className="max-w-6xl mx-auto">
-        {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3 text-zinc-500">
-            <RefreshCw className="w-6 h-6 animate-spin text-cyan-500" />
-            <p className="text-xs">Building comparison matrix...</p>
-          </div>
-        ) : matrix.rows.length === 0 ? (
-          <div className="py-20 border border-dashed border-zinc-800 rounded-2xl text-center space-y-2">
-            <FileText className="w-10 h-10 text-zinc-600 mx-auto" />
-            <p className="text-zinc-400 font-semibold">No comparison data available</p>
-            <p className="text-zinc-650 text-xs">Please verify that you have processed papers inside the project.</p>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {!activeProject && !storeLoading ? (
+          <div className="py-24 px-6 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 text-center space-y-3">
+            <FolderPlus className="w-10 h-10 text-zinc-600 mx-auto" />
+            <h2 className="text-base font-semibold text-zinc-200">No Research Project Selected</h2>
+            <p className="text-xs text-zinc-500 max-w-md mx-auto">
+              Select a project on the dashboard or upload research papers to compare benchmarks side-by-side.
+            </p>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors"
+            >
+              Go to Dashboard
+            </Link>
           </div>
         ) : (
-          <div className="border border-zinc-800 rounded-xl bg-zinc-950/20 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-zinc-900 border-b border-zinc-800 text-zinc-400">
-                    {matrix.columns.map((col: string, idx: number) => (
-                      <th key={idx} className="p-3.5 font-semibold">{col}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-850">
-                  {matrix.rows.map((row: any, rIdx: number) => (
-                    <tr key={rIdx} className="hover:bg-zinc-900/10 text-zinc-300">
-                      <td className="p-3.5 font-medium text-zinc-100">{row.Title}</td>
-                      <td className="p-3.5">{row.Authors}</td>
-                      <td className="p-3.5">{row.Year}</td>
-                      <td className="p-3.5"><span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">{row.Accuracy}</span></td>
-                      <td className="p-3.5">{row['Method/Models']}</td>
-                      <td className="p-3.5 font-semibold text-zinc-400">{row.Dataset}</td>
-                      <td className="p-3.5 text-zinc-400">{row.Strengths}</td>
-                      <td className="p-3.5 text-zinc-400">{row.Weaknesses}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <LiteratureMatrixView
+            columns={columns}
+            rows={rows}
+            reviews={reviews}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            onRefresh={() => fetchMatrix(true)}
+            defaultMode="matrix"
+            emptyMessage="No comparative matrix rows generated yet. Upload papers or run the Multi-Agent writer inside your project workspace, then click Re-synthesize."
+          />
         )}
-      </div>
-
+      </main>
     </div>
   );
 }
