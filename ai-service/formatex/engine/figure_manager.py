@@ -86,6 +86,7 @@ def ascii_diagram_to_tikz(ascii_text: str) -> Tuple[str, bool]:
                                         "id": nid,
                                         "label": label,
                                         "row": int(b["r0"]),
+                                        "row_end": r_idx,
                                         "start": c0,
                                         "end": c1,
                                     }
@@ -100,71 +101,90 @@ def ascii_diagram_to_tikz(ascii_text: str) -> Tuple[str, bool]:
     if not nodes:
         return "", False
 
-    # Organize nodes into distinct visual tiers (rows) preserving true horizontal centers & order
-    rows_by_idx: Dict[int, List[Dict[str, object]]] = {}
     for n in nodes:
-        rows_by_idx.setdefault(int(n["row"]), []).append(n)
-    sorted_rows = sorted(rows_by_idx.keys())
+        n.setdefault("row_end", int(n["row"]))
 
+    # Organize nodes into visual horizontal tiers by vertical span overlap (so 1-row staggered arrows stay in same tier)
+    nodes_sorted_v = sorted(nodes, key=lambda x: (int(x["row"]), int(x["start"])))
     tier_nodes: List[List[Dict[str, object]]] = []
-    for r_idx in sorted_rows:
-        row_list = sorted(rows_by_idx[r_idx], key=lambda x: int(x["start"]))
-        tier_nodes.append(row_list)
+    tier_bounds: List[Tuple[int, int]] = []
+    for n in nodes_sorted_v:
+        nr0, nr1 = int(n["row"]), int(n["row_end"])
+        placed = False
+        for idx_t, (tr0, tr1) in enumerate(tier_bounds):
+            if nr0 <= tr1 and nr1 >= tr0:
+                tier_nodes[idx_t].append(n)
+                tier_bounds[idx_t] = (min(tr0, nr0), max(tr1, nr1))
+                placed = True
+                break
+        if not placed:
+            tier_nodes.append([n])
+            tier_bounds.append((nr0, nr1))
 
-    # Connect nodes accurately: ONLY add horizontal edge when an explicit connector (`─`, `-`, `>`, `<`) appears between boxes
+    for row_list in tier_nodes:
+        row_list.sort(key=lambda x: int(x["start"]))
+
+    # Connect nodes accurately: only add horizontal/vertical edges supported by explicit ASCII connectors
     for t_i, row_list in enumerate(tier_nodes):
-        r_idx = sorted_rows[t_i]
+        tr0, tr1 = tier_bounds[t_i]
         # Horizontal edges within tier
         for c_i in range(len(row_list) - 1):
             left_n, right_n = row_list[c_i], row_list[c_i + 1]
+            c_left = int(left_n["end"]) + 1
+            c_right = int(right_n["start"])
+            if c_right <= c_left:
+                continue
             seg_between = ""
-            for rl in raw_lines[r_idx : min(len(raw_lines), r_idx + 4)]:
-                seg_between += rl[int(left_n["end"]) + 1 : int(right_n["start"])]
+            for rl in raw_lines[tr0 : min(len(raw_lines), tr1 + 1)]:
+                seg_between += rl[c_left:c_right]
             if any(tok in seg_between for tok in ("<", "◄", ">", "►", "─", "--")):
                 if "<" in seg_between or "◄" in seg_between:
                     connections.append((str(right_n["id"]), str(left_n["id"])))
                 else:
                     connections.append((str(left_n["id"]), str(right_n["id"])))
 
-        # Vertical / fan-out edges to next tier
+        # Vertical / fan-out edges to next tier (strictly validated by vertical stem glyphs)
         if t_i + 1 < len(tier_nodes):
             next_list = tier_nodes[t_i + 1]
-            next_r_idx = sorted_rows[t_i + 1]
-            inter_lines = raw_lines[r_idx + 1 : next_r_idx + 1]
-            inter_text = "\n".join(inter_lines)
-            if len(row_list) == 1 and len(next_list) >= 1:
-                for nxt in next_list:
-                    connections.append((str(row_list[0]["id"]), str(nxt["id"])))
-            elif len(row_list) > 1 and len(next_list) == 1:
-                for cur in row_list:
-                    connections.append((str(cur["id"]), str(next_list[0]["id"])))
-            else:
-                # Match vertical stems (`│` or `▼`) in columns overlapping source & destination boxes
-                added_vert = False
+            ntr0, _ = tier_bounds[t_i + 1]
+            inter_lines = raw_lines[tr1 : min(len(raw_lines), ntr0 + 1)]
+            added_vert = False
+            for s in row_list:
+                s0, s1 = int(s["start"]), int(s["end"])
+                for d in next_list:
+                    d0, d1 = int(d["start"]), int(d["end"])
+                    overlap0, overlap1 = max(s0, d0), min(s1, d1)
+                    if overlap1 >= overlap0:
+                        stem_chars = "".join(
+                            ln[overlap0 : overlap1 + 1]
+                            for ln in inter_lines[1:-1] if len(ln) > overlap0
+                        )
+                        border_chars = (
+                            (inter_lines[0][overlap0 : overlap1 + 1] if inter_lines and len(inter_lines[0]) > overlap0 else "")
+                            + (inter_lines[-1][overlap0 : overlap1 + 1] if inter_lines and len(inter_lines[-1]) > overlap0 else "")
+                        )
+                        if any(ch in stem_chars for ch in ("│", "▼", "▲", "|", "v")) or (
+                            len(inter_lines) <= 2 and any(ch in border_chars for ch in ("┬", "┴", "▼", "▲"))
+                        ):
+                            connections.append((str(s["id"]), str(d["id"])))
+                            added_vert = True
+            # Explicit 1 -> N broadcast via horizontal splitter bar (`┬`) between 1 parent and multiple children
+            if not added_vert and len(row_list) == 1 and len(next_list) >= 1:
+                splitter_row = "\n".join(inter_lines)
+                if "┬" in splitter_row or "│" in splitter_row or "▼" in splitter_row:
+                    for nxt in next_list:
+                        connections.append((str(row_list[0]["id"]), str(nxt["id"])))
+            elif not added_vert and len(row_list) > 1 and len(next_list) == 1:
+                d = next_list[0]
+                d0, d1 = int(d["start"]), int(d["end"])
                 for s in row_list:
                     s0, s1 = int(s["start"]), int(s["end"])
-                    for d in next_list:
-                        d0, d1 = int(d["start"]), int(d["end"])
-                        overlap0, overlap1 = max(s0, d0), min(s1, d1)
-                        if overlap1 >= overlap0:
-                            has_stem = any(
-                                any(ch in ln[overlap0 : overlap1 + 1] for ch in ("│", "▼", "|", "v"))
-                                for ln in inter_lines
-                                if len(ln) > overlap0
-                            )
-                            if has_stem:
-                                connections.append((str(s["id"]), str(d["id"])))
-                                added_vert = True
-                if not added_vert and inter_text:
-                    # Connect closest-center pair across tiers as fallback
-                    best_pair = min(
-                        ((s, d) for s in row_list for d in next_list),
-                        key=lambda pair: abs(
-                            ((int(pair[0]["start"]) + int(pair[0]["end"])) / 2.0)
-                            - ((int(pair[1]["start"]) + int(pair[1]["end"])) / 2.0)
-                        ),
-                    )
-                    connections.append((str(best_pair[0]["id"]), str(best_pair[1]["id"])))
+                    ov0, ov1 = max(s0, d0), min(s1, d1)
+                    if ov1 >= ov0 and any(
+                        any(ch in ln[ov0 : ov1 + 1] for ch in ("│", "▼", "|"))
+                        for ln in inter_lines if len(ln) > ov0
+                    ):
+                        connections.append((str(s["id"]), str(d["id"])))
 
     n_count = len(nodes)
     max_cols = max((len(t) for t in tier_nodes), default=1)
@@ -229,12 +249,15 @@ def mermaid_to_tikz(mermaid_code: str) -> Tuple[str, bool]:
             if layer[v] <= layer[u]:
                 layer[v] = layer[u] + 1
 
+    is_top_down = any(re.match(r"^(?:graph|flowchart)\s+(?:TD|TB)\b", ln, re.I) for ln in lines)
+
     groups: Dict[int, List[str]] = {}
     for k, lyr in layer.items():
         groups.setdefault(lyr, []).append(k)
 
     max_layer = max(groups.keys()) if groups else 0
-    span_two_col = max_layer >= 3 or len(nodes) >= 5
+    max_parallel = max((len(v) for v in groups.values()), default=1)
+    span_two_col = (max_parallel >= 3) if is_top_down else (max_layer >= 3 or len(nodes) >= 5)
 
     tikz = [
         r"\begin{tikzpicture}[",
@@ -245,8 +268,12 @@ def mermaid_to_tikz(mermaid_code: str) -> Tuple[str, bool]:
     for lyr, nids in sorted(groups.items()):
         k = len(nids)
         for i, nid in enumerate(nids):
-            x = lyr * 3.0
-            y = (i - (k - 1) / 2.0) * 1.45 if k > 1 else 0.0
+            if is_top_down:
+                x = (i - (k - 1) / 2.0) * 3.15 if k > 1 else 0.0
+                y = -lyr * 1.45
+            else:
+                x = lyr * 3.35
+                y = (i - (k - 1) / 2.0) * 1.65 if k > 1 else 0.0
             tikz.append(f"\\node ({nid}) [nodebox] at ({x:.2f}, {y:.2f}) {{{escape_tikz_label(nodes[nid])}}};")
 
     seen_edges = set()

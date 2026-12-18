@@ -61,9 +61,11 @@ def validate_references(
     missing_defs = sorted(cited_keys - defined_keys) if cited_keys else []
     uncited_defs = sorted(defined_keys - cited_keys) if (defined_keys and r"\nocite{*}" not in latex) else []
 
-    # Check if prose still contains raw unresolved `[1]` numeric literals rather than \cite{}
+    # Check if prose still contains raw unresolved `[1]` numeric literals rather than \cite{} (excluding math intervals/diagrams)
     body_only = re.sub(r"\\begin\{thebibliography\}[\s\S]*$", "", latex)
-    raw_literal_cites = re.findall(r"(?<![\[\\])\s\[(\d+(?:\s*[-–,]\s*\d+)*)\](?=\s*[.,;:\s])", body_only)
+    body_only = re.sub(r"\\begin\{(?:equation\*?|align\*?|tikzpicture|algorithmic)\}[\s\S]*?\\end\{(?:equation\*?|align\*?|tikzpicture|algorithmic)\}", " ", body_only)
+    body_only = re.sub(r"\$\$[\s\S]*?\$\$|\$[^\$\n]+?\$", " ", body_only)
+    raw_literal_cites = re.findall(r"(?<![\[\\])\s\[([1-9]\d*(?:\s*(?:[-–—]+|,)\s*[1-9]\d*)*)\](?=\s*[.,;:\s])", body_only)
 
     # Check compiled PDF text for literal `[?]` or `(?)`
     pdf_unresolved_marks = 0

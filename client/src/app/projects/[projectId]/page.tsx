@@ -379,12 +379,46 @@ const parseMarkdownToHTML = (markdown: string): string => {
   // Normalize tab indentation artifacts before HTML/Markdown parsing
   html = html.replace(/\t+/g, ' ');
 
-  // If the content is already HTML, normalize markdown inline emphasis, tables, and <p>...<br>...</p> splits
+  // If the content is already HTML, normalize markdown inline emphasis, subheadings, tables, equations, and bare prose paragraphs
   if (/<p>|<table|<ul>|<li>|<strong>|<em>|<code>|<figure|<div|<img/i.test(html)) {
+    const htmlShielded: string[] = [];
+    const shieldHtmlToken = (val: string) => {
+      const tok = `<!-- HTMLSHIELD${htmlShielded.length} -->`;
+      htmlShielded.push(val);
+      return `\n\n${tok}\n\n`;
+    };
+    // Shield existing block elements before wrapping bare prose/math lines into <p>/<div>
+    html = html.replace(/<figure[^>]*>[\s\S]*?<\/figure>/gi, m => shieldHtmlToken(m));
+    html = html.replace(/<div[^>]*class=["'][^"']*ieee-table-container[^"']*["'][^>]*>[\s\S]*?<\/table>\s*<\/div>/gi, m => shieldHtmlToken(m));
+    html = html.replace(/<table[^>]*>[\s\S]*?<\/table>/gi, m => shieldHtmlToken(m));
+    html = html.replace(/<pre[^>]*>[\s\S]*?<\/pre>/gi, m => shieldHtmlToken(m));
+
     html = convertMarkdownTablesToIEEE(html);
+    html = html.replace(/^#### (.*$)/gim, '<h4>$1</h4>');
+    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+    html = html.replace(/\$\$([\s\S]*?)\$\$/g, (m, inner) => shieldHtmlToken(`<div class="math-display-block">$$${inner}$$</div>`));
     html = html.replace(/\*\*\*([^\*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
     html = html.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
     html = html.replace(/(?<!\*)\*([^\*\n<]+)\*(?!\*)/g, '<em>$1</em>');
+
+    // Wrap any bare prose chunks (e.g. text surrounding <figure> or .ieee-table-container) inside <p>...</p>
+    html = html
+      .split(/\n\n+/)
+      .map((chunk: string) => {
+        const t = chunk.trim();
+        if (!t) return '';
+        if (/^(?:<!--|<p\b|<div\b|<figure\b|<table\b|<pre\b|<ul\b|<ol\b|<h[1-6]\b|<section\b|<blockquote\b)/i.test(t)) {
+          return t;
+        }
+        return `<p>${t.replace(/\n+/g, ' ')}</p>`;
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    for (let i = htmlShielded.length - 1; i >= 0; i--) {
+      html = html.replace(`<!-- HTMLSHIELD${i} -->`, () => htmlShielded[i]);
+    }
+
     // Split multi-paragraph prose joined by <br> inside regular <p> blocks so IEEE indentation applies cleanly
     html = html.replace(/<p(?![^>]*class=["'][^"']*(?:figure-caption|bibliography-entry|abstract))([^>]*)>([\s\S]*?)<\/p>/gi, (m, attrs, inner) => {
       if (/<img|<table|\$\$|\\begin/i.test(inner)) return `<p${attrs}>${inner}</p>`;
@@ -451,11 +485,11 @@ const parseMarkdownToHTML = (markdown: string): string => {
     html = rebuiltLines.join('\n');
   }
 
-  // 2. Shield math blocks:
+  // 2. Shield math blocks wrapped in .math-display-block so DOMParser element traversal preserves every equation
   // Double dollar blocks ($$ ... $$)
   html = html.replace(/\$\$([\s\S]*?)\$\$/g, (match, math) => {
     const placeholder = `<!-- SHIELDMATHBLOCK${shielded.length} -->`;
-    shielded.push(`$$${math}$$`);
+    shielded.push(`<div class="math-display-block">$$${math}$$</div>`);
     return placeholder;
   });
 
@@ -471,7 +505,7 @@ const parseMarkdownToHTML = (markdown: string): string => {
     if (math.includes('\\') || math.includes('_') || math.includes('^') || math.includes('{') || math.includes('}') || math.includes('&')) {
       const placeholder = `<!-- SHIELDMATHINLINE${shielded.length} -->`;
       // Convert to double dollars to render as display math since it's multiline
-      shielded.push(`$$\n${math.trim()}\n$$`);
+      shielded.push(`<div class="math-display-block">\n$$\n${math.trim()}\n$$\n</div>`);
       return placeholder;
     }
     return match;
@@ -2642,23 +2676,32 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
     let rawSecBuf = '';
     let structuredTitle = cleanTitleStr(fallbackTitle || editingPaperTitle || project?.name || 'Academic Synthesis Paper');
 
-    Array.from(rawDom.body.children).forEach((el: any) => {
-      if (el.tagName === 'H1' || el.tagName === 'H2') {
-        if (rawSecTitle) {
-          if (rawSecTitle.toLowerCase().includes('title')) {
-            const candidate = cleanTitleStr(rawSecBuf.replace(/<[^>]*>/g, ''));
-            if (candidate && !/^a stateful multi-agent framework/i.test(candidate)) {
-              structuredTitle = candidate;
+    Array.from(rawDom.body.childNodes).forEach((node: any) => {
+      if (node.nodeType === 1) {
+        const el = node as Element;
+        if (el.tagName === 'H1' || el.tagName === 'H2') {
+          if (rawSecTitle) {
+            if (rawSecTitle.toLowerCase().includes('title')) {
+              const candidate = cleanTitleStr(rawSecBuf.replace(/<[^>]*>/g, ''));
+              if (candidate && !/^a stateful multi-agent framework/i.test(candidate)) {
+                structuredTitle = candidate;
+              }
+            } else {
+              structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
             }
-          } else {
-            structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
           }
+          rawSecTitle = el.textContent?.trim() || '';
+          rawSecBuf = '';
+        } else {
+          if (!rawSecTitle) rawSecTitle = 'Abstract';
+          rawSecBuf += el.outerHTML;
         }
-        rawSecTitle = el.textContent?.trim() || '';
-        rawSecBuf = '';
-      } else {
-        if (!rawSecTitle) rawSecTitle = 'Abstract';
-        rawSecBuf += el.outerHTML;
+      } else if (node.nodeType === 3) {
+        const txt = (node.textContent || '').trim();
+        if (txt) {
+          if (!rawSecTitle) rawSecTitle = 'Abstract';
+          rawSecBuf += txt.startsWith('$$') ? `\n${txt}\n` : `\n<p>${txt}</p>\n`;
+        }
       }
     });
     if (rawSecTitle) {
@@ -3348,7 +3391,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       let keywordsContent = '';
       let sectionsHTML = '';
 
-      const children = Array.from(doc.body.children);
+      const childNodesList = Array.from(doc.body.childNodes);
       let currentSecTitle = '';
       let currentSecContent = '';
 
@@ -3366,43 +3409,52 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         }
       };
 
-      children.forEach((child: any) => {
-        const text = child.textContent?.trim() || '';
-        if (child.tagName === 'H2' || child.tagName === 'H1') {
-          if (currentSecTitle) {
-            if (currentSecTitle.toLowerCase().includes('title')) {
-              const parsedSecTitle = currentSecContent
-                .replace(/<[^>]*>/g, '')
-                .replace(/\t+/g, ' ')
-                .replace(/\s+/g, ' ')
-                .replace(/^(?:Optimizing Research:\s*)+/i, '')
-                .trim();
-              if (parsedSecTitle && !(editingPaperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
-                title = parsedSecTitle;
+      childNodesList.forEach((node: any) => {
+        if (node.nodeType === 1) {
+          const child = node as Element;
+          const text = child.textContent?.trim() || '';
+          if (child.tagName === 'H2' || child.tagName === 'H1') {
+            if (currentSecTitle) {
+              if (currentSecTitle.toLowerCase().includes('title')) {
+                const parsedSecTitle = currentSecContent
+                  .replace(/<[^>]*>/g, '')
+                  .replace(/\t+/g, ' ')
+                  .replace(/\s+/g, ' ')
+                  .replace(/^(?:Optimizing Research:\s*)+/i, '')
+                  .trim();
+                if (parsedSecTitle && !(editingPaperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
+                  title = parsedSecTitle;
+                }
+              } else if (currentSecTitle.toLowerCase().includes('abstract')) {
+                abstractContent = currentSecContent;
+              } else if (currentSecTitle.toLowerCase().includes('keyword')) {
+                keywordsContent = currentSecContent;
+              } else {
+                appendSectionHTML(currentSecTitle, currentSecContent);
               }
-            } else if (currentSecTitle.toLowerCase().includes('abstract')) {
-              abstractContent = currentSecContent;
-            } else if (currentSecTitle.toLowerCase().includes('keyword')) {
-              keywordsContent = currentSecContent;
-            } else {
-              appendSectionHTML(currentSecTitle, currentSecContent);
             }
-          }
-          currentSecTitle = text;
-          currentSecContent = '';
-        } else {
-          if (!currentSecTitle) {
-            const isKeywords = text.toLowerCase().includes('keyword');
-            const isAbstract = text.toLowerCase().includes('abstract');
-            if (isKeywords) {
-              currentSecTitle = 'Keywords';
-            } else if (isAbstract) {
-              currentSecTitle = 'Abstract';
-            } else {
-              currentSecTitle = '1. Introduction';
+            currentSecTitle = text;
+            currentSecContent = '';
+          } else {
+            if (!currentSecTitle) {
+              const isKeywords = text.toLowerCase().includes('keyword');
+              const isAbstract = text.toLowerCase().includes('abstract');
+              if (isKeywords) {
+                currentSecTitle = 'Keywords';
+              } else if (isAbstract) {
+                currentSecTitle = 'Abstract';
+              } else {
+                currentSecTitle = '1. Introduction';
+              }
             }
+            currentSecContent += child.outerHTML;
           }
-          currentSecContent += child.outerHTML;
+        } else if (node.nodeType === 3) {
+          const txt = (node.textContent || '').trim();
+          if (txt) {
+            if (!currentSecTitle) currentSecTitle = 'Abstract';
+            currentSecContent += txt.startsWith('$$') ? `\n${txt}\n` : `\n<p>${txt}</p>\n`;
+          }
         }
       });
 
@@ -8109,21 +8161,30 @@ function LivePreview({
         let curBuf = '';
         let derivedTitle = cleanStr(paperTitle || project?.name || 'Academic Synthesis Paper');
 
-        Array.from(rawDom.body.children).forEach((el: any) => {
-          if (el.tagName === 'H1' || el.tagName === 'H2') {
-            if (curTitle) {
-              if (curTitle.toLowerCase().includes('title')) {
-                const cand = cleanStr(curBuf.replace(/<[^>]*>/g, ''));
-                if (cand && !/^a stateful multi-agent framework/i.test(cand)) derivedTitle = cand;
-              } else {
-                sections.push({ title: curTitle, content: curBuf });
+        Array.from(rawDom.body.childNodes).forEach((node: any) => {
+          if (node.nodeType === 1) {
+            const el = node as Element;
+            if (el.tagName === 'H1' || el.tagName === 'H2') {
+              if (curTitle) {
+                if (curTitle.toLowerCase().includes('title')) {
+                  const cand = cleanStr(curBuf.replace(/<[^>]*>/g, ''));
+                  if (cand && !/^a stateful multi-agent framework/i.test(cand)) derivedTitle = cand;
+                } else {
+                  sections.push({ title: curTitle, content: curBuf });
+                }
               }
+              curTitle = el.textContent?.trim() || '';
+              curBuf = '';
+            } else {
+              if (!curTitle) curTitle = 'Abstract';
+              curBuf += el.outerHTML;
             }
-            curTitle = el.textContent?.trim() || '';
-            curBuf = '';
-          } else {
-            if (!curTitle) curTitle = 'Abstract';
-            curBuf += el.outerHTML;
+          } else if (node.nodeType === 3) {
+            const txt = (node.textContent || '').trim();
+            if (txt) {
+              if (!curTitle) curTitle = 'Abstract';
+              curBuf += txt.startsWith('$$') ? `\n${txt}\n` : `\n<p>${txt}</p>\n`;
+            }
           }
         });
         if (curTitle) sections.push({ title: curTitle, content: curBuf });
@@ -8614,7 +8675,7 @@ function LivePreview({
   let keywordsContent = '';
   let sectionsHTML = '';
 
-  const children = Array.from(doc.body.children);
+  const childNodesList = Array.from(doc.body.childNodes);
   let currentSecTitle = '';
   let currentSecContent = '';
 
@@ -8630,45 +8691,54 @@ function LivePreview({
   };
   let previewFirstIntroUsed = false;
 
-  children.forEach((child: any) => {
-    const text = child.textContent?.trim() || '';
-    if (child.tagName === 'H2' || child.tagName === 'H1') {
-      if (currentSecTitle) {
-        if (currentSecTitle.toLowerCase().includes('title')) {
-          const parsedSecTitle = currentSecContent
-            .replace(/<[^>]*>/g, '')
-            .replace(/\t+/g, ' ')
-            .replace(/\s+/g, ' ')
-            .replace(/^(?:Optimizing Research:\s*)+/i, '')
-            .trim();
-          if (parsedSecTitle && !(paperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
-            title = parsedSecTitle;
+  childNodesList.forEach((node: any) => {
+    if (node.nodeType === 1) {
+      const child = node as Element;
+      const text = child.textContent?.trim() || '';
+      if (child.tagName === 'H2' || child.tagName === 'H1') {
+        if (currentSecTitle) {
+          if (currentSecTitle.toLowerCase().includes('title')) {
+            const parsedSecTitle = currentSecContent
+              .replace(/<[^>]*>/g, '')
+              .replace(/\t+/g, ' ')
+              .replace(/\s+/g, ' ')
+              .replace(/^(?:Optimizing Research:\s*)+/i, '')
+              .trim();
+            if (parsedSecTitle && !(paperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
+              title = parsedSecTitle;
+            }
+          } else if (currentSecTitle.toLowerCase().includes('abstract')) {
+            abstractContent = currentSecContent;
+          } else if (currentSecTitle.toLowerCase().includes('keyword')) {
+            keywordsContent = currentSecContent;
+          } else {
+            const isIntro = !previewFirstIntroUsed && /introduction/i.test(currentSecTitle);
+            if (isIntro) previewFirstIntroUsed = true;
+            appendPreviewSection(currentSecTitle, currentSecContent, isIntro);
           }
-        } else if (currentSecTitle.toLowerCase().includes('abstract')) {
-          abstractContent = currentSecContent;
-        } else if (currentSecTitle.toLowerCase().includes('keyword')) {
-          keywordsContent = currentSecContent;
-        } else {
-          const isIntro = !previewFirstIntroUsed && /introduction/i.test(currentSecTitle);
-          if (isIntro) previewFirstIntroUsed = true;
-          appendPreviewSection(currentSecTitle, currentSecContent, isIntro);
         }
-      }
-      currentSecTitle = text;
-      currentSecContent = '';
-    } else {
-      if (!currentSecTitle) {
-        const isKeywords = text.toLowerCase().includes('keyword');
-        const isAbstract = text.toLowerCase().includes('abstract');
-        if (isKeywords) {
-          currentSecTitle = 'Keywords';
-        } else if (isAbstract) {
-          currentSecTitle = 'Abstract';
-        } else {
-          currentSecTitle = '1. Introduction';
+        currentSecTitle = text;
+        currentSecContent = '';
+      } else {
+        if (!currentSecTitle) {
+          const isKeywords = text.toLowerCase().includes('keyword');
+          const isAbstract = text.toLowerCase().includes('abstract');
+          if (isKeywords) {
+            currentSecTitle = 'Keywords';
+          } else if (isAbstract) {
+            currentSecTitle = 'Abstract';
+          } else {
+            currentSecTitle = '1. Introduction';
+          }
         }
+        currentSecContent += child.outerHTML;
       }
-      currentSecContent += child.outerHTML;
+    } else if (node.nodeType === 3) {
+      const txt = (node.textContent || '').trim();
+      if (txt) {
+        if (!currentSecTitle) currentSecTitle = 'Abstract';
+        currentSecContent += txt.startsWith('$$') ? `\n${txt}\n` : `\n<p>${txt}</p>\n`;
+      }
     }
   });
 

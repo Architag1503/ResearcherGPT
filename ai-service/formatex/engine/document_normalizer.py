@@ -70,8 +70,12 @@ def _clean_heading_label(raw_title: str) -> Tuple[str, int]:
     if s.isupper() and len(s) > 4:
         s = s.title()
         # Preserve well-known acronyms
-        for acr in ("AI", "RAG", "LLM", "LLMs", "NLP", "API", "IEEE", "GPU", "CPU", "RAG", "GSS"):
-            s = re.sub(rf"\b{acr.title()}\b", acr, s)
+        for acr in (
+            "AI", "RAG", "GraphRAG", "GraphFusion-RAG", "TG-RAG", "LLM", "LLMs",
+            "NLP", "API", "IEEE", "GPU", "CPU", "BM25", "HNSW", "RRF", "KG",
+            "QA", "BFS", "PRD", "SAS", "MRR", "EM", "F1", "GSS"
+        ):
+            s = re.sub(rf"\b{re.escape(acr)}\b", acr, s, flags=re.I)
     return s, level
 
 
@@ -187,8 +191,14 @@ def _extract_blocks_from_raw(
         cap_m = re.search(r'<figcaption[^>]*>([\s\S]*?)</figcaption>', frag, re.I)
         raw_cap = cap_m.group(1) if cap_m else (alt_m.group(1) if alt_m else "System Architecture Diagram")
         clean_cap = re.sub(r"<[^>]+>", " ", raw_cap)
-        clean_cap = re.sub(r"^(?:Fig\.?|Figure)\s*\d*[:.\s-]*", "", clean_cap, flags=re.I).strip()
-        clean_cap = re.sub(r"\s+", " ", clean_cap).strip() or "System Architecture Diagram"
+        clean_cap = re.sub(r"\s+", " ", clean_cap).strip()
+        # Strip leading Fig. N. / Figure N: prefix repeatedly after trimming leading spaces
+        for _ in range(3):
+            stripped_cap = re.sub(r"^(?:Fig\.?|Figure)\s*(?:\d+|[IVXLCDM]+)?\s*[:.\-\u2014]?\s*", "", clean_cap, flags=re.I).strip()
+            if stripped_cap == clean_cap:
+                break
+            clean_cap = stripped_cap
+        clean_cap = clean_cap or "System Architecture Diagram"
 
         # Check if HTML figure embeds mermaid or ASCII architecture source rather than raster path
         mmd_m = re.search(r'<code[^>]*class=["\'][^"\']*mermaid[^"\']*["\'][^>]*>([\s\S]*?)</code>', frag, re.I)
@@ -215,7 +225,9 @@ def _extract_blocks_from_raw(
                 )
         if pre_m and not img_m:
             import html as html_lib
-            pre_src = html_lib.unescape(re.sub(r"<[^>]+>", "", pre_m.group(1))).strip()
+            import textwrap
+            raw_pre = html_lib.unescape(re.sub(r"<[^>]+>", "", pre_m.group(1))).strip("\r\n")
+            pre_src = textwrap.dedent(raw_pre)
             tikz_code = None
             span_two = False
             kind = "ascii"
@@ -395,12 +407,25 @@ def _extract_blocks_from_raw(
     return blocks
 
 
+def _sanitize_academic_prose(text: str) -> str:
+    """Clean inline `[1] Author Name (YYYY)` APA clutter and spacing quote glitches."""
+    s = re.sub(r"'\s+([^'\n]{3,180}?)'", r"'\1'", text)
+    s = re.sub(r'"\s+([^"\n]{3,180}?)"', r'"\1"', s)
+    # Convert `[1] Jiale Han (2021)` -> `Jiale Han [1]` (IEEE prose style)
+    s = re.sub(
+        r"\[(\d+)\]\s+([A-Z][A-Za-z.\-']+(?:\s+[A-Z][A-Za-z.\-']+){0,4})\s*\(\d{4}\)",
+        r"\2 [\1]",
+        s,
+    )
+    return re.sub(r"[ \t]{2,}", " ", s).strip()
+
+
 def _append_text_or_list_block(chunk: str, blocks: List[ContentBlock], seen_hashes: set) -> None:
     lines = [ln.strip() for ln in chunk.splitlines() if ln.strip()]
     if not lines:
         return
     # Strip known legacy boilerplate duplicate sentence
-    clean_flat = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    clean_flat = _sanitize_academic_prose(re.sub(r"\s+", " ", " ".join(lines)).strip())
     lower_flat = clean_flat.lower()
     if "mathematical modeling of the" in lower_flat and (
         "converts state-transition" in lower_flat or "state-transition weights conform" in lower_flat
@@ -594,7 +619,7 @@ def normalize_to_paper_content(
             stripped_notes.extend(abs_ov)
             abs_txt = _convert_html_inline_formatting(abs_raw)
             abs_txt = re.sub(r"^(?:abstract)\s*[:.—-]?\s*", "", abs_txt, flags=re.I).strip()
-            abs_txt = _clean_whitespace(abs_txt)
+            abs_txt = _sanitize_academic_prose(_clean_whitespace(abs_txt))
             if abs_txt:
                 raw_abstract = abs_txt
             continue
@@ -604,7 +629,21 @@ def normalize_to_paper_content(
             stripped_notes.extend(kw_ov)
             kw_txt = re.sub(r"<[^>]+>", " ", kw_raw).replace("\t", " ")
             kw_txt = re.sub(r"^(?:keywords|key words|index terms)\s*[:.—-]?\s*", "", kw_txt, flags=re.I)
-            raw_keywords = [k.strip().rstrip(".") for k in re.split(r"[,;]", kw_txt) if k.strip()]
+            title_norm = re.sub(r"[^a-z0-9]+", " ", raw_title.lower()).strip()
+            clean_kws: List[str] = []
+            seen_kw: set = set()
+            for k in re.split(r"[,;]", kw_txt):
+                cand_k = _clean_whitespace(k).rstrip(".")
+                if not cand_k:
+                    continue
+                cand_norm = re.sub(r"[^a-z0-9]+", " ", cand_k.lower()).strip()
+                # Reject accidental insertion of the entire manuscript title into Index Terms
+                if len(cand_k) > 48 and title_norm and (cand_norm in title_norm or title_norm in cand_norm):
+                    continue
+                if cand_norm not in seen_kw:
+                    seen_kw.add(cand_norm)
+                    clean_kws.append(cand_k)
+            raw_keywords = clean_kws[:8]
             continue
 
         if lower_t in ("acknowledgment", "acknowledgments"):

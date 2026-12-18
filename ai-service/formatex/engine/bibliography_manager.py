@@ -212,6 +212,9 @@ def render_bibtex_file(records: List[BibRecord]) -> str:
             # Protect acronyms/capitalization using single outer braces inside BibTeX title
             fields.append(f"  title = {{{{{title_clean}}}}}")
         venue_clean = _clean_latex_bib_value(rec.venue)
+        if rec.entry_type == "inproceedings" and venue_clean:
+            # IEEEtran.bst automatically emits "in " before booktitle
+            venue_clean = re.sub(r"^in\s+", "", venue_clean, flags=re.IGNORECASE).strip()
         if venue_clean:
             if rec.entry_type == "inproceedings":
                 fields.append(f"  booktitle = {{{venue_clean}}}")
@@ -240,22 +243,37 @@ def render_bibtex_file(records: List[BibRecord]) -> str:
 
 def rewrite_numeric_citations_to_bibtex(latex_text: str, records: List[BibRecord]) -> Tuple[str, List[int]]:
     """
-    Deterministically convert literal numeric prose brackets `[1]`, `[1, 2]`, `[1]-[3]`
+    Deterministically convert literal numeric prose brackets `[1]`, `[1, 2]`, `[1]-[3]`, `[1]--[3]`
     into valid LaTeX `\\cite{ref_1}` / `\\cite{ref_1,ref_2}` matching records.
+    Preserves math expressions (`$...$`, `$$...$$`, `\\(...\\)`, `\\[...\\]`) untouched so
+    intervals like `[0, 1]` are never mangled into `\\cite{...}` inside math mode.
 
     Returns (updated_text, unresolved_indices).
     """
-    if not records:
+    if not records or not latex_text:
         return latex_text, []
 
     valid_indices = {r.index for r in records}
     index_to_key = {r.index: r.bib_key for r in records}
     unresolved: List[int] = []
 
+    # Shield inline & display math so intervals like `[0, 1]` inside $...$ are never treated as citations
+    math_slots: List[str] = []
+
+    def hold_math(m: re.Match) -> str:
+        tok = f"ZZMATHCITEHOLD{len(math_slots)}ZZ"
+        math_slots.append(m.group(0))
+        return tok
+
+    out = re.sub(r"\$\$[\s\S]*?\$\$", hold_math, latex_text)
+    out = re.sub(r"\\\[[\s\S]*?\\\]", hold_math, out)
+    out = re.sub(r"\\\([\s\S]*?\\\)", hold_math, out)
+    out = re.sub(r"(?<!\\)\$[^\$\n]+?(?<!\\)\$", hold_math, out)
+
     def expand_range(token: str) -> List[int]:
         nums: List[int] = []
-        # Match "1-3" or "1–3"
-        m_rng = re.match(r"^\s*(\d+)\s*[-–—]\s*(\d+)\s*$", token)
+        # Match "1-3", "1--3", or "1–3"
+        m_rng = re.match(r"^\s*(\d+)\s*[-–—]+\s*(\d+)\s*$", token)
         if m_rng:
             a, b = int(m_rng.group(1)), int(m_rng.group(2))
             if 1 <= a <= b <= a + 20:
@@ -263,13 +281,15 @@ def rewrite_numeric_citations_to_bibtex(latex_text: str, records: List[BibRecord
         for part in re.split(r"[,;]", token):
             part = part.strip()
             if part.isdigit():
-                nums.append(int(part))
+                val = int(part)
+                if val >= 1:
+                    nums.append(val)
         return nums
 
-    # Replace `[1]-[3]` first
+    # Replace `[1]-[3]` or `[1]--[3]` first
     def repl_multi_bracket_range(m: re.Match) -> str:
         a, b = int(m.group(1)), int(m.group(2))
-        if 1 <= a <= b <= len(records) + 5:
+        if 1 <= a <= b <= len(records) + 10:
             keys = [index_to_key[n] for n in range(a, b + 1) if n in index_to_key]
             missing = [n for n in range(a, b + 1) if n not in valid_indices]
             unresolved.extend(missing)
@@ -277,17 +297,23 @@ def rewrite_numeric_citations_to_bibtex(latex_text: str, records: List[BibRecord
                 return f"\\cite{{{','.join(keys)}}}"
         return m.group(0)
 
-    out = re.sub(r"\[(\d+)\]\s*[-–—]\s*\[(\d+)\]", repl_multi_bracket_range, latex_text)
+    out = re.sub(r"\[(\d+)\]\s*[-–—]+\s*\[(\d+)\]", repl_multi_bracket_range, out)
 
     # Replace `[1]` or `[1, 2]` or `[1-3]` ONLY outside commands like `[!t]`, `[\linewidth]`
     def repl_single_bracket(m: re.Match) -> str:
         inner = m.group(1).strip()
         # Avoid matching array dimensions or optional LaTeX options
-        if not re.match(r"^\d+(?:\s*[-–—,]\s*\d+)*$", inner):
+        if not re.match(r"^\d+(?:\s*(?:[-–—]+|,)\s*\d+)*$", inner):
+            return m.group(0)
+        # Ignore `[0]` or intervals starting with `0`
+        if re.match(r"^0(?:\D|$)", inner):
             return m.group(0)
         # Do not touch `\bibitem` or `\section` or `\begin{figure}[!t]` style
-        prefix_ctx = out[max(0, m.start() - 15) : m.start()]
-        if prefix_ctx.endswith("]") or re.search(r"\\(?:documentclass|usepackage|begin|includegraphics|section|subsection|subsubsection|cite|label|ref|tag)\s*$", prefix_ctx):
+        prefix_ctx = out[max(0, m.start() - 18) : m.start()]
+        if prefix_ctx.endswith("]") or re.search(
+            r"\\(?:documentclass|usepackage|begin|includegraphics|section|subsection|subsubsection|cite|label|ref|tag|appendix)\s*$",
+            prefix_ctx,
+        ):
             return m.group(0)
 
         nums = expand_range(inner)
@@ -301,5 +327,10 @@ def rewrite_numeric_citations_to_bibtex(latex_text: str, records: List[BibRecord
             return f"\\cite{{{','.join(keys)}}}"
         return m.group(0)
 
-    out = re.sub(r"\[(\d+(?:\s*[-–—,]\s*\d+)*)\]", repl_single_bracket, out)
+    out = re.sub(r"\[(\d+(?:\s*(?:[-–—]+|,)\s*\d+)*)\]", repl_single_bracket, out)
+
+    # Restore shielded math spans
+    for idx_m in range(len(math_slots) - 1, -1, -1):
+        out = out.replace(f"ZZMATHCITEHOLD{idx_m}ZZ", math_slots[idx_m])
+
     return out, sorted(set(unresolved))

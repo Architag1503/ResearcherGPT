@@ -78,64 +78,85 @@ def build_equation_asset(raw_math: str, eq_index: int) -> EquationAsset:
 def _split_wide_equation(expr: str) -> str:
     """
     Safely wrap a wide equation into a left-aligned AMS `aligned` block inside `equation`
-    splitting cleanly before top-level `+`, `-`, `=` so each line fits well inside a 3.5in IEEE column.
+    splitting cleanly before `+`, `-`, `=` (at depth 0, or depth <= 1 with \\left/\\right normalized to \\bigl/\\bigr)
+    so each line fits well inside a 3.5in IEEE column.
     """
     if any(env in expr for env in (r"\begin{aligned}", r"\begin{split}", r"\begin{cases}", r"\begin{multline")):
         return expr
 
-    # Collect safe top-level split breakpoints outside braces/brackets
-    segments: List[str] = []
-    cur_buf: List[str] = []
-    depth = 0
-    vis_since_split = 0
-    in_cmd = False
+    def _collect_segments(work_expr: str, max_bracket_depth: int) -> List[str]:
+        segments: List[str] = []
+        cur_buf: List[str] = []
+        brace_depth = 0
+        bracket_depth = 0
+        vis_since_split = 0
+        in_cmd = False
+        i = 0
+        while i < len(work_expr):
+            ch = work_expr[i]
+            if ch == "\\":
+                # Escaped brace \{ or \} belongs to bracket depth, NOT TeX group braces
+                nxt = work_expr[i + 1] if i + 1 < len(work_expr) else ""
+                if nxt in "{}[]":
+                    cur_buf.append(ch + nxt)
+                    i += 2
+                    vis_since_split += 1
+                    continue
+                in_cmd = True
+                cur_buf.append(ch)
+                i += 1
+                continue
+            if in_cmd and not ch.isalpha():
+                in_cmd = False
 
-    i = 0
-    while i < len(expr):
-        ch = expr[i]
-        if ch == "\\":
-            in_cmd = True
-            cur_buf.append(ch)
+            if ch == "{":
+                brace_depth += 1
+            elif ch == "}":
+                brace_depth = max(0, brace_depth - 1)
+            elif ch in "[(":
+                bracket_depth += 1
+            elif ch in "])":
+                bracket_depth = max(0, bracket_depth - 1)
+            elif not in_cmd and ch not in " ^_":
+                vis_since_split += 1
+
+            # NEVER split inside TeX `{...}` group braces (`brace_depth == 0` required); allow bracket_depth <= max_bracket_depth
+            if brace_depth == 0 and bracket_depth <= max_bracket_depth and vis_since_split >= 14 and ch in ("+", "-"):
+                seg_str = "".join(cur_buf).strip()
+                if seg_str:
+                    segments.append(seg_str)
+                cur_buf = [ch]
+                vis_since_split = 1
+            else:
+                cur_buf.append(ch)
+                if brace_depth == 0 and bracket_depth <= max_bracket_depth and ch == "=" and vis_since_split >= 12:
+                    segments.append("".join(cur_buf).strip())
+                    cur_buf = []
+                    vis_since_split = 0
             i += 1
-            continue
-        if in_cmd and not ch.isalpha():
-            in_cmd = False
 
-        if ch in "{[(":
-            depth += 1
-        elif ch in "}])":
-            depth = max(0, depth - 1)
-        elif not in_cmd and ch not in " ^_":
-            vis_since_split += 1
+        tail = "".join(cur_buf).strip()
+        if tail:
+            segments.append(tail)
+        return segments
 
-        # Split cleanly BEFORE '+' or '-' once current segment has enough visible tokens, or AFTER '=' if LHS is long
-        if depth == 0 and vis_since_split >= 16 and ch in ("+", "-"):
-            seg_str = "".join(cur_buf).strip()
-            if seg_str:
-                segments.append(seg_str)
-            cur_buf = [ch]
-            vis_since_split = 1
-        else:
-            cur_buf.append(ch)
-            if depth == 0 and ch == "=" and vis_since_split >= 20:
-                segments.append("".join(cur_buf).strip())
-                cur_buf = []
-                vis_since_split = 0
-        i += 1
-
-    tail = "".join(cur_buf).strip()
-    if tail:
-        segments.append(tail)
+    segments = _collect_segments(expr, max_bracket_depth=0)
+    if len(segments) <= 1:
+        # Unbalanced \left / \right cannot span alignment lines; normalize to \big before splitting inside [...]
+        norm_expr = re.sub(r"\\left\s*([\[(\{])", r"\\bigl\1", expr)
+        norm_expr = re.sub(r"\\right\s*([\])\}])", r"\\bigr\1", norm_expr)
+        norm_expr = norm_expr.replace(r"\left.", "").replace(r"\right.", "")
+        segments = _collect_segments(norm_expr, max_bracket_depth=1)
 
     if len(segments) <= 1:
         return expr
 
-    # Pack short adjacent pieces while respecting single-column ~34 visible char budget
+    # Pack short adjacent pieces while respecting single-column ~32 visible char budget
     packed: List[str] = [segments[0]]
     for seg in segments[1:]:
         cand = f"{packed[-1]} {seg}"
         cand_vis = len(re.sub(r"\\[a-zA-Z]+|[{}^_\s]", "", cand))
-        if cand_vis <= 34 and len(packed) >= 1 and packed[-1] != segments[0]:
+        if cand_vis <= 32 and len(packed) >= 1 and packed[-1] != segments[0]:
             packed[-1] = cand
         else:
             packed.append(seg)

@@ -34,9 +34,9 @@ def escape_latex_prose(text: str, *, allow_inline_math: bool = True, allow_citat
     if allow_inline_math:
         def hold_math(m: re.Match) -> str:
             inner = m.group(1)
-            # Currency filter like $100 or $4.50
+            # Currency filter like $100 or $4.50 -> protect \$ so escape_latex_plain does not turn \ into \textbackslash{}
             if re.match(r"^\s*\d+(?:[.,]\d+)?\s*$", inner):
-                return r"\$" + inner
+                return hold(r"\$" + inner)
             inner_clean = inner.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
             return hold(f"${inner_clean}$")
 
@@ -71,14 +71,33 @@ def escape_latex_plain(text: str) -> str:
     if not text:
         return ""
     s = str(text).replace("\t", " ")
-    # Normalize typography & math symbols outside math mode
-    replacements = [
+    # 1. Normalize typographic punctuation
+    for old, new in [
         ("—", "---"),
         ("–", "--"),
         ("“", "``"),
         ("”", "''"),
         ("‘", "`"),
         ("’", "'"),
+    ]:
+        s = s.replace(old, new)
+
+    # 2. Escape LaTeX metacharacters FIRST (before inserting $...$ math sequences for Unicode symbols!)
+    s = s.replace("\\", r"\textbackslash{}")
+    for old, new in [
+        ("%", r"\%"),
+        ("&", r"\&"),
+        ("_", r"\_"),
+        ("#", r"\#"),
+        ("$", r"\$"),
+        ("^", r"\textasciicircum{}"),
+        ("~", r"\textasciitilde{}"),
+    ]:
+        s = s.replace(old, new)
+    s = s.replace("<", r"\textless{}").replace(">", r"\textgreater{}")
+
+    # 3. Map Unicode math/Greek glyphs into clean math mode AFTER escaping `$` and `\`
+    for uni, tex in [
         ("×", r"$\times$"),
         ("±", r"$\pm$"),
         ("≤", r"$\le$"),
@@ -96,21 +115,19 @@ def escape_latex_plain(text: str) -> str:
         ("ε", r"$\epsilon$"),
         ("λ", r"$\lambda$"),
         ("μ", r"$\mu$"),
+        ("ρ", r"$\rho$"),
+        ("κ", r"$\kappa$"),
+        ("τ", r"$\tau$"),
+        ("ϕ", r"$\phi$"),
+        ("π", r"$\pi$"),
         ("σ", r"$\sigma$"),
         ("θ", r"$\theta$"),
-        ("%", r"\%"),
-        ("&", r"\&"),
-        ("_", r"\_"),
-        ("#", r"\#"),
-        ("$", r"\$"),
-        ("^", r"\textasciicircum{}"),
-        ("~", r"\textasciitilde{}"),
-    ]
-    # Escape backslashes FIRST only if not already protected (plain text should not keep raw backslashes)
-    s = s.replace("\\", r"\textbackslash{}")
-    for old, new in replacements:
-        s = s.replace(old, new)
-    s = s.replace("<", r"\textless{}").replace(">", r"\textgreater{}")
+        ("ω", r"$\omega$"),
+        ("Δ", r"$\Delta$"),
+        ("Σ", r"$\Sigma$"),
+        ("Ω", r"$\Omega$"),
+    ]:
+        s = s.replace(uni, tex)
     return re.sub(r"[ ]+", " ", s)
 
 
@@ -217,6 +234,7 @@ def generate_ieee_latex(
             r"\usepackage{algorithm}",
             r"\usepackage{algpseudocode}",
             r"\hyphenation{op-tical net-works semi-conduc-tor}",
+            r"\ifx\XeTeXrevision\undefined\else\DeclareMathSizes{9}{7}{5}{5}\DeclareMathSizes{8}{7}{5}{5}\DeclareMathSizes{7}{7}{5}{5}\DeclareMathSizes{6}{5}{5}{5}\fi",
         ]
     )
 
@@ -274,7 +292,12 @@ def generate_ieee_latex(
         if blk.block_type == "equation" and blk.equation:
             return render_equation_latex(blk.equation)
         if blk.block_type == "table" and blk.table:
-            return render_table_latex(blk.table, lambda c: escape_latex_prose(c))
+            def _escape_table_cell(cell_txt: str) -> str:
+                res = escape_latex_prose(cell_txt)
+                if records:
+                    res, _ = rewrite_numeric_citations_to_bibtex(res, records)
+                return res
+            return render_table_latex(blk.table, _escape_table_cell)
         if blk.block_type == "figure" and blk.figure:
             resolved_name = None
             if blk.figure.source_path and not blk.figure.tikz_code:

@@ -40,12 +40,39 @@ class TestFigures(unittest.TestCase):
         self.assertIn(r"\draw [arrow] (n1) -- (n3);", tikz)
         self.assertIn(r"\draw [arrow] (n1) -- (n4);", tikz)
 
+    def test_staggered_flowchart_ascii_preserves_right_arrows(self):
+        staggered = """
+┌──────────────┐      ┌─────────────────┐      ┌───────────────┐
+│  User Query  │ ───> │  Research Plan  │ ───> │ Context RAG   │
+└──────────────┘      └─────────────────┘      └───────────────┘
+                                                       │
+┌──────────────┐      ┌─────────────────┐              ▼
+│  QA & Draft  │ <─── │   Writer Node   │ <─── ┌───────────────┐
+│  (Output)    │      │ (LaTeX Math)    │      │  Fact Check   │
+└──────────────┘      └─────────────────┘      └───────────────┘
+"""
+        tikz, _ = ascii_diagram_to_tikz(staggered)
+        # Fact Check (n5) is staggered by 1 row below ▼, so it belongs to tier 1 and connects n2 -> n5 -> n4 -> n3
+        self.assertIn(r"\draw [arrow] (n0) -- (n1);", tikz)
+        self.assertIn(r"\draw [arrow] (n1) -- (n2);", tikz)
+        self.assertIn(r"\draw [arrow] (n2) -- (n5);", tikz)
+        self.assertIn(r"\draw [arrow] (n5) -- (n4);", tikz)
+        self.assertIn(r"\draw [arrow] (n4) -- (n3);", tikz)
+        # Must NOT hallucinate unconnected vertical edges between User Query (n0) -> QA & Draft (n3)
+        self.assertNotIn(r"\draw [arrow] (n0) -- (n3);", tikz)
+        self.assertNotIn(r"\draw [arrow] (n1) -- (n4);", tikz)
+
     def test_mermaid_flowchart_to_tikz(self):
         mmd = "graph LR\nA[Input Corpus] --> B[Chunk Encoder]\nB -->|Vectors| C[Qdrant Index]"
         tikz, _ = mermaid_to_tikz(mmd)
         self.assertIn(r"\begin{tikzpicture}", tikz)
         self.assertIn("Input Corpus", tikz)
         self.assertIn("Vectors", tikz)
+
+        mmd_td = "flowchart TD\nA[Start] --> B[Split]\nB --> C[Dense]\nB --> D[Graph]\nC --> E[Merge]\nD --> E"
+        tikz_td, span_two_td = mermaid_to_tikz(mmd_td)
+        self.assertFalse(span_two_td)
+        self.assertIn(r"\begin{tikzpicture}", tikz_td)
 
     def test_figure_validator_catches_top_caption_or_overflow_width(self):
         bad_tex = r"""

@@ -45,6 +45,15 @@ class TestBibliography(unittest.TestCase):
         items = validate_references(tex, render_bibtex_file(recs))
         self.assertTrue(any(it.name == "citation_linkage" and it.status == CheckStatus.FAIL for it in items))
 
+    def test_math_interval_zero_one_and_double_dash_ranges(self):
+        recs = deduplicate_references(["A. One (2020). P1.", "B. Two (2021). P2.", "C. Three (2022). P3."])
+        txt = r"Let $\rho(q) \in [0, 1]$ and $\mathbf{x} \in [1, 2]$. Studies [1]--[3] confirm this."
+        rewritten, unres = rewrite_numeric_citations_to_bibtex(txt, recs)
+        self.assertEqual(unres, [])
+        self.assertIn(r"$\rho(q) \in [0, 1]$", rewritten)
+        self.assertIn(r"$\mathbf{x} \in [1, 2]$", rewritten)
+        self.assertIn(r"\cite{ref_1,ref_2,ref_3}", rewritten)
+
 
 if __name__ == "__main__":
     unittest.main()

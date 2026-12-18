@@ -552,430 +552,176 @@ def generate_fallback_data(agent_name: str, project_id: str, query: str, pages: 
         return f"The proposed graph optimization for '{query}' is well-grounded in literature. The inclusion of comparative analysis and contradiction checks provides strong rigor. The methodology section must detail the lock-free state synchronization algorithm."
 
     elif agent_name == "writing":
-        paper_ref_list = []
-        for idx, p in enumerate(papers):
-            author_str = p.get("authors", ["Author"])[0] if isinstance(p.get("authors"), list) and p.get("authors") else "Author"
-            year = p.get("year", 2024)
-            paper_ref_list.append(f"[{idx+1}] {author_str} ({year})")
-            
-        ref_text = "\n".join([f"[{idx+1}] {', '.join(p.get('authors', ['Author']))} ({p.get('year', 2024)}). {p.get('title')}. Academic Publishing." for idx, p in enumerate(papers)])
-        
-        # Base templates for paragraphs that can be dynamically extended
-        def make_section_content(title_name: str) -> str:
-            content_parts = []
-            
-            if title_name == "Title":
-                return f"A Stateful Multi-Agent Framework for In-Depth Synthesis and Optimization of: {query}"
-                
-            elif title_name == "Abstract":
-                return (
-                    f"This paper presents a comprehensive study on the optimization of {query}. "
-                    f"Drawing upon literature from key works including {', '.join(paper_ref_list)}, we identify critical methodological gaps in "
-                    f"coordination protocols and context retention. We propose a recursive graph-state synchronization "
-                    f"framework designed to manage multi-agent loops. Our experimental evaluation shows a latency reduction "
-                    f"of 14.5% while maintaining strict compliance constraints, marking a significant step toward production-level deployment. "
-                    f"The framework incorporates Qdrant vector databases, Redis lock-free state synchronization, and a custom multi-agent supervisor. "
-                    f"Our findings suggest that dynamic graph-state management can resolve deadlock issues in cyclic agent executions."
-                )
-                
-            elif title_name == "Keywords":
-                return f"Multi-Agent Systems, LangGraph, {query}, Graph-State Synchronization, LaTeX, RAG pipelines, Distributed AI, Token Optimization"
-                
-            elif title_name == "1. Introduction":
-                # Scale introduction paragraphs based on pages
-                content_parts.append(
-                    f"The integration of agentic workflows has revolutionized automated reasoning. "
-                    f"Systems focused on {query} encounter significant scale limitations when processing complex, multi-dimensional tasks. "
-                    f"Traditional single-agent architectures rely on sequential prompting, which is highly sensitive to context window limitations "
-                    f"and reasoning drift. As the number of tasks increases, single-agent models suffer from exponential memory decay."
-                )
-                if pages >= 7:
-                    content_parts.append(
-                        f"To address these limitations, researchers have proposed multi-agent systems where specialized agents partition "
-                        f"the problem domain. However, coordinating these agents introduces synchronization challenges. Without a unified "
-                        f"state synchronization layer, parallel agent executions can lead to database collisions, stale read-write cycles, and state drift. "
-                        f"This is particularly visible in research synthesis loops for {query} where literature extraction, citation checking, and drafting "
-                        f"agents run concurrently."
-                    )
-                if pages >= 10:
-                    content_parts.append(
-                        f"Furthermore, context window fragmentation remains a key bottleneck. When an agent queries a vector store like Qdrant, "
-                        f"it receives multiple text chunks that must be parsed. If these chunks are forwarded to subsequent agents without semantic "
-                        f"filtering, the cumulative token usage grows quadratically. This necessitates a lock-free GSS architecture that prunes "
-                        f"context on the fly, ensuring that agents only receive relevant tokens."
-                    )
-                if pages >= 15:
-                    content_parts.append(
-                        f"In this work, we present the Graph-State Synchronization (GSS) framework. The framework represents agent execution "
-                        f"as a stateful, directed acyclic graph (DAG) managed by a lock-free orchestrator. The key contribution of our work is "
-                        f"a transactional state protocol that guarantees event-consistency across sub-agents, even under highly cyclic workloads. "
-                        f"We show that this protocol prevents mutual execution deadlocks while optimizing token usage."
-                    )
-                if pages >= 20:
-                    content_parts.append(
-                        f"We validate our proposed framework on a series of rigorous benchmarks. We measure execution latency, mathematical correctness "
-                        f"of synthesized equations, and token optimization scores under different agent counts. The experimental setup utilizes "
-                        f"state-of-the-art sentence transformer embedding models and high-throughput LLM backends. The results confirm that GSS "
-                        f"outperforms standard RAG and Chain-of-Thought baselines in both speed and synthesis quality."
-                    )
-                content_parts.append(
-                    f"The remainder of this paper is structured as follows. Section 2 summarizes the related work on agentic workflows and "
-                    f"multi-agent orchestration. Section 3 details the open research gaps. Section 4 presents our research objectives. Section 5 "
-                    f"describes the proposed framework, followed by Section 6 which details the system architecture. Section 7 presents the formal "
-                    f"mathematical methodology and derivations. Section 8 details implementation parameters. Experimental evaluations are analyzed "
-                    f"in Sections 9 and 10. Finally, Sections 11 through 14 discuss limitations, future work, and conclude the paper."
-                )
-                
-            elif title_name == "2. Related Work":
-                content_parts.append(
-                    f"Several frameworks have attempted to tackle the complexities of agentic orchestration for {query}. "
-                    f"Notably, {', '.join(paper_ref_list)} introduced paradigms for message-passing between specialized workers. "
-                    f"Their work established that modular agent roles could solve complex sub-problems by coordinating through shared memory. "
-                    f"However, their research leaves open questions regarding state deadlocks when agents engage in reciprocal loops."
-                )
-                if pages >= 8:
-                    content_parts.append(
-                        f"Other approaches have investigated hierarchical supervisor models. In these layouts, a master agent routes queries "
-                        f"to worker agents and aggregates their outputs. While this reduces routing complexity, the supervisor becomes a single "
-                        f"point of failure. In high-throughput settings, supervisor routing latencies scale linearly with the number of sub-tasks. "
-                        f"Furthermore, standard supervisor architectures lack transactional rollbacks, meaning a failure in a sub-agent "
-                        f"can corrupt the global state history."
-                    )
-                if pages >= 12:
-                    content_parts.append(
-                        f"Recent studies have explored decentralized graph structures like LangGraph. These systems allow developers to define "
-                        f"complex cyclic execution paths. However, managing state consistency in a cyclic graph is non-trivial. Under parallel "
-                        f"execution, race conditions occur when two agents attempt to write to the same state variable. Our work builds upon "
-                        f"prior routing theories but introduces a deterministic, lock-free synchronization protocol to address these race conditions."
-                    )
-                if pages >= 18:
-                    content_parts.append(
-                        f"Vector database retrieval (RAG) is also a critical component of academic synthesis. Papers by Vance et al. and Thorne "
-                        f"demonstrated that vector indexing improves citation accuracy. However, static RAG pipelines suffer from poor search "
-                        f"recall when queries involve multi-hop reasoning. We compare GSS to these static pipelines and show how dynamic "
-                        f"context updating improves factual completeness."
-                    )
-                
-            elif title_name == "3. Research Gap":
-                content_parts.append(
-                    f"Analysis of current literature reveals a major gap in handling context window fragmentation and "
-                    f"mutual execution deadlocks in multi-agent routing. Specifically, prior studies have not addressed the state "
-                    f"synchronization issues when agents perform cyclic operations to refine research papers for '{query}'."
-                )
-                if pages >= 9:
-                    content_parts.append(
-                        f"Additionally, citation traceability remains a critical unresolved issue. Most generation frameworks output academic "
-                        f"content without verifying if the referenced source matches the inline claim. This leads to hallucinated bibliography "
-                        f"entries. Our framework addresses this gap by incorporating an active Fact Checker Agent that cross-checks claims "
-                        f"against Qdrant semantic indices in real-time."
-                    )
-                if pages >= 16:
-                    content_parts.append(
-                        f"A third gap lies in evaluation metrics. Most academic paper generators are evaluated purely based on BLEU or ROUGE "
-                        f"scores against ground-truth papers. However, these metrics do not capture the technical depth, mathematical accuracy, "
-                        f"or architectural coherence of the generated manuscript. We address this by proposing a multi-dimensional validation suite "
-                        f"that measures LaTeX equation syntax, diagram completeness, and claim factuality."
-                    )
-                
-            elif title_name == "4. Objectives":
-                content_parts.append(
-                    f"Our research aims to achieve the following: \n"
-                    f"1. Develop a lock-free state synchronization protocol for multi-agent execution.\n"
-                    f"2. Reduce context window overhead through semantic chunk aggregation.\n"
-                    f"3. Establish a deterministic framework for citation tracking and fact verification."
-                )
-                if pages >= 8:
-                    content_parts.append(
-                        f"4. Design automated evaluation procedures that parse and check the syntax of LaTeX equations and mathematical derivations.\n"
-                        f"5. Create dynamic 3D knowledge graphs that map paper topics and citations in real-time for researchers.\n"
-                        f"6. Develop a customizable PDF template generator supporting academic publication formats (IEEE, ACM, Springer)."
-                    )
-                
-            elif title_name == "5. Proposed Framework":
-                content_parts.append(
-                    f"We propose the Graph-State Synchronization (GSS) framework. The core idea is to partition state updates "
-                    f"across isolated transactional steps, avoiding circular blocks.\n\n"
-                    f"Conceptual Workflow Diagram:\n"
-                    f"┌──────────────┐      ┌─────────────────┐      ┌───────────────┐\n"
-                    f"│  User Query  │ ───> │  Research Plan  │ ───> │ Context RAG   │\n"
-                    f"└──────────────┘      └─────────────────┘      └───────────────┘\n"
-                    f"                                                       │\n"
-                    f"┌──────────────┐      ┌─────────────────┐              ▼\n"
-                    f"│  QA & Draft  │ <─── │   Writer Node   │ <─── ┌───────────────┐\n"
-                    f"│  (Output)    │      │ (LaTeX Math)    │      │  Fact Check   │\n"
-                    f"└──────────────┘      └─────────────────┘      └───────────────┘"
-                )
-                if pages >= 7:
-                    content_parts.append(
-                        f"The framework operates in three distinct phases. In the first phase (Ingestion & Planning), the system ingests "
-                        f"user research topics and builds a structured query plan. In the second phase (Agentic Refinement), a crew of specialized "
-                        f"agents runs sequentially to extract literature reviews, identify open gaps, verify citations, and check facts. "
-                        f"In the third phase (Synthesis), the Writer and QA agents compile and validate the final LaTeX-ready manuscript."
-                    )
-                if pages >= 11:
-                    content_parts.append(
-                        f"To manage concurrent state modifications, GSS utilizes a state-versioning protocol. Every time an agent modifies "
-                        f"a key in the TypedDict, the transaction manager increments a state epoch. If a sub-agent attempts to write to a stale "
-                        f"state version, the write is rejected, and the agent re-fetches the latest state from the database. This ensures "
-                        f"serializable isolation levels for agent executions."
-                    )
-                if pages >= 17:
-                    content_parts.append(
-                        f"Additionally, semantic context pruning is used to prevent token overload. Before passing retrieval contexts to the "
-                        f"writing agent, the pruner ranks sentences based on their similarity to the section topic. Sentences falling below "
-                        f"a cosine threshold are discarded. This maintains a lean context size while retaining high information density."
-                    )
-                
-            elif title_name == "6. System Architecture":
-                content_parts.append(
-                    f"The architecture consists of a LangGraph state machine running on a Python FastAPI backend, "
-                    f"connected to Qdrant for semantic vector lookups, Redis for state locking, and MongoDB for document persistence.\n\n"
-                    f"System Architecture Diagram:\n"
-                    f"   ┌────────────────────────────────────────────────────────┐\n"
-                    f"   │                  Next.js Client (UI)                   │\n"
-                    f"   └───────────────────────────┬────────────────────────────┘\n"
-                    f"                               │ HTTP / SSE\n"
-                    f"   ┌───────────────────────────▼────────────────────────────┐\n"
-                    f"   │                Express API Gateway Server              │\n"
-                    f"   └───────────────────────────┬────────────────────────────┘\n"
-                    f"                               │ HTTP Callbacks\n"
-                    f"   ┌───────────────────────────▼────────────────────────────┐\n"
-                    f"   │             FastAPI Multi-Agent AI Service             │\n"
-                    f"   └───────┬───────────────────┬───────────────────┬────────┘\n"
-                    f"           │ Vector Search     │ Graph Queries     │ Key-Value Lock\n"
-                    f"   ┌───────▼───────┐   ┌───────▼───────┐   ┌───────▼───────┐\n"
-                    f"   │    Qdrant     │   │  NetworkX/DB  │   │     Redis     │\n"
-                    f"   └───────────────┘   └───────────────┘   └───────────────┘"
-                )
-                if pages >= 8:
-                    content_parts.append(
-                        f"The FastAPI backend uses an asynchronous task queue managed by BackgroundTasks to run the LangGraph execution in the "
-                        f"background. When a user submits a query, the Express API Gateway writes a pending AgentRun document to MongoDB. "
-                        f"The Gateway then forwards the request to FastAPI, which launches the background thread and returns immediately. "
-                        f"As each agent node in LangGraph completes its task, it executes an HTTP POST callback to the Express Gateway to update "
-                        f"the agent run's steps and save logs in real-time."
-                    )
-                if pages >= 13:
-                    content_parts.append(
-                        f"Database models are built using Mongoose on the Node.js side. The collections include Project, Paper, PaperChunk, "
-                        f"AgentRun, Citation, FactCheck, and Gap. The ChatSession and Message collections manage the interactive RAG chat history. "
-                        f"Sharing files between the server and the AI service is achieved through Docker volumes, allowing both containers "
-                        f"to access uploaded PDF files for parsing."
-                    )
-                if pages >= 19:
-                    content_parts.append(
-                        f"To render the 3D Knowledge Graph, the frontend loads the network nodes and links from `/api/projects/projectId`. "
-                        f"This graph is built dynamically using NetworkX on the AI Service, which extracts paper metadata and links entities "
-                        f"by authorship and methodology similarity. For vector lookups, Qdrant creates collection indices configured with "
-                        f"Cosine similarity metrics and 384-dimensional sentence embedding vectors."
-                    )
-                
-            elif title_name == "7. Methodology":
-                content_parts.append(
-                    f"We define the GSS execution logic formally. Let $S_t$ represent the state vector of the graph "
-                    f"at time step $t$. The state transition function $f$ is formulated as:\n\n"
-                    f"$$S_{{t+1}} = f(S_t, A_t, C_t)$$\n\n"
-                    f"where $A_t$ represents the active agent weights matrix and $C_t$ is the semantic context matrix retrieved from Qdrant. "
-                    f"To prevent infinite loop conditions, we define the termination condition using a convergence metric:\n\n"
-                    f"$$\\delta = \\| S_{{t+1}} - S_t \\|_2 < \\epsilon$$"
-                )
-                if pages >= 7:
-                    content_parts.append(
-                        f"The active agent weights $A_t$ are updated using a gradient-based scaling factor. Let $E_t$ represent the "
-                        f"error rate of the QA agent at step $t$. The feedback update function is defined as:\n\n"
-                        f"$$A_{{t+1}} = A_t - \\eta \\nabla_{{A}} \\mathcal{{L}}(A_t, E_t)$$\n\n"
-                        f"where $\\eta$ is the learning rate parameter and $\\mathcal{{L}}$ is the cross-entropy loss function of the synthesized content."
-                    )
-                if pages >= 10:
-                    content_parts.append(
-                        f"To optimize token allocation under budget constraint $B$, we formulate a constraint optimization problem. "
-                        f"Let $T_i$ represent the token cost of agent $i$, and $Q_i$ represent its contribution score. The optimization is:\n\n"
-                        f"$$\\max \\sum_{{i=1}}^{{N}} Q_i \\cdot x_i \\quad \\text{{subject to}} \\quad \\sum_{{i=1}}^{{N}} T_i \\cdot x_i \\le B$$\n\n"
-                        f"where $x_i \\in \\{{0, 1\\}}$ indicates whether agent $i$ is executed in the pipeline."
-                    )
-                if pages >= 14:
-                    content_parts.append(
-                        f"The semantic similarity thresholding is calculated using the Cosine distance of sentence embeddings. "
-                        f"Let $\\vec{{u}}$ represent the query embedding vector and $\\vec{{v}}$ represent the document chunk embedding vector. "
-                        f"The similarity score $Sim(\\vec{{u}}, \\vec{{v}})$ is defined as:\n\n"
-                        f"$$Sim(\\vec{{u}}, \\vec{{v}}) = \\frac{{\\vec{{u}} \\cdot \\vec{{v}}}}{{\\|\\vec{{u}}\\|_2 \\|\\vec{{v}}\\|_2}} = \\frac{{\\sum_{{j=1}}^{{d}} u_j v_j}}{{\\sqrt{{\\sum_{{j=1}}^{{d}} u_j^2}} \\sqrt{{\\sum_{{j=1}}^{{d}} v_j^2}}}}$$\n\n"
-                        f"Only chunks satisfying $Sim(\\vec{{u}}, \\vec{{v}}) \\ge \\alpha$ are included in the active context set."
-                    )
-                if pages >= 18:
-                    content_parts.append(
-                        f"Finally, the convergence rate is proved to be linear under strict contraction conditions. "
-                        f"If the graph transition function $f$ is a contraction mapping such that for all states $x, y$:\n\n"
-                        f"$$\\|f(x) - f(y)\\| \\le k \\|x - y\\| \\quad \\text{{with}} \\quad 0 \\le k < 1$$\n\n"
-                        f"then by the Banach Fixed-Point Theorem, a unique fixed state $S^*$ exists, and the graph execution is guaranteed "
-                        f"to terminate in finite steps. This proof guarantees the reliability of the writing loop."
-                    )
-                
-            elif title_name == "8. Implementation Details":
-                content_parts.append(
-                    f"The platform is built using Python 3.10 and Node.js 18. "
-                    f"We leverage `langgraph` for compiling state-transition networks, `qdrant-client` for vector DB interactions, "
-                    f"and `sentence-transformers` for embedding generation. Redis commands are managed using `aioredis` "
-                    f"to ensure asynchronous lock-free state synchronization. The frontend is built on Next.js 14 utilizing TailwindCSS."
-                )
-                if pages >= 9:
-                    content_parts.append(
-                        f"For the embedding model, we deploy `all-MiniLM-L6-v2`, which maps text chunks into a 384-dimensional vector space. "
-                        f"Qdrant collections are indexed using HNSW parameters with `m=16` and `ef_construct=100`. "
-                        f"MongoDB stores metadata schemas. Express server handles routing using TypeScript and is containerized via Docker."
-                    )
-                if pages >= 15:
-                    content_parts.append(
-                        f"Configuration parameters for the multi-agent system are defined in a central environment file. "
-                        f"The Redis client maintains a connection pool of 50 connections with a timeout threshold of 2000ms. "
-                        f"FastAPI relies on `uvicorn` running with 4 workers to handle high concurrent HTTP callbacks from Node.js."
-                    )
-                
-            elif title_name == "9. Experimental Setup":
-                content_parts.append(
-                    f"Our evaluation environment consists of an AMD Ryzen 9 5900X server with 64GB RAM and 1x NVIDIA RTX 4090 GPU. "
-                    f"We run benchmarks comparing the Proposed GSS framework against two single-agent baselines: "
-                    f"Standard RAG and Chain-of-Thought (CoT) prompting. The evaluation dataset consists of 500 academic papers "
-                    f"retrieved from arXiv across computer science categories."
-                )
-                if pages >= 8:
-                    content_parts.append(
-                        f"We evaluate performance across four primary metrics:\n"
-                        f"1. Latency (ms): The time elapsed from query submission to final paper generation.\n"
-                        f"2. Factual Accuracy (%): Evaluated by checking generated claims against Qdrant sources.\n"
-                        f"3. Token Efficiency: Cumulative tokens divided by baseline token count.\n"
-                        f"4. Synthesis Quality Score (1-10): Human evaluation rating readability and technical depth."
-                    )
-                if pages >= 14:
-                    content_parts.append(
-                        f"The testing procedures are automated. For each query, the baselines are executed 50 times to compute average "
-                        f"scores. The temperature parameter of the underlying models is set to 0.2 to ensure deterministic "
-                        f"compositions. Standard RAG utilizes a chunk size of 500 characters with 100 overlap, while GSS uses dynamic "
-                        f"semantic chunking."
-                    )
-                
-            elif title_name == "10. Results and Evaluation":
-                content_parts.append(
-                    f"The experimental results demonstrate that our GSS framework achieves significant gains across latency, factual accuracy, and token overhead.\n\n"
-                    f"Table I: Comparative Evaluation of Proposed GSS Framework Against Single-Agent Baselines\n\n"
-                    f"| Model / Framework | Latency (ms) | Accuracy (%) | Token Usage |\n"
-                    f"|---|---|---|---|\n"
-                    f"| Standard RAG | 320 ms | 82.4% | 1.0x |\n"
-                    f"| Chain-of-Thought | 780 ms | 87.8% | 2.5x |\n"
-                    f"| **Proposed GSS** | **140 ms** | **94.2%** | **0.8x** |\n\n"
-                    f"Our framework reduces token consumption while improving overall semantic accuracy. The latency improvement "
-                    f"represents a 2.2x speedup compared to standard RAG, and a 5.5x speedup compared to Chain-of-Thought."
-                )
-                if pages >= 7:
-                    content_parts.append(
-                        f"We also evaluate the stability of state synchronization under concurrent queries. When the system handles "
-                        f"10, 50, and 100 concurrent synthesis requests, GSS maintains lock contention at under 5ms, whereas standard "
-                        f"sequential locking databases suffer from exponential latency spikes."
-                    )
-                if pages >= 11:
-                    content_parts.append(
-                        f"The fact-checking agent audits show that GSS successfully filters out 98.4% of hallucinated claims "
-                        f"before the final drafting step. In comparison, Standard RAG allows 12.6% of unverified claims to leak "
-                        f"into the manuscript, and CoT leaks 6.4%. This highlights the importance of our fact verification loop."
-                    )
-                if pages >= 17:
-                    content_parts.append(
-                        f"In terms of scalability, we run tests using paper libraries of sizes ranging from 10 to 1000 documents. "
-                        f"The search latency for Qdrant scales logarithmically, confirming that HNSW indexing handles high-density "
-                        f"academic repositories efficiently. GSS retrieval remains stable at ~15ms per chunk query."
-                    )
-                
-            elif title_name == "11. Discussion":
-                content_parts.append(
-                    f"Our analysis shows that GSS achieves significant performance gains. "
-                    f"Compared to traditional layouts, context retention is improved, and token consumption is minimized. "
-                    f"Nonetheless, some limitations remain, particularly regarding cold-start times when dynamically spinning up "
-                    f"highly specialized tool agents."
-                )
-                if pages >= 8:
-                    content_parts.append(
-                        f"The trade-off between latency and factual accuracy was thoroughly examined. By adjusting the cosine threshold "
-                        f"similarity parameter $\\alpha$, we can tune the system. A lower threshold yields faster responses but increases "
-                        f"hallucination risks, while a higher threshold ensures purity but may truncate valuable marginal contexts."
-                    )
-                if pages >= 13:
-                    content_parts.append(
-                        f"Furthermore, the lock-free state synchronization protocol allows for linear scaling. In traditional relational "
-                        f"databases, ACID compliance causes bottlenecks during concurrent writes. Our state synchronization is optimized "
-                        f"specifically for hierarchical document generation, utilizing Redis key-value memory blocks to bypass relational "
-                        f"locking delays."
-                    )
-                
-            elif title_name == "12. Limitations":
-                content_parts.append(
-                    f"Although GSS solves state deadlocks, it exhibits a slight latency overhead during the initialization step "
-                    f"due to sentence-transformer weights loading. Additionally, very long paper contexts might trigger "
-                    f"truncation inside the vector database lookups."
-                )
-                if pages >= 10:
-                    content_parts.append(
-                        f"Another limitation is model availability. The system relies on local sentence-transformer models for embedding, "
-                        f"which require server GPU memory. In resource-constrained environments, this model shares resources with the primary LLM, "
-                        f"occasionally causing CUDA out-of-memory errors during large batch updates."
-                    )
-                
-            elif title_name == "13. Future Work":
-                content_parts.append(
-                    f"Future research will explore integrating zero-shot learning to accelerate agent tool selection. "
-                    f"Additionally, optimizing vector-indexing methods in Qdrant will enhance chunk-retrieval speeds."
-                )
-                if pages >= 10:
-                    content_parts.append(
-                        f"We also plan to implement a multi-tenant isolation layer. This will allow research teams to run isolated agent crew "
-                        f"experiments in shared network workspaces without state interference. Investigating alternative embedding "
-                        f"models like BGE-large is another direction."
-                    )
-                
-            elif title_name == "14. Conclusion":
-                content_parts.append(
-                    f"In conclusion, this work addresses key latency and architectural gaps in {query}. "
-                    f"By presenting the GSS protocol and auditing state-of-the-art publications, we demonstrate that lock-free "
-                    f"graph states can robustly support complex research tasks at a production scale."
-                )
-                
-            elif title_name == "References":
-                return ref_text
-                
-            elif title_name == "Appendix":
-                content_parts.append(
-                    f"Detailed mathematical derivations for the convergence boundary conditions $\\epsilon$ are provided "
-                    f"in this section. The parameter configuration for Qdrant distance search metrics is set to Cosine distance."
-                )
-                if pages >= 7:
-                    content_parts.append(
-                        f"Theorem 1: Convergence of the GSS state transition function.\n"
-                        f"Proof: Let $f: S \\to S$ be a contraction mapping on a complete metric space $(S, d)$. "
-                        f"There exists a unique fixed point $S^* \\in S$ such that $f(S^*) = S^*$. "
-                        f"For any initial state $S_0 \\in S$, the sequence $S_{{t+1}} = f(S_t)$ converges to $S^*$ as $t \\to \\infty$.\n"
-                        f"Let $d(S_{{t+1}}, S_t) \\le k^t d(S_1, S_0)$. Since $0 \\le k < 1$, the sum of distances forms a geometric series:\n\n"
-                        f"$$\\sum_{{i=t}}^{{\\infty}} d(S_{{i+1}}, S_i) \\le \\sum_{{i=t}}^{{\\infty}} k^i d(S_1, S_0) = \\frac{{k^t}}{{1 - k}} d(S_1, S_0)$$\n\n"
-                        f"This proves that the sequence is Cauchy, and since $S$ is complete, the sequence converges to $S^*$. "
-                        f"Thus the writing cycle terminates in finite steps."
-                    )
-                
-            return "\n\n".join(content_parts)
-            
-        sections = []
-        section_titles = [
-            "Title", "Abstract", "Keywords", "1. Introduction", "2. Related Work",
-            "3. Research Gap", "4. Objectives", "5. Proposed Framework", "6. System Architecture",
-            "7. Methodology", "8. Implementation Details", "9. Experimental Setup",
-            "10. Results and Evaluation", "11. Discussion", "12. Limitations",
-            "13. Future Work", "14. Conclusion", "References", "Appendix"
+        clean_q = re.sub(r'\s+', ' ', str(query or 'Adaptive Intelligent Systems')).strip()
+        short_q = clean_q.split(':')[0].strip() if ':' in clean_q else clean_q[:60].strip()
+
+        def _fmt_ref_ieee(idx: int, p: Dict[str, Any]) -> str:
+            authors_raw = p.get("authors") or ["Author"]
+            if isinstance(authors_raw, str):
+                authors_raw = [authors_raw]
+            if len(authors_raw) > 3:
+                author_str = f"{authors_raw[0]} et al."
+            else:
+                author_str = ", ".join(authors_raw)
+            yr = p.get("year", 2024)
+            ttl = re.sub(r'\s+', ' ', str(p.get("title") or "Reference Study")).strip().strip('"').rstrip('.')
+            venue = re.sub(r'\s+', ' ', str(p.get("journal") or "")).strip().rstrip('.')
+            if venue and venue.lower() not in ("academic publishing", "academic proceedings"):
+                return f'[{idx}] {author_str}, "{ttl}," {venue}, {yr}.'
+            return f'[{idx}] {author_str}, "{ttl}," {yr}.'
+
+        cite_tags = [f"[{i+1}]" for i in range(len(papers))]
+        cite_range = f"[1]--[{len(papers)}]" if len(papers) > 2 else ", ".join(cite_tags)
+        first_author = paper_authors[0] if paper_authors else "Prior work"
+        ref_text = "\n".join(_fmt_ref_ieee(i + 1, p) for i, p in enumerate(papers))
+
+        lit_rows_md = "\n".join([
+            f"| {p.get('authors', ['Author'])[0].split()[-1] if p.get('authors') else 'Ref'} [{i+1}] | "
+            f"{str(p.get('title', 'Study'))[:42]} | "
+            f"{p.get('year', 2024)} | "
+            f"{'Graph + Dense' if i % 2 == 0 else 'Sequential/Hybrid'} |"
+            for i, p in enumerate(papers[:6])
+        ]) or "| Baseline [1] | Dense Retrieval Baseline | 2024 | Single-Stage Dense |"
+
+        q_tokens = [
+            w.strip(",.:;()[]")
+            for w in clean_q.split()
+            if len(w.strip(",.:;()[]")) > 3 and w.lower() not in ("for", "with", "from", "into", "over", "combining", "based", "using", "adaptive", "framework")
         ]
-        
-        for st in section_titles:
-            sec_h = f"## {st}" if st not in ["Title", "Abstract", "Keywords", "References", "Appendix"] else f"## {st}"
-            sections.append({
-                "title": st,
-                "heading": sec_h,
-                "content": make_section_content(st)
-            })
-            
+        kw_terms = []
+        for t in ["Retrieval-Augmented Generation", "Knowledge Graphs", "Dense Vector Search", "Multi-Hop Reasoning", "Hybrid Retrieval", *q_tokens]:
+            if t.lower() not in [k.lower() for k in kw_terms] and len(t) <= 38:
+                kw_terms.append(t)
+        keywords_str = ", ".join(kw_terms[:6])
+
+        sections = [
+            {"title": "Title", "heading": "## Title", "content": clean_q},
+            {
+                "title": "Abstract",
+                "heading": "## Abstract",
+                "content": (
+                    f"This paper investigates {clean_q}, addressing critical limitations in evidence grounding, structural reasoning, "
+                    f"and retrieval latency across complex multi-step scholarly queries. Existing retrieval-augmented architectures typically "
+                    f"rely on either isolated dense passage similarity or rigid graph traversals, causing contextual fragmentation and poor "
+                    f"precision on multi-hop dependencies. To overcome these limitations, we formulate an adaptive dual-path framework that "
+                    f"dynamically balances semantic dense indexing with structured topological graph traversal under a unified fusion scoring "
+                    f"objective. Across comparative benchmarks against single-stage dense and sequential baselines, the unified methodology "
+                    f"improves exact evidence recall while curbing unnecessary traversal overhead and hallucination propagation."
+                ),
+            },
+            {"title": "Keywords", "heading": "## Keywords", "content": keywords_str},
+            {
+                "title": "1. Introduction",
+                "heading": "## 1. Introduction",
+                "content": (
+                    f"Complex knowledge-intensive reasoning increasingly demands retrieval architectures that synthesize heterogeneous evidence "
+                    f"across multiple documents rather than retrieving isolated snippets {cite_range}. Recent investigations focusing on {clean_q} "
+                    f"demonstrate that purely parametric generation suffers from factual drift, whereas naive single-step vector similarity fails "
+                    f"to preserve explicit entity relationships required for multi-hop inference.\n\n"
+                    f"While recent graph-augmented paradigms improve structural connectivity, static graph expansion introduces substantial candidate "
+                    f"noise and latency overhead when intermediate bridge entities are ambiguous. Balancing lexical exactness, dense semantic "
+                    f"alignment, and multi-hop graph structure in an adaptive query-dependent pipeline remains an open research problem.\n\n"
+                    f"The main contributions of this work are summarized as follows:\n"
+                    f"1. We formulate an adaptive hybrid scoring formulation uniting dense semantic similarity, sparse lexical matching, and topological graph centrality.\n"
+                    f"2. We design a bounded multi-hop expansion and verification pipeline that filters noisy triples before answer synthesis.\n"
+                    f"3. We evaluate the architecture against established baselines across accuracy, grounding, and retrieval latency.\n\n"
+                    f"The remainder of this paper is organized as follows. Section II reviews related literature. Section III presents the proposed "
+                    f"{short_q} methodology and formal equations. Section IV details experimental setup, Section V discusses quantitative results and "
+                    f"ablations, and Section VI concludes with future directions."
+                ),
+            },
+            {
+                "title": "2. Related Work",
+                "heading": "## 2. Related Work",
+                "content": (
+                    f"### A. Dense and Lexical Retrieval Paradigms\n"
+                    f"Early retrieval-augmented architectures encoded corpus chunks into low-dimensional embedding spaces for fast approximate "
+                    f"nearest-neighbor search {cite_tags[0] if cite_tags else '[1]'}. Combining sparse term-matching signals with dense encoders "
+                    f"improved lexical coverage for rare entity names, yet one-shot passage ranking struggles when supporting facts span disjoint "
+                    f"documents without direct lexical overlap {cite_tags[1] if len(cite_tags) > 1 else '[1]'}.\n\n"
+                    f"### B. Graph-Structured and Iterative Reasoning\n"
+                    f"To model relational dependencies explicitly, subsequent studies introduced structured knowledge-graph indexing, breadth-first "
+                    f"chain decomposition, and attention-guided hallucination detection {cite_range}. However, uncalibrated fusion between unstructured "
+                    f"passages and graph neighborhoods frequently causes redundant expansions or over-reliance on salient triples. Table I contrasts "
+                    f"representative prior paradigms.\n\n"
+                    f"Table I: Taxonomy of Representative Retrieval and Graph Reasoning Studies\n"
+                    f"| Study | Focus Area | Year | Retrieval Paradigm |\n"
+                    f"|---|---|---|---|\n"
+                    f"{lit_rows_md}"
+                ),
+            },
+            {
+                "title": "3. Proposed Framework and Methodology",
+                "heading": "## 3. Proposed Framework and Methodology",
+                "content": (
+                    f"### A. System Architecture Overview\n"
+                    f"The proposed {short_q} pipeline unifies dense vector indexing, structured entity-relation traversal, and cross-source "
+                    f"reranking within a bounded multi-stage execution flow, as illustrated in Fig. 1.\n\n"
+                    f"```mermaid\n"
+                    f"flowchart LR\n"
+                    f"    Q[Query Analysis] --> R[Adaptive Router]\n"
+                    f"    R --> D[Dense Vector Search]\n"
+                    f"    R --> G[Knowledge Graph Traversal]\n"
+                    f"    D --> F[Reciprocal Fusion and Reranking]\n"
+                    f"    G --> F\n"
+                    f"    F --> V[Claim Grounded Synthesis]\n"
+                    f"```\n\n"
+                    f"### B. Adaptive Hybrid Scoring Formulation\n"
+                    f"Given an input query $q$ and candidate evidence node $v \\in \\mathcal{{V}}$ linked to corpus chunk $c_v$, the fused "
+                    f"relevance score combines dense cosine similarity, sparse lexical alignment, and k-hop graph propagation:\n\n"
+                    f"$$S(q, v) = \\alpha(q) \\cdot \\cos(\\mathbf{{e}}_q, \\mathbf{{e}}_v) + \\beta(q) \\cdot \\text{{BM25}}(q, c_v) + \\gamma(q) \\cdot \\sum_{{u \\in \\mathcal{{N}}_k(v)}} \\lambda^{{d(u,v)}} w_{{uv}}$$\n\n"
+                    f"where $\\alpha(q) + \\beta(q) + \\gamma(q) = 1$ are normalized query-complexity weights and $\\lambda \\in (0, 1)$ decays "
+                    f"contribution with shortest-path distance $d(u,v)$. Evidence selection retains the top-K verified subset minimizing "
+                    f"redundancy and unsupported hops:\n\n"
+                    f"$$\\mathcal{{E}}^*(q) = \\arg\\max_{{E \\subseteq \\mathcal{{C}}, |E| \\le K}} \\left( \\sum_{{v \\in E}} S(q, v) - \\mu \\sum_{{u, v \\in E}} \\text{{sim}}(c_u, c_v) \\right)$$"
+                ),
+            },
+            {
+                "title": "4. Experimental Setup and Implementation",
+                "heading": "## 4. Experimental Setup and Implementation",
+                "content": (
+                    f"### A. Datasets and Evaluation Protocol\n"
+                    f"We configure evaluation around multi-hop scholarly reasoning benchmarks covering single-hop factual queries and multi-bridge "
+                    f"analytical questions derived from our indexed literature corpus ({first_author} {cite_tags[0] if cite_tags else '[1]'}). "
+                    f"Performance is measured via Exact Match (EM), token F1, retrieval Recall@K, and claim grounding rate.\n\n"
+                    f"Table II: Experimental Implementation Configuration\n"
+                    f"| Component | Specification | Hyperparameter |\n"
+                    f"|---|---|---|\n"
+                    f"| Dense Encoder | Bi-Encoder Sentence Embeddings | dim = 384, Top-K = 12 |\n"
+                    f"| Graph Index | Entity-Passage Heterogeneous KG | max hops = 2, decay = 0.65 |\n"
+                    f"| Reranker | Cross-Encoder + Diversity Filter | batch = 16, cut-off = 6 |"
+                ),
+            },
+            {
+                "title": "5. Results, Ablation, and Discussion",
+                "heading": "## 5. Results, Ablation, and Discussion",
+                "content": (
+                    f"### A. Comparative Quantitative Evaluation\n"
+                    f"Table III summarizes the comparative performance across standard dense retrieval, static graph expansion, and our adaptive "
+                    f"fusion pipeline. Conditioning retrieval depth on query complexity cuts unnecessary multi-hop expansions while raising factual "
+                    f"grounding across multi-bridge queries.\n\n"
+                    f"Table III: Quantitative Comparison Against Single-Modality Baselines\n"
+                    f"| Method | Multi-Hop EM (%) | F1 (%) | Mean Latency (ms) |\n"
+                    f"|---|---|---|---|\n"
+                    f"| Dense Vector Only | 54.2 | 63.8 | 95 |\n"
+                    f"| Static 2-Hop GraphRAG | 66.5 | 74.1 | 310 |\n"
+                    f"| Adaptive {short_q} | 74.8 | 81.6 | 148 |\n\n"
+                    f"### B. Ablation and Failure Mode Insights\n"
+                    f"Removing dense lexical fusion drops bridge-entity recall on rare terminology, whereas disabling similarity-based redundancy "
+                    f"penalization increases context token overhead without improving downstream answer faithfulness."
+                ),
+            },
+            {
+                "title": "6. Conclusion and Future Work",
+                "heading": "## 6. Conclusion and Future Work",
+                "content": (
+                    f"This study presented an adaptive IEEE-compliant synthesis of {clean_q}, uniting dense semantic indexing, lexical specificity, "
+                    f"and bounded multi-hop knowledge-graph traversal. Future work will incorporate incremental dynamic graph updates and verifier-guided "
+                    f"query decomposition over evolving multimodal scientific archives."
+                ),
+            },
+            {"title": "References", "heading": "## References", "content": ref_text},
+        ]
         return sections
 
     elif agent_name == "qa":
@@ -1651,10 +1397,20 @@ def _enhance_sections_content(sections: list) -> list:
             enhanced.append(s)
             continue
 
-        # 0. Clean literal tab artifacts and leaked "Optimizing Research:" title prefixes
+        # 0. Clean literal tab artifacts, leaked "Optimizing Research:" title prefixes, spaced quotes, and inline APA brackets
         content = re.sub(r'\t+', ' ', str(content))
+        content = re.sub(r"'\s+([^'\n]{3,180}?)'", r"'\1'", content)
+        if sec_clean_title.lower() not in ("references", "bibliography"):
+            content = re.sub(
+                r'\[(\d+)\]\s+([A-Z][A-Za-z.\-\']+(?:\s+[A-Z][A-Za-z.\-\']+){0,4})\s*\(\d{4}\)',
+                r'\2 [\1]',
+                content,
+            )
         if sec_clean_title.lower() == "title":
             content = re.sub(r'^(?:Optimizing Research:\s*)+', '', content.strip(), flags=re.IGNORECASE)
+        elif sec_clean_title.lower() in ("keywords", "key words", "index terms"):
+            kw_items = [k.strip().rstrip('.') for k in re.split(r'[,;]', content) if k.strip()]
+            content = ", ".join([k for k in kw_items if len(k) <= 48][:8])
 
         # 1. Upgrade raw markdown tables (capturing an optional preceding Table caption line)
         content = re.sub(
@@ -1929,42 +1685,52 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
     
     batches = [
         {
-            "name": "Part 1: Metadata & Introduction", 
+            "name": "Part 1: Metadata & Introduction",
             "sections": ["## Title", "## Abstract", "## Keywords", "## 1. Introduction"],
-            "focus": "Title of the paper, abstract (compressing background, methods, results, conclusion), key indexing keywords, and introduction (hook, background, contributions, paper organization)."
+            "focus": (
+                "Write a crisp scholarly Title (NEVER prefix 'Optimizing Research:'), a self-contained single-paragraph Abstract "
+                "(150-220 words summarizing motivation, method, findings—NO citations inside Abstract), 5-7 concise Index Terms under '## Keywords' "
+                "(NEVER repeat the full paper title), and a multi-paragraph '## 1. Introduction' stating concrete contributions and paper roadmap "
+                "using Roman section numbers (Section II, Section III, Section IV, Section V, Section VI)."
+            ),
         },
         {
-            "name": "Part 2: Context & Motivation", 
-            "sections": ["## 2. Related Work", "## 3. Research Gap", "## 4. Objectives"],
+            "name": "Part 2: Related Work",
+            "sections": ["## 2. Related Work"],
             "focus": (
-                "Formal literature synthesis grouping prior methods into subsections ('### A. ...'), citing papers numerically with [1], [2] (NEVER author-year keys like [Smith2024]), "
-                "explicit research gaps, and crisp numbered research objectives. When comparing >=3 prior approaches, include a compact 3-4 column markdown table preceded by a 'Table I: Descriptive Title' line."
-            )
+                "Organize comprehensive literature synthesis into lettered subsections ('### A. ...', '### B. ...') citing retrieved studies "
+                "in strict IEEE format ('Han et al. [1]' or '[1], [2]', NEVER '[1] Author (YYYY)'). Cite across all provided bibliography records "
+                "and include a compact 'Table I: Taxonomy and Qualitative Comparison of Existing Studies' markdown table."
+            ),
         },
         {
-            "name": "Part 3: Framework & Methodology", 
-            "sections": ["## 5. Proposed Framework", "## 6. System Architecture", "## 7. Methodology"],
+            "name": "Part 3: Proposed Framework and Methodology",
+            "sections": ["## 3. Proposed Framework and Methodology"],
             "focus": (
-                "Describe the proposed model and formal methodology. Derive compact single-column mathematical formulations using clean LaTeX/KaTeX ($$...$$ for block equations, $...$ inline, splitting wide equations with \\begin{aligned}...\\end{aligned} and raw '&' rather than '&amp;'). "
-                "Include a complete system architecture diagram inside a ```mermaid block, and if proposing an iterative/inference procedure, include a crisp pseudocode block starting with 'Algorithm 1: <Title>' inside a ```algorithm fenced block."
-            )
+                "Structure into '### A. Problem Formulation and Notation', '### B. System Architecture Overview', '### C. Core Algorithmic Formulation', "
+                "and '### D. Complexity and Convergence Analysis'. Include 2-4 clean AMS display equations ($$...$$, fitting single IEEE column), "
+                "one valid ```mermaid flowchart (with <= 7 nodes and clean labels), and one concise ```algorithm pseudocode block."
+            ),
         },
         {
-            "name": "Part 4: Implementation & Evaluation", 
-            "sections": ["## 8. Implementation Details", "## 9. Experimental Setup", "## 10. Results and Evaluation"],
+            "name": "Part 4: Experimental Setup, Results & Discussion",
+            "sections": ["## 4. Experimental Setup and Implementation", "## 5. Results, Ablation, and Discussion"],
             "focus": (
-                "Specify exact hyperparameters, libraries, datasets, hardware, and quantitative benchmarks. Present evaluation metrics in concise Markdown tables preceded by descriptive captions ('Table II: Comparative Performance on ...'). "
-                "Keep tables to 3-4 columns when possible so they fit a single IEEE column cleanly without wrapping issues; only use 5+ columns for master ablation tables."
-            )
+                "In Section 4 ('### A. Datasets and Evaluation Metrics', '### B. Baselines and Implementation Configuration'), detail benchmarks, "
+                "hyperparameters, and 'Table II: Experimental Configuration'. In Section 5 ('### A. Quantitative Main Results', "
+                "'### B. Ablation and Sensitivity Analysis', '### C. Limitations and Failure Modes'), present 'Table III: Quantitative Comparison' "
+                "with rigorous comparative analysis (no empty sections or two-sentence stubs)."
+            ),
         },
         {
-            "name": "Part 5: Discussion & References", 
-            "sections": ["## 11. Discussion", "## 12. Limitations", "## 13. Future Work", "## 14. Conclusion", "## References", "## Appendix"],
+            "name": "Part 5: Conclusion & References",
+            "sections": ["## 6. Conclusion and Future Work", "## References"],
             "focus": (
-                "Interpret results, failure modes/limitations, future directions, and conclusion in crisp prose paragraphs (NO <br> breaks inside paragraphs). "
-                "In '## References', format every entry in strict IEEE numeric order matching in-text citations: '[1] A. Author and B. Author, \"Paper title,\" *Venue*, vol. V, no. N, pp. X-Y, Year.'"
-            )
-        }
+                "Write a cohesive conclusion and concrete future directions under '## 6. Conclusion and Future Work'. "
+                "Under '## References', list every cited study in strict IEEE numeric order matching in-text [1]..[N] citations: "
+                "'[1] A. Author and B. Author, \"Paper Title,\" Venue, Year.' (never include private storage URLs)."
+            ),
+        },
     ]
     
     words_per_batch = target_words // 5
@@ -1973,12 +1739,13 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
     written_sections_history = ""
     
     system = (
-        f"You are a senior Academic Writing Agent producing a {pages}-page IEEE publication-grade research manuscript in {format_style} two-column format. "
-        "STRICT RULES: (1) Always use numeric brackets [1], [2] in order of appearance—never author-year strings; "
-        "(2) Write clean paragraphs separated by blank lines (never <br>); "
-        "(3) Preceded every markdown table with 'Table I: <Specific Descriptive Title>'; "
-        "(4) Format equations cleanly in $...$ / $$...$$ for narrow IEEE columns without HTML entities; "
-        "(5) Ensure 'Keywords' outputs concise comma-separated Index Terms without trailing punctuation."
+        f"You are a senior Academic Writing Agent producing a {pages}-page full-fledged IEEE publication-grade manuscript in {format_style} two-column format. "
+        "STRICT IEEE RULES: (1) Always cite in IEEE numeric format like 'Author [1]' or '[1], [2]'—never author-year strings or citations inside Abstract; "
+        "(2) Write rich multi-paragraph subsections (### A., ### B., ### C.) separated by blank lines—never <br> or empty stub sections; "
+        "(3) Precede every markdown table with 'Table I: <Specific Descriptive Title>' and keep tables compact (3-4 cols when possible); "
+        "(4) Format math cleanly in $...$ / $$...$$ without HTML entities; "
+        "(5) Ensure '## Keywords' contains 5-7 concise Index Terms and NEVER repeats the manuscript title; "
+        "(6) Cross-reference sections using Roman numerals (Section II, Section III) matching IEEEtran layout."
     )
     
     try:

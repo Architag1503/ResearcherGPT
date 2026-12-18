@@ -158,6 +158,66 @@ class TestIEEEConference(unittest.TestCase):
         doc.close()
         self.assertTrue(all(it.status == CheckStatus.PASS for it in col_items))
 
+    def test_duplicate_fig_caption_full_title_kw_and_indented_ascii_box(self):
+        manuscript = {
+            "title": "GraphFusion-RAG: An Adaptive Hybrid Retrieval Framework Combining Knowledge Graphs and Dense Vector Search",
+            "sections": [
+                {
+                    "title": "Abstract",
+                    "content": "Evaluates hybrid retrieval across ' GraphFusion-RAG' architectures.",
+                },
+                {
+                    "title": "Keywords",
+                    "content": (
+                        "GraphRAG, GraphFusion-RAG: An Adaptive Hybrid Retrieval Framework Combining Knowledge Graphs "
+                        "and Dense Vector Search, Multi-Hop QA, Dense Retrieval"
+                    ),
+                },
+                {
+                    "title": "1. Introduction",
+                    "content": "Building on [1] Jiale Han (2021) and [2] Dongzhe Fan (2018), we formulate a unified model.",
+                },
+                {
+                    "title": "2. Architecture",
+                    "content": (
+                        "Architecture overview.\n\n"
+                        '<figure class="diagram-container">'
+                        '<pre class="ascii-diagram-box">\n'
+                        "   ┌────────────────────────────────────┐\n"
+                        "   │          Next.js Client            │\n"
+                        "   └─────────────────┬──────────────────┘\n"
+                        "                     │ HTTP\n"
+                        "   ┌─────────────────▼──────────────────┐\n"
+                        "   │         Express API Gateway        │\n"
+                        "   └────────────────────────────────────┘\n"
+                        "</pre>"
+                        '<figcaption class="figure-caption"><strong>Fig. 1.</strong> System Architecture Diagram.</figcaption>'
+                        "</figure>"
+                    ),
+                },
+            ],
+            "references": [
+                'J. Han et al., "RAG Meets Temporal Graphs," 2021.',
+                'D. Fan et al., "Do We Still Need GraphRAG?," 2018.',
+            ],
+        }
+        prof, _ = resolve_ieee_profile(publication_type="ieee_conference", strict=True)
+        ir = normalize_to_paper_content(manuscript, publication_profile=prof.profile_id)
+        # Full title must be excluded from Index Terms
+        self.assertTrue(all(len(kw) <= 48 for kw in ir.metadata.keywords))
+        self.assertIn("GraphRAG", ir.metadata.keywords)
+        # Abstract quote spacing cleaned
+        self.assertIn("'GraphFusion-RAG'", ir.metadata.abstract)
+        # APA bracket cleaned to IEEE prose citation
+        intro_txt = ir.sections[0].blocks[0].text
+        self.assertIn("Jiale Han [1]", intro_txt)
+        # Figure caption must NOT double Fig. 1. and indented Box 0 must NOT swallow Box 1
+        fig = [b.figure for b in ir.sections[1].blocks if b.block_type == "figure"][0]
+        self.assertEqual(fig.caption, "System Architecture Diagram.")
+        self.assertIn("{Next.js Client}", fig.tikz_code)
+        self.assertIn("{Express API Gateway}", fig.tikz_code)
+        self.assertNotIn("Next.js Client\\\\", fig.tikz_code)
+
 
 if __name__ == "__main__":
     unittest.main()

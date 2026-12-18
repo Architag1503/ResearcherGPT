@@ -58,24 +58,29 @@ def _apply_safe_ir_corrections(
 
     if has_hbox_overflow:
         for blk in _iter_all_blocks(updated):
-            # Promote single-column tables to wide two-column table* and tighten font to scriptsize
-            if blk.block_type == "table" and blk.table:
-                if not blk.table.span_two_columns and len(blk.table.headers) >= 3:
+            # Fix wide equations BEFORE unnecessarily promoting narrow 3-4 column tables
+            if blk.block_type == "equation" and blk.equation and not blk.equation.is_wide:
+                if len(blk.equation.latex) > 48:
+                    blk.equation.is_wide = True
+                    fixes.append(f"Marked equation {blk.equation.eq_id} as wide split/multline layout.")
+
+            # Promote genuinely wide tables (>= 5 cols, or 4 cols with dense cells) to table*
+            elif blk.block_type == "table" and blk.table:
+                col_n = len(blk.table.headers)
+                avg_row_chars = (
+                    sum(len(" ".join(r)) for r in blk.table.rows[:4]) / max(1, min(4, len(blk.table.rows)))
+                    if blk.table.rows else 0
+                )
+                if not blk.table.span_two_columns and (col_n >= 5 or (col_n >= 4 and avg_row_chars > 58)):
                     blk.table.span_two_columns = True
                     fixes.append(f"Promoted table '{blk.table.caption[:40]}' to two-column table* with tabularx wrapping.")
                 elif blk.table.font_size != "scriptsize":
                     blk.table.font_size = "scriptsize"
                     fixes.append(f"Adjusted table '{blk.table.caption[:40]}' font to \\scriptsize.")
 
-            # Force wide equations into split/multline wrapping
-            elif blk.block_type == "equation" and blk.equation and not blk.equation.is_wide:
-                if len(blk.equation.latex) > 52:
-                    blk.equation.is_wide = True
-                    fixes.append(f"Marked equation {blk.equation.eq_id} as wide split/multline layout.")
-
-            # Slightly clamp figure width ratio or promote complex diagrams
+            # Slightly clamp figure width ratio
             elif blk.block_type == "figure" and blk.figure:
-                if not blk.figure.span_two_columns and blk.figure.kind in ("mermaid", "ascii"):
+                if not blk.figure.span_two_columns and blk.figure.kind in ("mermaid", "ascii") and len(blk.figure.tikz_code or "") > 700:
                     blk.figure.span_two_columns = True
                     fixes.append(f"Promoted diagram '{blk.figure.fig_id}' to two-column figure* for column legibility.")
                 elif blk.figure.width_ratio > 0.85:
