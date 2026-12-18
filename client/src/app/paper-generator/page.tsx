@@ -22,6 +22,7 @@ export default function PaperGeneratorPage() {
   const { activeProject, loading: storeLoading } = useProjectStore();
   const [topic, setTopic] = useState('');
   const [format, setFormat] = useState('IEEE');
+  const [ieeeProfile, setIeeeProfile] = useState<'ieee_conference' | 'ieee_journal' | 'ieee_transactions' | 'ieee_access'>('ieee_conference');
   const [pages, setPages] = useState<number>(6);
   const [running, setRunning] = useState(false);
   const [success, setSuccess] = useState('');
@@ -60,6 +61,7 @@ export default function PaperGeneratorPage() {
         projectId: activeProject._id,
         query: topic.trim(),
         format,
+        ieeeProfile: format === 'IEEE' ? ieeeProfile : undefined,
         pages,
       });
       setSuccess(
@@ -140,6 +142,22 @@ export default function PaperGeneratorPage() {
                   </select>
                 </div>
 
+                {format === 'IEEE' && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300">IEEE Publication Profile</label>
+                    <select
+                      value={ieeeProfile}
+                      onChange={(e) => setIeeeProfile(e.target.value as any)}
+                      className="w-full h-10 px-3 bg-zinc-900 border border-indigo-500/40 rounded-xl text-xs font-medium text-indigo-200 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="ieee_conference">IEEE Conference</option>
+                      <option value="ieee_journal">IEEE Journal</option>
+                      <option value="ieee_transactions">IEEE Transactions</option>
+                      <option value="ieee_access">IEEE Access</option>
+                    </select>
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-300">Target Page Length</label>
                   <select
@@ -216,7 +234,7 @@ export default function PaperGeneratorPage() {
                           {draft.title || 'Untitled Manuscript'}
                         </h4>
                         <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-[10px] font-semibold shrink-0">
-                          {draft.format || 'IEEE'}
+                          {draft.ieeeProfile ? `IEEE · ${String(draft.ieeeProfile).replace('ieee_', '')}` : (draft.format || 'IEEE')}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-zinc-500">

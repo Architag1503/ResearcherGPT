@@ -116,6 +116,7 @@ class AgentRunRequest(BaseModel):
     query: str
     workflow_type: str = "paper"
     format: str = "IEEE"
+    ieee_profile: Optional[str] = "ieee_conference"
     pages: int = 5
     user_id: Optional[str] = None
     user_api_keys: Optional[Dict[str, Any]] = None
@@ -347,7 +348,7 @@ def chat_stream(req: ChatStreamRequest):
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
-def run_agent_workflow_in_background(run_id: str, project_id: str, query: str, workflow_type: str = "paper", format: str = "IEEE", pages: int = 5, user_api_keys: Optional[Dict[str, Any]] = None, user_id: Optional[str] = None):
+def run_agent_workflow_in_background(run_id: str, project_id: str, query: str, workflow_type: str = "paper", format: str = "IEEE", pages: int = 5, user_api_keys: Optional[Dict[str, Any]] = None, user_id: Optional[str] = None, ieee_profile: Optional[str] = "ieee_conference"):
     op_label = {
         "proposal": "Proposal Generation",
         "survey": "Survey Generation",
@@ -410,6 +411,7 @@ def run_agent_workflow_in_background(run_id: str, project_id: str, query: str, w
             "run_id": run_id,
             "query": query,
             "format": format,
+            "ieee_profile": ieee_profile or "ieee_conference",
             "pages": pages,
             "user_api_keys": user_api_keys,
             "research_context": [],
@@ -469,7 +471,7 @@ def trigger_agent(req: AgentRunRequest, bg_tasks: BackgroundTasks):
             detail="API_KEY_REQUIRED: User-entered AI API keys are required. Personal server keys are disabled.",
         )
     # Execute workflow in background task with user keys
-    bg_tasks.add_task(run_agent_workflow_in_background, req.run_id, req.project_id, req.query, req.workflow_type, req.format, req.pages, req.user_api_keys, req.user_id)
+    bg_tasks.add_task(run_agent_workflow_in_background, req.run_id, req.project_id, req.query, req.workflow_type, req.format, req.pages, req.user_api_keys, req.user_id, req.ieee_profile)
     return {"status": "running"}
 
 def _safe_cell_str(val: Any, fallback: str = "N/A") -> str:

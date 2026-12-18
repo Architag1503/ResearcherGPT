@@ -1665,6 +1665,8 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
     report_progress(state["run_id"], "Writing Agent", "running", logs="Final Writer Agent: Assembling publication-grade manuscript...")
     
     format_style = state.get("format", "IEEE")
+    ieee_profile = state.get("ieee_profile") or "ieee_conference"
+    is_ieee = str(format_style).upper().startswith("IEEE")
     pages = state.get("pages", 5)
     target_words = pages * 600
     
@@ -1674,12 +1676,12 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
     gap_str  = _truncate_for_prompt(state["research_gaps"],       4000)
     crit_str = str(state.get("critique", ""))[:2000]
     
-    # Format actual bibliography context for real references
+    # Format actual bibliography context preferring IEEE format when generating IEEE manuscripts
     citations_list = state.get("citations", [])
     citations_str = ""
     if citations_list:
         citations_str = "\n".join([
-            f"[{idx+1}] {c.get('apa') or c.get('ieee') or c.get('key')}" 
+            f"[{idx+1}] {(c.get('ieee') or c.get('apa') or c.get('key')) if is_ieee else (c.get('apa') or c.get('ieee') or c.get('key'))}" 
             for idx, c in enumerate(citations_list)
         ])
     
@@ -1813,7 +1815,26 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
     except Exception as ftex_err:
         print(f"[WriterNode] FormaTeX enhancement failed (non-fatal): {ftex_err}")
 
-    state["paper_sections"] = sections
+    # Extract any '## Title' section cleanly into final metadata so it never duplicates in body/editor
+    extracted_title = ""
+    cleaned_body_sections = []
+    import re as _re
+    for sec in sections:
+        sec_t = _re.sub(r'^#+\s*', '', str(sec.get("title") or sec.get("heading") or "")).strip().lower()
+        if sec_t == "title":
+            cand = _re.sub(r'<[^>]+>', ' ', str(sec.get("content") or "")).strip()
+            cand = _re.sub(r'^(?:Optimizing Research:\s*)+', '', cand, flags=_re.IGNORECASE).strip()
+            if cand and len(cand) >= 8:
+                extracted_title = cand
+        else:
+            cleaned_body_sections.append(sec)
+
+    if extracted_title and not str(state.get("query") or "").strip():
+        state["query"] = extracted_title
+    elif extracted_title:
+        state["_generated_title"] = extracted_title
+
+    state["paper_sections"] = cleaned_body_sections
     state["logs"].append("Writing Agent finalized document draft.")
     return state
 
@@ -1823,26 +1844,55 @@ def qa_node(state: AgentWorkflowState) -> AgentWorkflowState:
     report_progress(state["run_id"], "Writing Agent", "running", logs="QA Agent: Auditing section completeness, citations, and post-draft claim grounding...")
 
     from agents.verification.claim_verifier import verify_section_claims
+    sections = [
+        sec for sec in (state.get("paper_sections", []) or [])
+        if str(sec.get("title") or sec.get("heading") or "").lstrip("#").strip().lower() != "title"
+    ]
     qa_summary = verify_section_claims(
-        sections=state.get("paper_sections", []),
+        sections=sections,
         context_chunks=state.get("research_context", []),
         citations=state.get("citations", []),
     )
 
     import re as _re
-    clean_paper_title = _re.sub(r'\s+', ' ', str(state.get('query') or 'Research Manuscript')).strip()
+    raw_title_cand = state.get("_generated_title") or state.get("query") or "Research Manuscript"
+    clean_paper_title = _re.sub(r'\s+', ' ', str(raw_title_cand)).strip()
     clean_paper_title = _re.sub(r'^(?:Optimizing Research:\s*)+', '', clean_paper_title, flags=_re.IGNORECASE).strip()
+
+    fmt = str(state.get("format") or "IEEE")
+    ieee_prof = str(state.get("ieee_profile") or "ieee_conference")
+    val_report = None
+    if fmt.upper().startswith("IEEE"):
+        try:
+            from services.formatex_service import FormaTeXService
+            manuscript_payload = {
+                "title": clean_paper_title,
+                "sections": sections,
+                "references": state.get("citations", []),
+            }
+            ftex_out = FormaTeXService.format_and_validate_ieee(
+                manuscript_payload,
+                publication_type=ieee_prof,
+                strict=False,
+                compile_pdf=False,
+            )
+            val_report = ftex_out.get("validation_report")
+        except Exception as val_err:
+            print(f"[QANode] IEEE structural check warning (non-fatal): {val_err}")
 
     state["final_output"] = {
         "title": clean_paper_title,
-        "sections": state["paper_sections"],
-        "citations": state["citations"],
-        "research_gaps": state["research_gaps"],
-        "fact_checks": state["fact_checks"],
+        "format": fmt,
+        "ieee_profile": ieee_prof if fmt.upper().startswith("IEEE") else None,
+        "sections": sections,
+        "citations": state.get("citations", []),
+        "research_gaps": state.get("research_gaps", []),
+        "fact_checks": state.get("fact_checks", []),
         "literature_reviews": state.get("literature_reviews", []),
         "comparison_matrix": state.get("comparison_matrix", []),
         "methodologies": state.get("methodologies", []),
         "qa_summary": qa_summary,
+        "validation_report": val_report,
     }
     state["logs"].append(
         f"QA Agent audited {qa_summary['section_count']} sections, {qa_summary['total_claims']} claims "

@@ -32,6 +32,20 @@ class TestEquations(unittest.TestCase):
         items = validate_equations(bad)
         self.assertEqual(items[0].status, CheckStatus.FAIL)
 
+    def test_prewrapped_aligned_times_product_rewraps_for_single_column(self):
+        raw = (
+            r"\begin{aligned} "
+            r"\text{System Architecture} &= \text{Meta-Programming Module} \times \text{Agent Workflow Optimization Module} \times \text{Web Search Agent Optimization Module} \\ "
+            r"&= \left( \sum_{i=1}^{n} \text{Meta-Program}_{i} \right) \times \left( \sum_{j=1}^{m} \text{Meta-Tool}_{j} \right) \times \left( \sum_{k=1}^{p} \text{Web Search Agent}_{k} \right) "
+            r"\end{aligned}"
+        )
+        asset = build_equation_asset(raw, 2)
+        tex = render_equation_latex(asset)
+        self.assertGreaterEqual(tex.count(r"\\"), 3)
+        self.assertNotIn(r"\left(", tex)
+        items = validate_equations(r"\begin{document}" + tex + r"\end{document}")
+        self.assertEqual(items[0].status, CheckStatus.PASS)
+
 
 if __name__ == "__main__":
     unittest.main()

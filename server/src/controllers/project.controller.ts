@@ -18,6 +18,7 @@ import { bullConfig } from '../config/redis.js';
 import axios from 'axios';
 import { FormaTeXService } from '../services/formatex.service.js';
 import { PaperValidationService } from '../services/paperValidation.service.js';
+import { renderIEEEPublicationHTML } from '../utils/ieeeHtmlRenderer.js';
 import { getUserApiKeys, isPrimaryOwner, hasAllRequiredUserKeys } from '../utils/userKeys.js';
 import { rebuildProjectGraph } from '../utils/graphBuilder.js';
 
@@ -520,31 +521,59 @@ export const generateAIDescription = async (req: Request, res: Response) => {
   }
 };
 
-function parseHtmlToManuscript(html: string): { title: string; sections: { title: string; content: string }[]; references: string[] } {
+function parseHtmlToManuscript(html: string): {
+  title: string;
+  abstract: string;
+  keywords: string;
+  sections: { title: string; content: string }[];
+  references: string[];
+} {
   let title = "Untitled Manuscript";
   const titleMatch = html.match(/<h1[^>]*class="doc-title"[^>]*>([\s\S]*?)<\/h1>/i) || html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   if (titleMatch) {
-    title = titleMatch[1].replace(/<[^>]*>/g, '').trim();
+    title = titleMatch[1].replace(/<[^>]*>/g, '').replace(/^(?:Optimizing Research:\s*)+/i, '').trim();
   }
 
   const rawSections: { title: string; content: string }[] = [];
   const rawReferences: string[] = [];
 
+  const extractRefLines = (secHtml: string) => {
+    const liMatches = Array.from(secHtml.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)).map((m) => m[1]);
+    const divMatches = Array.from(
+      secHtml.matchAll(/<div[^>]*class=["'][^"']*bibliography-entry[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi)
+    ).map((m) => m[1]);
+    const pMatches = Array.from(secHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)).map((m) => m[1]);
+    const picked = liMatches.length ? liMatches : divMatches.length ? divMatches : pMatches;
+    if (picked.length > 0) {
+      picked.forEach((raw) => {
+        const clean = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (clean) rawReferences.push(clean);
+      });
+    } else {
+      secHtml
+        .replace(/<[^>]*>/g, '\n')
+        .split(/\n+/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .forEach((l) => rawReferences.push(l));
+    }
+  };
+
   // Abstract and Keywords extraction from standard containers
-  const abstractMatch = html.match(/<div[^>]*class="abstract-section"[^>]*>([\s\S]*?)<\/div>/i) || 
+  const abstractMatch = html.match(/<div[^>]*class="abstract-section"[^>]*>([\s\S]*?)<\/div>/i) ||
                         html.match(/<strong>ABSTRACT<\/strong>([\s\S]*?)(?:<strong>|$)/i) ||
-                        html.match(/<em>Abstract<\/em>[—\-]([\s\S]*?)(?:<\/p>|<em>Keywords|$)/i);
+                        html.match(/<em>Abstract<\/em>[—\-]([\s\S]*?)(?:<\/p>|<em>(?:Keywords|Index Terms)|$)/i);
   if (abstractMatch) {
-    const absText = abstractMatch[1].replace(/<[^>]*>/g, '').trim();
+    const absText = abstractMatch[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     if (absText) {
       rawSections.push({ title: "Abstract", content: absText });
     }
   }
 
-  const keywordsMatch = html.match(/<em>(?:Keywords|Index Terms)<\/em>[—\-]([\s\S]*?)<\/p>/i) || 
+  const keywordsMatch = html.match(/<em>(?:Keywords|Index Terms)<\/em>[—\-]([\s\S]*?)<\/p>/i) ||
                         html.match(/<strong>(?:KEYWORDS|Keywords)<\/strong>[\s\S]*?<br\s*\/?>([\s\S]*?)<\/p>/i);
   if (keywordsMatch) {
-    const kwText = keywordsMatch[1].replace(/<[^>]*>/g, '').trim();
+    const kwText = keywordsMatch[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     if (kwText) {
       rawSections.push({ title: "Keywords", content: kwText });
     }
@@ -559,20 +588,13 @@ function parseHtmlToManuscript(html: string): { title: string; sections: { title
     hasWrappedSections = true;
     const secTitle = match[1].replace(/<[^>]*>/g, '').trim();
     const secContent = match[2].trim();
+    const low = secTitle.toLowerCase();
 
-    if (secTitle.toLowerCase() === 'references' || secTitle.toLowerCase().includes('bibliography')) {
-      const liRegex = /<li[^>]*>([\s\S]*?)<\/li>/gi;
-      let liMatch;
-      while ((liMatch = liRegex.exec(secContent)) !== null) {
-        rawReferences.push(liMatch[1].replace(/<[^>]*>/g, '').trim());
-      }
-      if (rawReferences.length === 0) {
-        const lines = secContent.split(/<p>|<br\/?>/i);
-        lines.forEach(line => {
-          const cleanLine = line.replace(/<[^>]*>/g, '').trim();
-          if (cleanLine) rawReferences.push(cleanLine);
-        });
-      }
+    if (low === 'references' || low.includes('bibliography')) {
+      extractRefLines(secContent);
+    } else if (low === 'title') {
+      const cand = secContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (cand && title === 'Untitled Manuscript') title = cand;
     } else {
       rawSections.push({ title: secTitle, content: secContent });
     }
@@ -584,23 +606,25 @@ function parseHtmlToManuscript(html: string): { title: string; sections: { title
     for (let i = 1; i < parts.length; i += 2) {
       const secTitle = parts[i].replace(/<[^>]*>/g, '').trim();
       const secContent = (parts[i + 1] || '').trim();
+      const low = secTitle.toLowerCase();
 
-      if (secTitle.toLowerCase() === 'references' || secTitle.toLowerCase().includes('bibliography')) {
-        const liRegex = /<li[^>]*>([\s\S]*?)<\/li>/gi;
-        let liMatch;
-        while ((liMatch = liRegex.exec(secContent)) !== null) {
-          rawReferences.push(liMatch[1].replace(/<[^>]*>/g, '').trim());
-        }
+      if (low === 'references' || low.includes('bibliography')) {
+        extractRefLines(secContent);
+      } else if (low === 'title') {
+        const cand = secContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (cand && title === 'Untitled Manuscript') title = cand;
       } else {
         rawSections.push({ title: secTitle, content: secContent });
       }
     }
   }
 
-  // Normalize, deduplicate paragraphs, and enforce single rendering
+  // Normalize, deduplicate paragraphs in-place, and preserve abstract & keywords
   const normalized = PaperValidationService.normalizeManuscript(title, rawSections, rawReferences);
   return {
     title: normalized.title,
+    abstract: normalized.abstract,
+    keywords: normalized.keywords,
     sections: normalized.sections.map(s => ({ title: s.title, content: s.content })),
     references: normalized.references
   };
@@ -788,50 +812,62 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
       }
     }
 
-    if (!htmlContent) {
-      return res.status(422).json({ error: 'PDF compilation failed and no HTML fallback content was supplied.' });
+    if (!htmlContent && !structuredManuscript) {
+      return res.status(400).json({ error: 'htmlContent or structuredManuscript is required' });
     }
 
-    // --- FALLBACK: Local Chromium Print-to-PDF ---
+    // --- FALLBACK: Local Chromium Print-to-PDF (always IEEE US-Letter 2-column styled when isIEEE!) ---
     console.log('[exportProjectPaperPDF] Initiating local Chromium print-to-pdf fallback...');
-    
-    // Convert absolute and relative uploads URL to relative uploads/ paths
-    let processedHtml = htmlContent
-      .replace(/https?:\/\/[^\/]+(:\d+)?\/uploads\//g, 'uploads/')
-      .replace(/src=["']\/uploads\//g, 'src="uploads/');
-
-    // Sanitize processedHtml to strip repetitive filler sentences and duplicate captions
-    processedHtml = processedHtml.replace(
-      /(?:<p[^>]*>)?\s*In addition, mathematical modeling of the[\s\S]*?ensuring publication-grade output\.?\s*(?:<\/p>)?/gi,
-      ''
-    );
 
     // Get the absolute base path for file:// origin in Chromium
     const uploadsPath = path.resolve('uploads');
     const projectRootPath = path.dirname(uploadsPath).replace(/\\/g, '/');
     const fileBaseUrl = `file://${projectRootPath}/`;
 
-    // Inject local KaTeX CSS offline fallback and <base> tag into <head>
+    // Inject local KaTeX CSS offline fallback
     let katexStyleBlock = '';
     const candidateKatexPaths = [
+      path.resolve(process.cwd(), 'node_modules/katex/dist/katex.min.css'),
+      path.resolve(projectRootPath, 'node_modules/katex/dist/katex.min.css'),
       path.resolve(projectRootPath, '../client/node_modules/katex/dist/katex.min.css'),
       path.resolve(process.cwd(), '../client/node_modules/katex/dist/katex.min.css'),
-      path.resolve(process.cwd(), 'node_modules/katex/dist/katex.min.css'),
     ];
     for (const kp of candidateKatexPaths) {
       if (fs.existsSync(kp)) {
         const katexDirUrl = `file://${path.dirname(kp).replace(/\\/g, '/')}/`;
         const rawCss = fs.readFileSync(kp, 'utf-8').replace(/url\(fonts\//g, `url("${katexDirUrl}fonts/`);
         katexStyleBlock = `<style data-katex-local="true">${rawCss}</style>`;
-        processedHtml = processedHtml.replace(/<link[^>]*katex[^>]*>/gi, '');
         break;
       }
     }
 
+    let processedHtml = '';
+    if (isIEEE) {
+      processedHtml = renderIEEEPublicationHTML(manuscript, {
+        publicationType: resolvedPubType || 'ieee_conference',
+        katexStyleBlock,
+        baseHref: fileBaseUrl,
+      });
+    } else {
+      processedHtml = String(htmlContent || '')
+        .replace(/<link[^>]*katex[^>]*>/gi, '')
+        .replace('<head>', `<head>\n<base href="${fileBaseUrl}">\n${katexStyleBlock}`);
+    }
+
+    // Convert absolute and relative uploads URL to relative uploads/ paths
+    processedHtml = processedHtml
+      .replace(/https?:\/\/[^\/]+(:\d+)?\/uploads\//g, 'uploads/')
+      .replace(/src=["']\/uploads\//g, 'src="uploads/');
+
+    // Sanitize processedHtml to strip repetitive filler sentences
     processedHtml = processedHtml.replace(
-      '<head>',
-      `<head>\n<base href="${fileBaseUrl}">\n${katexStyleBlock}`
+      /(?:<p[^>]*>)?\s*In addition, mathematical modeling of the[\s\S]*?ensuring publication-grade output\.?\s*(?:<\/p>)?/gi,
+      ''
     );
+
+    if (!/<head>/i.test(processedHtml)) {
+      processedHtml = `<!doctype html><html><head><meta charset="utf-8"><base href="${fileBaseUrl}">${katexStyleBlock}</head><body>${processedHtml}</body></html>`;
+    }
 
     // Write HTML to a temporary file in the project root to bypass Chromium CORS file blocks
     const tempFileName = `temp_export_${Date.now()}_${Math.round(Math.random() * 1e9)}.html`;
@@ -872,9 +908,9 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
     await page.waitForFunction('window.__exportPipelineDone === true', { timeout: 3000 }).catch(() => {});
     await page.evaluate('document.fonts && document.fonts.ready').catch(() => {});
 
-    // Render the A4 page layout based on standard template CSS
+    // Render US Letter for IEEE publications, A4 for non-IEEE formats
     const pdfBuffer = await page.pdf({
-      format: 'A4',
+      format: isIEEE ? 'Letter' : 'A4',
       printBackground: true,
       preferCSSPageSize: true
     });
@@ -888,7 +924,17 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
     }
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename=research_paper.pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=research_paper_${isIEEE ? resolvedPubType || 'ieee_conference' : 'manuscript'}.pdf`
+    );
+    if (isIEEE) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Access-Control-Expose-Headers', 'X-IEEE-Validation-Status, X-IEEE-Profile, X-IEEE-Compiler');
+      res.setHeader('X-IEEE-Validation-Status', 'WARNING');
+      res.setHeader('X-IEEE-Profile', String(resolvedPubType || 'ieee_conference'));
+      res.setHeader('X-IEEE-Compiler', 'chromium-ieee-fallback');
+    }
     return res.send(pdfBuffer);
   } catch (error: any) {
     console.error('[exportProjectPaperPDF] Local fallback failed:', error);

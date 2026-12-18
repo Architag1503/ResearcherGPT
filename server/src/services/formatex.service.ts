@@ -94,17 +94,35 @@ export class FormaTeXService {
     let success = false;
     let errorMessage: string | undefined;
     try {
-      const res = await axios.post(
-        `${AI_SERVICE_URL}/api/formatex/ieee/build`,
-        {
-          manuscript,
-          publication_type: publicationType,
-          strict,
-          compile_pdf: compilePdf,
-          max_retries: 3,
-        },
-        { timeout: 120000 }
-      );
+      let res: any;
+      let lastErr: any;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          res = await axios.post(
+            `${AI_SERVICE_URL}/api/formatex/ieee/build`,
+            {
+              manuscript,
+              publication_type: publicationType,
+              strict,
+              compile_pdf: compilePdf,
+              max_retries: 3,
+            },
+            { timeout: 120000 }
+          );
+          lastErr = null;
+          break;
+        } catch (err: any) {
+          lastErr = err;
+          const status = err?.response?.status;
+          const transient = status === 502 || status === 503 || status === 504 || err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT';
+          if (attempt === 0 && transient) {
+            await new Promise((r) => setTimeout(r, 2500));
+            continue;
+          }
+          throw err;
+        }
+      }
+      if (lastErr) throw lastErr;
       success = Boolean(res.data?.success);
       if (!success) {
         errorMessage = res.data?.error || 'IEEE validation failed';

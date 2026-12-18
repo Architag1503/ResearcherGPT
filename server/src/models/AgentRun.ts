@@ -12,6 +12,8 @@ export interface IAgentStep {
 export interface IAgentRun extends Document {
   projectId: mongoose.Types.ObjectId | string;
   query: string;
+  format?: string;
+  ieeeProfile?: string;
   status: 'pending' | 'running' | 'completed' | 'failed';
   steps: IAgentStep[];
   result?: Record<string, any>;
@@ -36,6 +38,8 @@ const AgentRunSchema: Schema = new Schema(
   {
     projectId: { type: Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
     query: { type: String, required: true },
+    format: { type: String, default: 'IEEE' },
+    ieeeProfile: { type: String },
     status: {
       type: String,
       enum: ['pending', 'running', 'completed', 'failed'],

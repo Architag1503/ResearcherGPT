@@ -109,31 +109,54 @@ export class PaperValidationService {
   }
 
   /**
-   * Deduplicates paragraphs across the document and strips repetitive filler sentences.
+   * Deduplicates prose paragraphs across the document IN PLACE without reordering
+   * headings (h3/h4), figures, tables, equations, or lists to the bottom of a section.
    */
   public static deduplicateSectionContent(content: string, seenParagraphHashes: Set<string>): string {
     if (!content) return '';
 
-    // Split by <p> tags or double newlines
     const hasP = /<p[^>]*>/i.test(content);
-    let rawParas: string[] = [];
 
     if (hasP) {
-      const pMatches = content.match(/<p[^>]*>([\s\S]*?)<\/p>/gi);
-      if (pMatches) {
-        rawParas = pMatches.map(p => p.replace(/<\/?p[^>]*>/gi, '').trim());
-      }
-    } else {
-      rawParas = content.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      return content
+        .replace(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, (fullMatch, inner) => {
+          const cleanText = String(inner || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!cleanText) return '';
+
+          const lower = cleanText.toLowerCase();
+          if (
+            lower.includes('mathematical modeling of the') &&
+            (lower.includes('state-transition weights conform') || lower.includes('converts state-transition'))
+          ) {
+            return '';
+          }
+
+          if (/<(?:img|figure|table|svg|pre)\b/i.test(inner) || /\$\$|\\begin\{/i.test(inner)) {
+            return fullMatch;
+          }
+
+          const fingerprint = lower.replace(/[^a-z0-9]/g, '');
+          const key = fingerprint.length > 120 ? fingerprint.slice(0, 120) : fingerprint;
+
+          if (fingerprint.length > 35 && seenParagraphHashes.has(key)) {
+            return '';
+          }
+          if (fingerprint.length > 35) {
+            seenParagraphHashes.add(key);
+          }
+          return fullMatch;
+        })
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
     }
 
-    const uniqueParas: string[] = [];
+    const rawBlocks = content.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+    const kept: string[] = [];
 
-    for (const p of rawParas) {
-      const cleanText = p.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    for (const blk of rawBlocks) {
+      const cleanText = blk.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
       if (!cleanText) continue;
 
-      // Filter out known repetitive procedural filler text
       const lower = cleanText.toLowerCase();
       if (
         lower.includes('mathematical modeling of the') &&
@@ -142,26 +165,31 @@ export class PaperValidationService {
         continue;
       }
 
-      // Check fingerprint
-      const fingerprint = cleanText.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const key = fingerprint.length > 120 ? fingerprint.slice(0, 120) : fingerprint;
+      const isStructural =
+        /^#{2,6}\s/.test(blk) ||
+        blk.startsWith('|') ||
+        blk.startsWith('```') ||
+        blk.includes('$$') ||
+        /^<(?:h[1-6]|figure|table|div|pre|ul|ol)\b/i.test(blk) ||
+        /[┌─┐│└┘]/.test(blk);
 
-      if (fingerprint.length > 30 && seenParagraphHashes.has(key)) {
-        // Skip duplicate paragraph
+      if (isStructural) {
+        kept.push(blk);
         continue;
       }
 
-      if (fingerprint.length > 30) {
+      const fingerprint = lower.replace(/[^a-z0-9]/g, '');
+      const key = fingerprint.length > 120 ? fingerprint.slice(0, 120) : fingerprint;
+      if (fingerprint.length > 35 && seenParagraphHashes.has(key)) {
+        continue;
+      }
+      if (fingerprint.length > 35) {
         seenParagraphHashes.add(key);
       }
-      uniqueParas.push(p);
+      kept.push(blk);
     }
 
-    // Preserve non-<p> containers like figures, tables, pre
-    let nonPContent = content.replace(/<p[^>]*>[\s\S]*?<\/p>/gi, '').trim();
-
-    const formattedParas = uniqueParas.map(p => `<p>${p}</p>`).join('\n');
-    return nonPContent ? `${formattedParas}\n${nonPContent}` : formattedParas;
+    return kept.join('\n\n');
   }
 
   /**

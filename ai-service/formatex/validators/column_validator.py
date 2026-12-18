@@ -42,6 +42,27 @@ def validate_pdf_columns(doc: Any, profile: IEEEProfile) -> List[ValidationCheck
 
         left_blocks = [b for b in body_blocks if b[2] <= (mid_x + 4.0)]
         right_blocks = [b for b in body_blocks if b[0] >= (mid_x - 4.0)]
+
+        # Detect booktabs table* bands bounded by full-width horizontal rules beneath TABLE captions
+        table_rule_ys = sorted(
+            round(float(dr["rect"].y0), 1)
+            for dr in page.get_drawings()
+            if dr.get("rect")
+            and abs(float(dr["rect"].y1) - float(dr["rect"].y0)) <= 2.5
+            and float(dr["rect"].width) > (0.60 * w)
+        )
+        wide_table_bands: List[tuple[float, float]] = []
+        if len(table_rule_ys) >= 2:
+            for ti, tb in enumerate(body_blocks):
+                if re.match(r"^(?:TABLE\b|Author\s+Year|Study\s+)", tb[4].strip(), re.I) and tb[0] < mid_x < tb[2]:
+                    rules_below = [ry for ry in table_rule_ys if ry >= tb[1] - 4.0]
+                    if len(rules_below) >= 2:
+                        wide_table_bands.append((tb[1] - 4.0, rules_below[-1] + 6.0))
+                        break
+
+        def _inside_table_star(b: Any) -> bool:
+            return any(y_lo <= b[1] and b[3] <= y_hi for y_lo, y_hi in wide_table_bands)
+
         # Wide blocks crossing center gutter (ignore centered figure*/table* float elements/captions; flag true prose span)
         gutter_crossers = [
             b
@@ -50,6 +71,7 @@ def validate_pdf_columns(doc: Any, profile: IEEEProfile) -> List[ValidationCheck
             and b[2] > (mid_x + 28.0)
             and (b[3] - b[1]) > 28.0
             and len(b[4].strip()) > 160
+            and not _inside_table_star(b)
             and not re.match(r"^(?:Fig\.|TABLE|Abstract|Index Terms)", b[4].strip(), re.I)
         ]
 

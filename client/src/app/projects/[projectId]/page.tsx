@@ -1965,7 +1965,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
   const [editCitationPages, setEditCitationPages] = useState<string>('');
   const [editCitationPublisher, setEditCitationPublisher] = useState<string>('');
   const [editCitationDoi, setEditCitationDoi] = useState<string>('');
-  const [showPreview, setShowPreview] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
   const [editorMode, setEditorMode] = useState<'editor' | 'visuals'>('editor');
 
   const [editingGapId, setEditingGapId] = useState<string | null>(null);
@@ -2250,20 +2250,64 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
     }
   };
 
+  const paperToEditorHtml = (paper: any): { html: string; cleanTitle: string } => {
+    let cleanTitle = String(paper?.title || 'Untitled Research Manuscript')
+      .replace(/\t+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^(?:Optimizing Research:\s*)+/i, '')
+      .trim();
+
+    if (!paper) return { html: '', cleanTitle };
+    if (Array.isArray(paper.sections) && paper.sections.length > 0) {
+      const bodyParts: string[] = [];
+      for (const s of paper.sections) {
+        const cleanHeading = (s.heading || s.title || '').replace(/^#+\s*/, '').trim();
+        if (cleanHeading.toLowerCase() === 'title') {
+          const cand = String(s.content || '')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .replace(/^(?:Optimizing Research:\s*)+/i, '')
+            .trim();
+          if (cand && cand.length >= 8 && (!cleanTitle || cleanTitle === 'Untitled Research Manuscript')) {
+            cleanTitle = cand;
+          }
+          continue;
+        }
+        bodyParts.push(`<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content || '')}`);
+      }
+      const hasRefSec = paper.sections.some((s: any) =>
+        /^(?:references|bibliography)$/i.test(String(s.title || s.heading || '').replace(/^#+\s*/, '').trim())
+      );
+      if (!hasRefSec && Array.isArray(paper.references) && paper.references.length > 0) {
+        bodyParts.push(
+          `<h2>References</h2>\n${paper.references
+            .map((r: string, i: number) => `<div class="bibliography-entry">[${i + 1}] ${r}</div>`)
+            .join('\n')}`
+        );
+      }
+      return { html: bodyParts.join('\n'), cleanTitle };
+    }
+    if (paper.content) {
+      return { html: String(paper.content), cleanTitle };
+    }
+    return { html: '', cleanTitle };
+  };
+
   const handleLoadPaperForEdit = (paper: any) => {
     if (!paper) return;
+    const { html, cleanTitle } = paperToEditorHtml(paper);
     setEditingPaperId(paper._id || null);
-    setEditingPaperTitle(paper.title || 'Untitled Research Manuscript');
-    let text = '';
-    if (paper.sections && Array.isArray(paper.sections)) {
-      text = paper.sections.map((s: any) => {
-        const cleanHeading = (s.heading || '').replace(/^#+\s*/, '').trim();
-        return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content)}`;
-      }).join('\n');
-    } else if (paper.content) {
-      text = paper.content;
+    setEditingPaperTitle(cleanTitle);
+    if (
+      paper.ieeeProfile &&
+      ['ieee_conference', 'ieee_journal', 'ieee_transactions', 'ieee_access'].includes(paper.ieeeProfile)
+    ) {
+      setIeeeProfile(paper.ieeeProfile);
     }
-    setEditorDoc(text);
+    if (paper.validationReport) {
+      setIeeeValidationReport(paper.validationReport);
+    }
+    setEditorDoc(html);
     setPreviewPaperContent(null); // Return preview window to editor tracking
   };
 
@@ -2313,11 +2357,8 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
   };
 
   const handlePreviewPaper = (paper: any) => {
-    const text = paper.sections?.map((s: any) => {
-      const cleanHeading = (s.heading || '').replace(/^#+\s*/, '').trim();
-      return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content)}`;
-    }).join('\n') || '';
-    setPreviewPaperContent(text);
+    const { html } = paperToEditorHtml(paper);
+    setPreviewPaperContent(html);
     setShowPreview(true); // Ensure preview window is visible
   };
 
@@ -2342,12 +2383,9 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         if (editingPaperId) {
           const currentPaper = papers.find((p: any) => p._id === editingPaperId);
           if (currentPaper) {
-            const text = currentPaper.sections?.map((s: any) => {
-              const cleanHeading = (s.heading || '').replace(/^#+\s*/, '').trim();
-              return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content)}`;
-            }).join('\n') || '';
-            lastFormattedContentRef.current = text;
-            setEditorDoc(text);
+            const { html } = paperToEditorHtml(currentPaper);
+            lastFormattedContentRef.current = html;
+            setEditorDoc(html);
           }
         }
       } else {
@@ -2743,24 +2781,16 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       let targetRefs: any[] | undefined = undefined;
 
       if (paper) {
-        targetTitle = paper.title || targetTitle;
+        const built = paperToEditorHtml(paper);
+        targetTitle = built.cleanTitle || targetTitle;
         targetRefs = paper.references;
-        if (paper.sections && Array.isArray(paper.sections)) {
-          targetHtml = paper.sections.map((s: any) => {
-            const cleanHeading = (s.heading || s.title || '').replace(/^#+\s*/, '').trim();
-            return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content || '')}`;
-          }).join('\n');
-          const hasRefSec = paper.sections.some((s: any) => /references|bibliography/i.test(s.title || s.heading || ''));
-          if (!hasRefSec && Array.isArray(paper.references) && paper.references.length > 0) {
-            targetHtml += `\n<h2>References</h2>\n${paper.references.map((r: string, i: number) => `<div class="bibliography-entry">[${i + 1}] ${r}</div>`).join('\n')}`;
-          }
-        } else if (paper.content) {
-          targetHtml = paper.content;
-        }
+        targetHtml = built.html || targetHtml;
       }
 
       const { cleanTitle, structuredManuscript } = buildPdfExportPayload(targetHtml, targetTitle, targetRefs);
-      const safeHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${cleanTitle}</title></head><body><h1>${cleanTitle}</h1>${targetHtml}</body></html>`;
+      const safeCss = getFormatCSS(selectedFormat);
+      const styledBody = formatPaperHTML(targetHtml, selectedFormat, citations);
+      const safeHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${cleanTitle}</title><style>${safeCss}</style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css"></head><body><h1 class="doc-title">${cleanTitle}</h1><div class="main-content">${styledBody}</div></body></html>`;
 
       const response = await axios.post(
         `${API_URL}/api/projects/${projectId}/export-pdf`,
@@ -3850,9 +3880,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
     return () => clearInterval(interval);
   }, [papers]);
 
-  // Poll for agent runs if any are running
+  // Poll for agent runs if any are running, and refresh saved papers when a run finishes
+  const hadRunningAgentRef = useRef(false);
   useEffect(() => {
     const hasRunning = agentRuns.some(run => run.status === 'running');
+    if (hadRunningAgentRef.current && !hasRunning) {
+      fetchSavedPapers();
+    }
+    hadRunningAgentRef.current = hasRunning;
     if (!hasRunning) return;
 
     const interval = setInterval(() => {
@@ -3928,6 +3963,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         projectId,
         query: queryText,
         format: formatStyle,
+        ieeeProfile: formatStyle === 'IEEE' ? ieeeProfile : undefined,
         pages: pageCount
       });
       setTimeout(() => fetchAgentRuns(), 1500);
@@ -4204,7 +4240,9 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 className="h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-lg text-xs outline-none focus:border-indigo-500 text-zinc-300 font-medium shrink-0 cursor-pointer shadow-sm"
               >
                 {Array.from({ length: 21 }, (_, i) => i + 5).map((num) => (
-                  <option key={num} value={num}>{num} Pages (A4)</option>
+                  <option key={num} value={num}>
+                    {num} Pages ({selectedFormat === 'IEEE' ? 'US Letter' : 'A4'})
+                  </option>
                 ))}
               </select>
             </div>
@@ -6154,21 +6192,54 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
                       {/* Display final result preview link if completed */}
                       {run.status === 'completed' && run.result && (
-                        <div className="pt-3 border-t border-zinc-800 flex justify-between items-center text-xs">
-                          <span className="text-zinc-500">Draft manuscript generated successfully.</span>
-                          <button
-                            onClick={() => {
-                              const text = run.result.sections?.map((s: any) => {
-                                const cleanHeading = (s.heading || '').replace(/^#+\s*/, '').trim();
-                                return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content)}`;
-                              }).join('\n') || '';
-                              setEditorDoc(text);
-                              setActiveTab('editor');
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-zinc-100 font-semibold transition-colors"
-                          >
-                            Open in Editor
-                          </button>
+                        <div className="pt-3 border-t border-zinc-800 flex flex-wrap justify-between items-center gap-2 text-xs">
+                          <span className="text-zinc-500">
+                            Draft manuscript generated successfully
+                            {run.result.ieee_profile ? ` (${String(run.result.ieee_profile).replace('ieee_', 'IEEE ')})` : ''}.
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                const paperObj = {
+                                  title: run.result.title || run.query,
+                                  sections: run.result.sections || [],
+                                  references:
+                                    run.result.citations?.map((c: any) =>
+                                      selectedFormat === 'IEEE' ? (c.ieee || c.apa) : (c.apa || c.ieee)
+                                    ) || [],
+                                  ieeeProfile: run.result.ieee_profile || ieeeProfile,
+                                  validationReport: run.result.validation_report,
+                                };
+                                const built = paperToEditorHtml(paperObj);
+                                setPreviewPaperModal({ ...paperObj, title: built.cleanTitle, content: built.html });
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/25 text-emerald-300 font-semibold transition-colors"
+                            >
+                              Preview IEEE PDF
+                            </button>
+                            <button
+                              onClick={() => {
+                                const paperObj = {
+                                  title: run.result.title || run.query,
+                                  sections: run.result.sections || [],
+                                  references:
+                                    run.result.citations?.map((c: any) =>
+                                      selectedFormat === 'IEEE' ? (c.ieee || c.apa) : (c.apa || c.ieee)
+                                    ) || [],
+                                  ieeeProfile: run.result.ieee_profile || ieeeProfile,
+                                  validationReport: run.result.validation_report,
+                                };
+                                handleLoadPaperForEdit(paperObj);
+                                setShowPreview(true);
+                                setEditorMode('editor');
+                                setActiveTab('editor');
+                                fetchSavedPapers();
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-zinc-100 font-semibold transition-colors"
+                            >
+                              Open in Editor
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -6299,6 +6370,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         <button
                           onClick={() => {
                             handleLoadPaperForEdit(paper);
+                            setShowPreview(true);
                             setActiveTab('editor');
                             setEditorMode('editor');
                           }}
@@ -6308,15 +6380,8 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         </button>
                         <button
                           onClick={() => {
-                            let text = paper.sections?.map((s: any) => {
-                              const cleanHeading = (s.heading || s.title || '').replace(/^#+\s*/, '').trim();
-                              return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content || '')}`;
-                            }).join('\n') || '';
-                            const hasRefSec = (paper.sections || []).some((s: any) => /references|bibliography/i.test(s.title || s.heading || ''));
-                            if (!hasRefSec && Array.isArray(paper.references) && paper.references.length > 0) {
-                              text += `\n<h2>References</h2>\n${paper.references.map((r: string, i: number) => `<div class="bibliography-entry">[${i + 1}] ${r}</div>`).join('\n')}`;
-                            }
-                            setPreviewPaperModal({ ...paper, content: text });
+                            const built = paperToEditorHtml(paper);
+                            setPreviewPaperModal({ ...paper, title: built.cleanTitle, content: built.html });
                           }}
                           className="px-2.5 py-1.5 rounded-lg bg-emerald-600/10 hover:bg-emerald-600/20 border border-emerald-500/20 text-emerald-400 text-xs font-semibold transition-colors"
                         >
@@ -7605,7 +7670,7 @@ const getFormatCSS = (format: string) => {
       .preview-paper .main-content {
         column-count: 2;
         column-gap: 18px;
-        column-fill: auto;
+        column-fill: balance;
         text-align: justify;
         text-justify: inter-word;
         hyphens: auto;
@@ -8131,6 +8196,7 @@ function LivePreview({
   const [pdfCompileError, setPdfCompileError] = useState<string | null>(null);
   const [pdfMeta, setPdfMeta] = useState<{ status?: string; compiler?: string; profile?: string } | null>(null);
   const [compileNonce, setCompileNonce] = useState<number>(0);
+  const lastCompiledKeyRef = useRef<string>('');
 
   useEffect(() => {
     if (format !== 'IEEE' && viewMode === 'pdf') {
@@ -8142,6 +8208,13 @@ function LivePreview({
     if (viewMode !== 'pdf' || format !== 'IEEE' || !projectId || !htmlContent?.trim()) {
       return;
     }
+
+    const activeKey = `${paperTitle || ''}::${ieeeProfile}`;
+    if (lastCompiledKeyRef.current && lastCompiledKeyRef.current !== activeKey) {
+      setCompiledPdfUrl(null);
+      setPdfMeta(null);
+    }
+    lastCompiledKeyRef.current = activeKey;
 
     let cancelled = false;
     let activeObjectUrl: string | null = null;
@@ -8187,17 +8260,26 @@ function LivePreview({
             }
           }
         });
-        if (curTitle) sections.push({ title: curTitle, content: curBuf });
+        if (curTitle) {
+          if (curTitle.toLowerCase().includes('title')) {
+            const cand = cleanStr(curBuf.replace(/<[^>]*>/g, ''));
+            if (cand && !/^a stateful multi-agent framework/i.test(cand)) derivedTitle = cand;
+          } else {
+            sections.push({ title: curTitle, content: curBuf });
+          }
+        }
 
         const refs = (paperReferences && paperReferences.length > 0 ? paperReferences : citations || [])
           .map((r: any) => (typeof r === 'string' ? r : (r.ieee || r.apa || r.title || '')))
           .map((r: string) => r.replace(/https?:\/\/[^\s)]*r2\.cloudflarestorage\.com[^\s)]*/gi, '').replace(/\t+/g, ' ').trim())
           .filter(Boolean);
 
+        const styledDocHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${derivedTitle}</title><style>${getFormatCSS('IEEE')}</style></head><body><h1 class="doc-title">${derivedTitle}</h1><div class="main-content">${formattedHtml}</div></body></html>`;
+
         const res = await axios.post(
           `${API_URL}/api/projects/${projectId}/export-pdf`,
           {
-            htmlContent: `<h1>${derivedTitle}</h1>${htmlContent}`,
+            htmlContent: styledDocHtml,
             format: 'IEEE',
             publicationType: ieeeProfile,
             structuredManuscript: sections.length > 0 ? { title: derivedTitle, sections, references: refs } : undefined,

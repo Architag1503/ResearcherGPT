@@ -16,7 +16,9 @@ const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 
 export const triggerAgentRun = async (req: Request, res: Response) => {
   try {
-    const { projectId, query, workflowType = 'paper', format = 'IEEE', pages = 5 } = req.body;
+    const { projectId, query, workflowType = 'paper', format = 'IEEE', ieeeProfile, pages = 5 } = req.body;
+    const resolvedProfile =
+      ieeeProfile || (String(format).toUpperCase().startsWith('IEEE') ? 'ieee_conference' : undefined);
     const userId = (req as any).user?.id || 'mock_user_id';
 
     if (!projectId || !query) {
@@ -57,6 +59,8 @@ export const triggerAgentRun = async (req: Request, res: Response) => {
     const run = new AgentRun({
       projectId,
       query,
+      format,
+      ieeeProfile: resolvedProfile,
       status: 'running',
       steps,
     });
@@ -69,6 +73,7 @@ export const triggerAgentRun = async (req: Request, res: Response) => {
       query,
       workflow_type: workflowType,
       format,
+      ieee_profile: resolvedProfile || 'ieee_conference',
       pages,
       user_id: userId,
       user_api_keys: userKeys,
@@ -175,18 +180,39 @@ export const updateAgentRunStep = async (req: Request, res: Response) => {
         }
       }
 
-      const sanitizedSections = (sections || []).map((s: any) => ({
-        title: s.title || 'Section',
-        heading: s.heading || '## Section',
-        content: s.content || 'Content detail under revision.'
-      }));
+      let extractedPaperTitle = String(result.title || '').trim();
+      const sanitizedSections = (sections || [])
+        .filter((s: any) => {
+          const cleanT = String(s.title || s.heading || '').replace(/^#+\s*/, '').trim().toLowerCase();
+          if (cleanT === 'title') {
+            const cand = String(s.content || '').replace(/<[^>]+>/g, ' ').trim();
+            if (cand && (!extractedPaperTitle || /^optimizing research:/i.test(extractedPaperTitle))) {
+              extractedPaperTitle = cand;
+            }
+            return false;
+          }
+          return true;
+        })
+        .map((s: any) => ({
+          title: s.title || 'Section',
+          heading: s.heading || '## Section',
+          content: s.content || 'Content detail under revision.'
+        }));
+
+      const resolvedFormat = String(result.format || run.format || 'IEEE');
+      const isIEEEPaper = resolvedFormat.toUpperCase().startsWith('IEEE');
+      const resolvedIeeeProfile =
+        result.ieee_profile || run.ieeeProfile || (isIEEEPaper ? 'ieee_conference' : undefined);
 
       const paper = new GeneratedPaper({
         projectId,
-        title: result.title || `Optimizing Research: ${run.query}`,
+        title: (extractedPaperTitle || run.query || 'Untitled Research Manuscript').replace(/^(?:Optimizing Research:\s*)+/i, '').trim(),
         outline: outline.length ? outline : sanitizedSections.map((s: any) => s.title),
         sections: sanitizedSections,
-        references: result.citations?.map((c: any) => c.apa || c.ieee) || [],
+        references:
+          result.citations?.map((c: any) => (isIEEEPaper ? (c.ieee || c.apa) : (c.apa || c.ieee))).filter(Boolean) || [],
+        ieeeProfile: resolvedIeeeProfile,
+        validationReport: result.validation_report,
         status: 'completed',
       });
       await paper.save();

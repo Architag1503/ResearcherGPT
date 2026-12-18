@@ -5,6 +5,7 @@ class AgentWorkflowState(TypedDict):
     run_id: str
     query: str
     format: str
+    ieee_profile: Optional[str]
     pages: int
     user_api_keys: Optional[Dict[str, Any]]
 

@@ -51,9 +51,9 @@ fallback_store: List[Dict[str, Any]] = []
 
 try:
     if QDRANT_HOST.startswith("http://") or QDRANT_HOST.startswith("https://"):
-        client = QdrantClient(url=QDRANT_HOST, api_key=QDRANT_API_KEY if QDRANT_API_KEY else None, timeout=5)
+        client = QdrantClient(url=QDRANT_HOST, api_key=QDRANT_API_KEY if QDRANT_API_KEY else None, timeout=1.5)
     else:
-        client = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT, timeout=5)
+        client = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT, timeout=1.5)
     # Check connection
     client.get_collections()
     print("Qdrant database connection successfully established.")
