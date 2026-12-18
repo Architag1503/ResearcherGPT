@@ -6121,26 +6121,79 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                           </p>
                         </div>
                       </div>
-                      {/* AI Detection Badge */}
-                      <div className="p-3 rounded-xl border border-zinc-700/50 bg-zinc-800/50 text-center min-w-[130px]">
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">AI Content</p>
-                        <p className="text-2xl font-bold text-cyan-400 mt-1">{selectedPlagiarismReport.aiDetection?.aiProbability || 0}%</p>
-                        <p className="text-[10px] text-zinc-500 mt-0.5">Confidence: {selectedPlagiarismReport.aiDetection?.confidence || 'N/A'}</p>
+                      {/* AI Detection Badge (kept separate from Plagiarism Score) */}
+                      <div className="p-3 rounded-xl border border-cyan-500/30 bg-zinc-800/50 text-center min-w-[165px]">
+                        <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">AI Writing Indicator</p>
+                        {selectedPlagiarismReport.aiAnalysis?.abstained ? (
+                          <>
+                            <p className="text-sm font-bold text-amber-400 mt-1.5">Abstained</p>
+                            <p className="text-[10px] text-zinc-400 mt-0.5">Insufficient Evidence</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-2xl font-bold text-cyan-400 mt-1">
+                              {selectedPlagiarismReport.aiAnalysis?.ai_text_coverage_pct ?? selectedPlagiarismReport.aiDetection?.aiProbability ?? 0}%
+                            </p>
+                            <p className="text-[10px] text-zinc-400 mt-0.5">
+                              Doc Prob: {selectedPlagiarismReport.aiAnalysis?.ai_likelihood_probability ?? selectedPlagiarismReport.aiDetection?.aiProbability ?? 0}% · {selectedPlagiarismReport.aiAnalysis?.confidence ?? selectedPlagiarismReport.aiDetection?.confidence ?? 'N/A'}
+                            </p>
+                          </>
+                        )}
                       </div>
                     </div>
                   </motion.div>
 
-                  {/* ── Score Breakdown Cards ─────────────────────── */}
+                  {/* ── Plagiarism Breakdown Cards (Token-Weighted, Non-Overlapping) ── */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {[
-                      { label: 'Exact Match', score: selectedPlagiarismReport.exactMatchScore, icon: '🔍', weight: '35%' },
-                      { label: 'Semantic', score: selectedPlagiarismReport.semanticScore, icon: '🧠', weight: '40%' },
-                      { label: 'Citation', score: selectedPlagiarismReport.citationScore, icon: '📑', weight: '10%' },
-                      { label: 'Structural', score: selectedPlagiarismReport.structureScore, icon: '🏗️', weight: '5%' },
-                      { label: 'Formula', score: selectedPlagiarismReport.formulaScore, icon: '📐', weight: '5%' },
-                      { label: 'Figure', score: selectedPlagiarismReport.figureScore, icon: '🖼️', weight: '3%' },
-                      { label: 'Code', score: selectedPlagiarismReport.codeScore, icon: '💻', weight: '2%' },
-                      { label: 'AI Generated', score: selectedPlagiarismReport.aiDetection?.aiProbability || 0, icon: '🤖', weight: 'N/A' },
+                      {
+                        label: 'Unattributed Plagiarism',
+                        score: selectedPlagiarismReport.plagiarismAnalysis?.unattributed_plagiarism_pct ?? selectedPlagiarismReport.overallScore,
+                        icon: '🛡️',
+                        note: 'Disjoint token coverage',
+                      },
+                      {
+                        label: 'Exact & Patchwriting',
+                        score: selectedPlagiarismReport.plagiarismAnalysis?.exact_match_pct ?? selectedPlagiarismReport.exactMatchScore,
+                        icon: '🔍',
+                        note: 'Winnowing + LCS spans',
+                      },
+                      {
+                        label: 'Uncited Paraphrase',
+                        score: selectedPlagiarismReport.plagiarismAnalysis?.paraphrase_match_pct ?? selectedPlagiarismReport.semanticScore,
+                        icon: '🧠',
+                        note: 'Cross-Encoder verified',
+                      },
+                      {
+                        label: 'Quoted (Excluded)',
+                        score: selectedPlagiarismReport.plagiarismAnalysis?.properly_quoted_pct ?? 0,
+                        icon: '💬',
+                        note: 'Properly quoted spans',
+                      },
+                      {
+                        label: 'Cited Overlap',
+                        score: selectedPlagiarismReport.plagiarismAnalysis?.cited_overlap_pct ?? 0,
+                        icon: '📑',
+                        note: 'Inline-attributed match',
+                      },
+                      {
+                        label: 'Formula Overlap',
+                        score: selectedPlagiarismReport.formulaScore || 0,
+                        icon: '📐',
+                        note: 'LaTeX comparison',
+                      },
+                      {
+                        label: 'Code Overlap',
+                        score: selectedPlagiarismReport.codeScore || 0,
+                        icon: '💻',
+                        note: 'Code block AST/tokens',
+                      },
+                      {
+                        label: 'AI Text Coverage',
+                        score: selectedPlagiarismReport.aiAnalysis?.abstained ? 0 : (selectedPlagiarismReport.aiAnalysis?.ai_text_coverage_pct ?? selectedPlagiarismReport.aiDetection?.aiProbability ?? 0),
+                        icon: '🤖',
+                        note: selectedPlagiarismReport.aiAnalysis?.abstained ? 'Abstained' : 'Separate AI metric',
+                      },
                     ].map((item, i) => (
                       <motion.div
                         key={item.label}
@@ -6151,13 +6204,15 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-lg">{item.icon}</span>
-                          <span className="text-[10px] text-zinc-600 font-mono">w:{item.weight}</span>
+                          <span className="text-[10px] text-zinc-500 truncate max-w-[115px]">{item.note}</span>
                         </div>
-                        <p className={`text-2xl font-bold ${getScoreColor(item.score)}`}>{item.score}%</p>
+                        <p className={`text-2xl font-bold ${item.label === 'Quoted (Excluded)' || item.label === 'Cited Overlap' ? 'text-sky-400' : item.label === 'AI Text Coverage' ? 'text-cyan-400' : getScoreColor(item.score)}`}>
+                          {item.score}%
+                        </p>
                         <p className="text-[11px] text-zinc-400 font-semibold">{item.label}</p>
                         <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                           <motion.div
-                            className={`h-full rounded-full ${getScoreBarColor(item.score)}`}
+                            className={`h-full rounded-full ${item.label === 'Quoted (Excluded)' || item.label === 'Cited Overlap' ? 'bg-sky-500' : item.label === 'AI Text Coverage' ? 'bg-cyan-500' : getScoreBarColor(item.score)}`}
                             initial={{ width: 0 }}
                             animate={{ width: `${Math.min(item.score, 100)}%` }}
                             transition={{ duration: 1, delay: 0.3 + i * 0.05 }}
@@ -6284,57 +6339,115 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                     </details>
                   ))}
 
-                  {/* ── AI Content Analysis ───────────────────────── */}
-                  {selectedPlagiarismReport.aiDetection && (
-                    <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-4">
-                      <h3 className="text-sm font-bold text-zinc-300 flex items-center gap-2">🤖 AI-Generated Content Analysis</h3>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
-                          <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">Human Written</p>
-                          <p className="text-xl font-bold text-emerald-400 mt-1">{selectedPlagiarismReport.aiDetection.humanProbability}%</p>
+                  {/* ── Engine A: Independent AI Writing Analysis ─── */}
+                  {(selectedPlagiarismReport.aiAnalysis || selectedPlagiarismReport.aiDetection) && (
+                    <div className="p-4 rounded-xl border border-cyan-500/20 bg-zinc-900/40 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">🤖 AI Writing Analysis (Engine A)</h3>
+                          <p className="text-[11px] text-zinc-500">
+                            Independent probabilistic signal — never combined with plagiarism similarity.
+                          </p>
                         </div>
-                        <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
-                          <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">AI Generated</p>
-                          <p className="text-xl font-bold text-cyan-400 mt-1">{selectedPlagiarismReport.aiDetection.aiProbability}%</p>
-                        </div>
-                        <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
-                          <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">Perplexity</p>
-                          <p className="text-xl font-bold text-violet-400 mt-1">{selectedPlagiarismReport.aiDetection.perplexity}</p>
-                        </div>
-                        <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
-                          <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">Burstiness</p>
-                          <p className="text-xl font-bold text-fuchsia-400 mt-1">{selectedPlagiarismReport.aiDetection.burstiness}</p>
-                        </div>
+                        {selectedPlagiarismReport.aiAnalysis?.classification && (
+                          <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                            selectedPlagiarismReport.aiAnalysis.abstained
+                              ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                              : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
+                          }`}>
+                            {selectedPlagiarismReport.aiAnalysis.classification}
+                          </span>
+                        )}
                       </div>
-                      <div className="w-full h-3 rounded-full bg-zinc-800 overflow-hidden flex">
-                        <motion.div
-                          className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${selectedPlagiarismReport.aiDetection.humanProbability}%` }}
-                          transition={{ duration: 1.2 }}
-                        />
-                        <motion.div
-                          className="h-full bg-gradient-to-r from-cyan-500 to-cyan-400"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${selectedPlagiarismReport.aiDetection.aiProbability}%` }}
-                          transition={{ duration: 1.2, delay: 0.2 }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-[10px]">
-                        <span className="text-emerald-400">Human: {selectedPlagiarismReport.aiDetection.humanProbability}%</span>
-                        <span className="text-zinc-500">Confidence: {selectedPlagiarismReport.aiDetection.confidence}</span>
-                        <span className="text-cyan-400">AI: {selectedPlagiarismReport.aiDetection.aiProbability}%</span>
-                      </div>
+
+                      {selectedPlagiarismReport.aiAnalysis?.abstained ? (
+                        <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-950/20 text-xs text-amber-200">
+                          <span className="font-semibold">Abstained from AI Classification: </span>
+                          {selectedPlagiarismReport.aiAnalysis.abstention_reason}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
+                              <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">AI-Like Text Coverage</p>
+                              <p className="text-xl font-bold text-cyan-400 mt-1">
+                                {selectedPlagiarismReport.aiAnalysis?.ai_text_coverage_pct ?? selectedPlagiarismReport.aiDetection?.aiProbability ?? 0}%
+                              </p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
+                              <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">Calibrated AI Likelihood</p>
+                              <p className="text-xl font-bold text-emerald-400 mt-1">
+                                {selectedPlagiarismReport.aiAnalysis?.ai_likelihood_probability ?? selectedPlagiarismReport.aiDetection?.aiProbability ?? 0}%
+                              </p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
+                              <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">95% CI & Uncertainty</p>
+                              <p className="text-sm font-bold text-violet-300 mt-1.5">
+                                {selectedPlagiarismReport.aiAnalysis?.confidence_interval_95
+                                  ? `[${selectedPlagiarismReport.aiAnalysis.confidence_interval_95[0]}%–${selectedPlagiarismReport.aiAnalysis.confidence_interval_95[1]}%]`
+                                  : (selectedPlagiarismReport.aiDetection?.confidence || 'Medium')}
+                              </p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-zinc-800/40 text-center">
+                              <p className="text-[10px] text-zinc-500 uppercase tracking-wide font-semibold">LM Perplexity / Curvature</p>
+                              <p className="text-sm font-bold text-fuchsia-300 mt-1.5">
+                                {selectedPlagiarismReport.aiAnalysis?.linguistic_signals?.perplexity ?? selectedPlagiarismReport.aiDetection?.perplexity ?? 0}
+                                {selectedPlagiarismReport.aiAnalysis?.linguistic_signals?.fast_detect_curvature !== undefined
+                                  ? ` / d=${selectedPlagiarismReport.aiAnalysis.linguistic_signals.fast_detect_curvature}`
+                                  : ''}
+                              </p>
+                            </div>
+                          </div>
+
+                          {selectedPlagiarismReport.aiAnalysis?.passage_analysis?.length > 0 && (
+                            <details className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/50">
+                              <summary className="text-xs font-semibold text-zinc-300 cursor-pointer">
+                                Passage-Level Analysis ({selectedPlagiarismReport.aiAnalysis.passage_analysis.length} passages analyzed)
+                              </summary>
+                              <div className="mt-2 space-y-2 max-h-[280px] overflow-y-auto">
+                                {selectedPlagiarismReport.aiAnalysis.passage_analysis.map((p: any, idx: number) => (
+                                  <div key={idx} className="p-2.5 rounded-lg border border-zinc-800/60 bg-zinc-900/50 text-xs flex items-start justify-between gap-3">
+                                    <div className="space-y-1 flex-1">
+                                      <p className="text-[10px] text-zinc-500 uppercase">{p.section} · {p.word_count} words · {p.label}</p>
+                                      <p className="text-zinc-300 leading-relaxed">{p.text_preview}</p>
+                                    </div>
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${p.ai_probability >= 70 ? 'bg-cyan-500/20 text-cyan-300' : p.ai_probability >= 45 ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>
+                                      {p.ai_probability}%
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </details>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
 
-                  {/* ── Executive Summary Text ────────────────────── */}
-                  {selectedPlagiarismReport.summary && (
-                    <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-2">
-                      <h3 className="text-sm font-bold text-zinc-300">Executive Summary</h3>
-                      <pre className="text-xs text-zinc-400 whitespace-pre-wrap font-sans leading-relaxed">
-                        {selectedPlagiarismReport.summary}
-                      </pre>
+                  {/* ── Executive Summary & Technical Provenance ──── */}
+                  {(selectedPlagiarismReport.summary || selectedPlagiarismReport.technicalSummary) && (
+                    <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-3">
+                      <h3 className="text-sm font-bold text-zinc-300">Technical Summary & Fairness Limitations</h3>
+                      {selectedPlagiarismReport.summary && (
+                        <pre className="text-xs text-zinc-400 whitespace-pre-wrap font-sans leading-relaxed">
+                          {selectedPlagiarismReport.summary}
+                        </pre>
+                      )}
+                      {selectedPlagiarismReport.technicalSummary && (
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-zinc-800/70 text-[11px] text-zinc-400">
+                          <div>Body Words: <span className="text-zinc-200 font-medium">{selectedPlagiarismReport.technicalSummary.body_word_count ?? 'N/A'}</span></div>
+                          <div>Sentences: <span className="text-zinc-200 font-medium">{selectedPlagiarismReport.technicalSummary.sentences_analyzed ?? selectedPlagiarismReport.totalSentencesAnalyzed}</span></div>
+                          <div>Sources Checked: <span className="text-zinc-200 font-medium">{selectedPlagiarismReport.technicalSummary.sources_searched ?? selectedPlagiarismReport.totalSourcesSearched}</span></div>
+                          <div>Latency: <span className="text-zinc-200 font-medium">{selectedPlagiarismReport.technicalSummary.total_processing_time_ms ? `${Math.round(selectedPlagiarismReport.technicalSummary.total_processing_time_ms)} ms` : 'TS Fallback'}</span></div>
+                        </div>
+                      )}
+                      {selectedPlagiarismReport.technicalSummary?.limitations?.length > 0 && (
+                        <ul className="list-disc pl-4 text-[11px] text-zinc-500 space-y-1">
+                          {selectedPlagiarismReport.technicalSummary.limitations.map((lim: string, li: number) => (
+                            <li key={li}>{lim}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   )}
                 </div>

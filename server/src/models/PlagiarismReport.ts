@@ -104,6 +104,11 @@ export interface IPlagiarismReport extends Document {
   // AI detection
   aiDetection: IAIDetection;
 
+  // Upgraded independent engine outputs (Engine A, Engine B, Technical Summary)
+  aiAnalysis?: Record<string, any>;
+  plagiarismAnalysis?: Record<string, any>;
+  technicalSummary?: Record<string, any>;
+
   // Section-level breakdown
   sectionScores: ISectionScore[];
 
@@ -223,6 +228,9 @@ const PlagiarismReportSchema: Schema = new Schema(
     codeMatches: [CodeMatchSchema],
 
     aiDetection: { type: AIDetectionSchema, default: () => ({}) },
+    aiAnalysis: { type: Schema.Types.Mixed, default: undefined },
+    plagiarismAnalysis: { type: Schema.Types.Mixed, default: undefined },
+    technicalSummary: { type: Schema.Types.Mixed, default: undefined },
     sectionScores: [SectionScoreSchema],
     topSources: [TopSourceSchema],
 

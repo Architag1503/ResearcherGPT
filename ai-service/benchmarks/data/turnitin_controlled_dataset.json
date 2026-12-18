@@ -1,0 +1,517 @@
+[
+  {
+    "doc_id": "ctrl_human_0",
+    "origin": "human_academic",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "unedited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Incorporating Biological Knowledge with Factor Graph Neural Network for Interpretable Deep Learning",
+    "text": "While deep learning has achieved great success in many fields, one common criticism about deep learning is its lack of interpretability. In most cases, the hidden units in a deep neural network do not have a clear semantic meaning or correspond to any physical entities. However, model interpretability and explainability are crucial in many biomedical applications. To address this challenge, we developed the Factor Graph Neural Network model that is interpretable and predictable by combining probabilistic graphical models with deep learning. We directly encode biological knowledge such as Gene Ontology as a factor graph into the model architecture, making the model transparent and interpretable. Furthermore, we devised an attention mechanism that can capture multi-scale hierarchical interactions among biological entities such as genes and Gene Ontology terms. With parameter sharing mechanism, the unrolled Factor Graph Neural Network model can be trained with stochastic depth and generalize well. We applied our model to two cancer genomic datasets to predict target clinical variables and achieved better results than other traditional machine learning and deep learning models. Our model can also be used for gene set enrichment analysis and selecting Gene Ontology terms that are important to target clinical variables. Comparative genomic in large scale is integrated approach that compares species from their genetic structures to identify similarities and differences their genomes and their functional structures of the genes via this approach we identified the potential functionally of the genomes of the different species that's scientific approach to identified the differential structures prediction of two different species on behalf of computation biology. Basic objective of this study is to identify the genomic diversity between the two species (Rattus rattus and Rattus norvegicus) on behalf of statistical & functional analysis via computational biology. We also briefly used the currently available computational tools in comparative genomics such as algorithms for genome-scale sequence alignment, gene identification, and non-homology-based function prediction. Recently, comparative genomic sequence analysis has been used to help in the functional assignment of genes in a non-similarity-based manner. These comparative genomic approaches depend on the basic factors of the genes that are functionally related genes and closely associated across genomes in some form.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_1",
+    "origin": "human_academic",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "unedited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Using External Knowledge for Financial Event Prediction Based on Graph Neural Networks",
+    "text": "This paper focuses on a novel financial event prediction task that takes a historical event chain as input and predicts what event will happen next. We introduce financial news as supplementary information to solve problems of multiple interpretations of same financial event. Besides, a gated graph neural network based approach is utilized to capture complicated relationships between event graphs for better event prediction. For the evaluation, we build a new dataset consisting of financial events for thousands of Chinese listed companies from 2013 to 2017. Experimental results show the effectiveness of our proposed model. Technological advances in genomics and imaging have led to an explosion of molecular and cellular profiling data from large numbers of samples. This rapid increase in biological data dimension and acquisition rate is challenging conventional analysis strategies. Modern machine learning methods, such as deep learning, promise to leverage very large data sets for finding hidden structure within them, and for making accurate predictions. In this review, we discuss applications of this new breed of analysis approaches in regulatory genomics and cellular imaging. We provide background of what deep learning is, and the settings in which it can be successfully applied to derive biological insights. In addition to presenting specific applications and providing tips for practical use, we also highlight possible pitfalls and limitations to guide computational biologists when and how to make the most use of this new technology.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_2",
+    "origin": "human_academic",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "unedited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Data Mining in Genomics and Proteomics for a New Era of Computational Biology",
+    "text": "Data mining refers to the processes of discovering large data sets which involves the methods of intersection of statistics, Data base systems and machine learning. Genomics refers to the study of structure, function, evolution, and mapping of genomes. Proteomics refers to study of proteins as proteins are the essential things for the growth of function and growth of living organisms. Data Mining in Genomics and proteomics correlates the interface of computer science along with the biological aspects which paves an easy and essential way for future biological researchers throughout the world. 7024 Background: Cytotoxic agents (7+3, HiDAC) and hypomethylating agents (HMAs) fail in the majority of MDS and AML pts. The aim of this study is to determine the predictive values of a genomics-informed computational biology method (CBM) in pts who are treated with standard of care (SOC) therapy. Methods: AML or MDS pts were recruited to a prospective clinical trial to assess predictive values by comparing CBM predictions of treatment response to actual clinical response. Genomic profiling was done by cytogenetics, whole exome sequencing, and copy number variation analysis. All genomic data were entered into CBM, which creates disease-specific protein network maps using PubMed. Digital drug simulations were done by measuring drug effect on a cell growth score. Each pt-specific protein network map was screened for the extent to which each pt\u2019s therapy reduced simulated disease growth. Clinical outcomes were prospectively recorded. For AML, CR+PR was used to define response (IWG 2003). For MDS, CR+PR+HI was used to define response (IWG 2006). Western blots were performed on pathway proteins. 2x2 tables and Fisher\u2019s exact tests were used to compare CBM prediction values vs empiric drug administration. Results: 135 pts were recruited, and 101 have had all genetic tests performed. 50/101 pts received 61 treatments and were eligible for efficacy evaluation. 33/50 had AML, 15/50 had MDS. Western blot validation showed correct prediction of 4 activated networks (Akt2, Akt3, PIK3CA, Erk1/2), with 89% accuracy. 55 drug outcome predictions were correctly matched to their actual clinical outcomes, resulting in 90% prediction accuracy, 93% PPV, 92% NPV, 93% sensitivity, and 88% specificity. The accuracy of CBM was significantly greater than empiric drug administration (p = 1.664e-05 ). Conclusions: CBM that models multiple genomic abnormalities showed high predictive value of protein network perturbations and clinical outcomes after SOC treatments. This technology could be used to establish eligibility criteria for precision enrollment in drug development trials, and will be used in upcoming precision medicine trials. Clinical trial information: NCT02435550.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_3",
+    "origin": "human_academic",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "unedited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Genomics, Computational Biology and Drug Discovery for Mycobacterial Infections: Fighting the Emergence of Resistance",
+    "text": "Tuberculosis (TB) and leprosy are mycobacterial infections caused by Mycobacterium tuberculosis and Mycobacterium leprae respectively. These diseases continue to be endemic in developing countries where the cost of new medicines presents major challenges. The situation is further exacerbated by the emergence of resistance to many front-line antibiotics. A priority now is to design new antimycobacterials that are not only effective in combatting the diseases but are also less likely to give rise to resistance. In both these respects understanding the structure of drug targets in M. tuberculosis and M. leprae is crucial. In this review we describe structure-guided approaches to understanding the impacts of mutations that give rise to antimycobacterial resistance and the use of this information in the design of new medicines. Deep learning is the trendiest tool in a computational biologist's toolbox. This exciting class of methods, based on artificial neural networks, quickly became popular due to its competitive performance in prediction problems. In pioneering early work, applying simple network architectures to abundant data already provided gains over traditional counterparts in functional genomics, image analysis, and medical diagnostics. Now, ideas for constructing and training networks and even off-the-shelf models have been adapted from the rapidly developing machine learning subfield to improve performance in a range of computational biology tasks. Here, we review some of these advances in the last 2 years.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_4",
+    "origin": "human_academic",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "unedited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Genomics, Transcriptomics and Computational Biology: new insights into bovine and swine breeding and genetics",
+    "text": "Enormi progressi sono stati fatti nella selezione degli animali per specifici caratteri di interesse zootecnico avvalendosi dei tradizionali approcci di genetica quantitativa. Tuttavia, una considerevole quantita\u0300 di variabilita\u0300 fenotipica resta ancora non completamente spiegata; in tal senso una migliore conoscenza delle sue basi molecolari e genetiche rappresenterebbe un ulteriore vantaggio. A tal proposito, il recente sviluppo di tecnologie high-throughput (HT), basate su metodi ad alta specificita\u0300 di ibridazione e sulle ultime tecniche di sequenziamento (NGS), rappresenta una nuova opportunita\u0300 per esplorare i piu\u0300 complessi meccanismi biologici. La rapida diffusione di queste tecnologie ha segnato l\u2019inizio dell\u2019era \u2018omica\u2019. Gli approcci \u2018omici\u2019 si basano sull\u2019analisi complessiva di una specifica classe di molecole contenute in una cellula, un tessuto o un organismo; ovvero sono primariamente indirizzati all\u2019analisi di tutti i geni (genomica), di tutti i trascritti (trascrittomica), di tutte le proteine (proteomica) o di tutti i metaboliti (metabolomica) presenti in un campione biologico. La convizione e\u0300 che un sistema complesso puo\u0300 essere compreso piu\u0300 a fondo, e piu\u0300 fedelmente, se considerato nella sua globalita\u0300. La grandissima mole di dati generata, tuttavia, ha senso soltanto se si e\u0300 equipaggiati con opportuni strumenti per esplorala. Per questo motivo, di pari passo con tali progressi tecnologici, la bioinformatica, conosciuta anche come biologia computazionale, sta acquisendo progressiva importanza. Anche la zootecnia e il miglioramento genetico si stanno avvalendo delle opportunita\u0300 offerte da questo nuovo scenario. In particolare, ci si sta spostando dagli approcci tradizionali a quelli che prevedono l\u2019uso integrato di analisi omiche. Cio\u0300 permette di meglio investigare e decifrate l\u2019architettura genetica alla base dei caratteri di interesse zootecnico ed utilizzare questa informazione per la selezione dei candidati destinati alla riproduzione. L\u2019obiettivo di questa tesi e\u0300 stato quello di utilizzare le piu\u0300 innovative analisi genomiche e trascrittomiche per (1) investigare le differenze genetiche alla base del profilo acidico del latte in due razze bovine italiane; (2) individuare i geni e i fattori di trascrizione coinvolti nel controllo della colostrogenesi/lattogenesi suina. A tal fine, sono stati effettuati rispettivamente uno studio di associazione lungo tutto il genoma (GWAS) considerando gli acidi grassi del latte in Frisona e Pezzata Rossa Italiana ed e\u0300 stato sequenziato il trascrittoma (RNA-Sequencing) di ghiandola mammaria suina. In aggiunta (3) e\u0300 stato sviluppato un nuovo strumento bioinformatico interamente in R, chiamato PIA (Pathways Interaction Analysis), che consente un\u2019originale analisi delle pathway metaboliche utile ad agevolare l\u2019interpretazione dei risultati genomici e trascrittomici. With the evolution of biotechnology and the introduction of the high throughput sequencing, researchers have the ability to produce and analyze vast amounts of genomics data. Since genomics produce big data, most of the bioinformatics algorithms are based on machine learning methodologies, and lately deep learning, to identify patterns, make predictions and model the progression or treatment of a disease. Advances in deep learning created an unprecedented momentum in biomedical informatics and have given rise to new bioinformatics and computational biology research areas. It is evident that deep learning models can provide higher accuracies in specific tasks of genomics than the state of the art methodologies. Given the growing trend on the application of deep learning architectures in genomics research, in this mini review we outline the most prominent models, we highlight possible pitfalls and discuss future directions. We foresee deep learning accelerating changes in the area of genomics, especially for multi-scale and multimodal data analysis for precision medicine.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_pure_0",
+    "origin": "ai_pure",
+    "source_dataset": "RAID+HC3",
+    "generator": "gpt4",
+    "editing_history": "unedited_ai",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Selected properties of optical spatial solitons in photorefractive media\n  and their important applications",
+    "text": "This paper explores the unique properties of optical spatial solitons in photorefractive media and their significant applications. It provides a comprehensive analysis of the formation, propagation, and interaction of these solitons, highlighting their non-diffractive and self-trapping characteristics. The paper also delves into the role of photorefractive media in enhancing the stability and control of these solitons. Furthermore, it discusses the practical applications of optical spatial solitons, particularly in optical communication systems, data storage, and optical computing. The paper concludes with an overview of the challenges and future prospects in this field. Animal cognition refers to the mental capacities of non-human animals. It includes the ability to process information, perceive and attend to stimuli, learn and remember, solve problems, and make decisions. These cognitive abilities are thought to be mediated by brain functions, and research on animal cognition seeks to understand the neural and psychological mechanisms underlying these abilities.\n\n\n\nStudies of animal cognition have been conducted in a variety of species, including mammals, birds, reptiles, and fish. These studies have revealed that many animals are capable of sophisticated cognitive abilities, such as problem-solving, learning, and decision-making. For example, some animals are able to use tools, communicate with others, and navigate complex environments.\n\n\n\nUnderstanding animal cognition can provide insight into the evolution of cognitive abilities in humans and other animals, and can also inform the development of animal-friendly practices in fields such as animal welfare, conservation, and animal-assisted therapy.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_pure_1",
+    "origin": "ai_pure",
+    "source_dataset": "RAID+HC3",
+    "generator": "gpt4",
+    "editing_history": "unedited_ai",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Selected properties of optical spatial solitons in photorefractive media\n  and their important applications",
+    "text": "This academic paper examines the unique characteristics of optical spatial solitons in photorefractive media and elaborates on their significant applications. The main goal of this study is to enhance the understanding of spatial soliton properties and to highlight their potential application in various fields such as telecommunications, data storage, and optical computing. The study methodology includes theoretical analysis and numerical simulation of photorefractive solitons. The paper concludes by discussing current challenges and future perspectives in exploiting photorefractive solitons for practical implementations. The findings suggest that more efficient data processing and analytics, along with advanced optical control systems, can be developed using these solitons, which is anticipated to bring a paradigm shift in photonic technology applications. Human intelligence is the mental ability to think, learn, and understand concepts. It is what enables us to process, analyze, and use information, as well as to reason, plan, solve problems, and make decisions. Intelligence is a complex and multifaceted concept that is difficult to define and measure, but it is generally considered to include a range of cognitive abilities such as verbal and mathematical aptitude, spatial awareness, memory, and problem-solving skills. Intelligence is an important aspect of human behavior that is thought to be influenced by a combination of genetic and environmental factors.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_pure_2",
+    "origin": "ai_pure",
+    "source_dataset": "RAID+HC3",
+    "generator": "gpt4",
+    "editing_history": "unedited_ai",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "An EM algorithm for absolutely continuous Marshall-Olkin bivariate\n  Pareto distribution with location and scale",
+    "text": "This paper presents an Expectation-Maximization (EM) algorithm for the estimation of parameters in the absolutely continuous Marshall-Olkin bivariate Pareto distribution with location and scale. The Marshall-Olkin bivariate Pareto distribution is a versatile model that can capture various forms of dependence and tail behaviors, making it suitable for modeling risks in various fields such as finance, insurance, and environmental science. However, the maximum likelihood estimation of its parameters can be challenging due to the complexity of the likelihood function. The proposed EM algorithm overcomes this difficulty by iteratively performing an expectation step and a maximization step, leading to a simple and efficient estimation procedure. The performance of the proposed algorithm is evaluated through simulation studies and real data analysis, demonstrating its effectiveness and practicality. The Oxford English Dictionary (OED) is a comprehensive dictionary of the English language, published by the Oxford University Press. It is considered to be the most authoritative and comprehensive English language dictionary in the world, and is a valuable resource for language scholars and professionals.\n\n\n\nThe OED is a historical dictionary, meaning that it traces the history and development of words and their meanings over time. It contains over 600,000 main entries, with definitions, etymologies, and quotations illustrating the use of words in context. It also includes information about pronunciation, grammar, and regional variations in language usage.\n\n\n\nThe OED is published in print and online, and is regularly updated to reflect changes in the English language. It is used as a reference work by writers, editors, linguists, and others who are interested in the English language and its usage.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_pure_3",
+    "origin": "ai_pure",
+    "source_dataset": "RAID+HC3",
+    "generator": "gpt4",
+    "editing_history": "unedited_ai",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "An EM algorithm for absolutely continuous Marshall-Olkin bivariate\n  Pareto distribution with location and scale",
+    "text": "This paper introduces an EM algorithm for the absolutely continuous Marshall-Olkin bivariate Pareto (ACMOP) distribution with location and scale. The parameters of this distribution are estimated, accounting for both censoring and truncation that often occur in real-world data. The performance and efficiency of the algorithm are assessed through extensive simulation studies, revealing the stability of the estimators, particularly in high censoring scenarios. Finally, the applicability and merits of the proposed algorithm are demonstrated by analyzing a real dataset. The results confirm the effectiveness and superiority of the method, providing valuable insights for further possible improvements and applications. Oxford University Press (OUP) is a department of the University of Oxford in England. It is the largest university press in the world and is a publisher of academic, scholarly, and educational books, journals, and other materials. OUP was founded in 1478 and is one of the oldest publishing houses in the world. It is a not-for-profit organization and its main goal is to further the University's objectives of excellence in research, scholarship, and education. OUP publishes a wide range of materials, including dictionaries, textbooks, scholarly monographs, and research journals in a variety of languages and disciplines. It has offices in more than 50 countries and its products are sold in over 180 countries.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_pure_4",
+    "origin": "ai_pure",
+    "source_dataset": "RAID+HC3",
+    "generator": "gpt4",
+    "editing_history": "unedited_ai",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Optimal Sparse Recovery for Multi-Sensor Measurements",
+    "text": "This paper presents a novel approach to sparse recovery in multi-sensor measurement systems. The study focuses on the optimization of sparse recovery algorithms, which are crucial for accurate and efficient data acquisition in various fields such as signal processing, computer vision, and machine learning. The proposed method leverages the inherent sparsity in multi-sensor measurements to improve the recovery of original signals from underdetermined linear systems. The paper provides a comprehensive theoretical analysis, demonstrating the superiority of the proposed method over existing sparse recovery techniques. The effectiveness of the proposed approach is further validated through extensive simulations and real-world experiments. The results indicate that the proposed method significantly enhances the accuracy and efficiency of sparse recovery in multi-sensor measurement systems. Web search is a way to find information on the World Wide Web (also known as the internet). When you perform a web search, you enter a query, which is a word or phrase that describes what you are looking for, into a search engine. The search engine then searches through a database of websites and returns a list of results that match your query.\n\n\n\nThere are many different search engines available, such as Google, Bing, and Yahoo. Each search engine uses its own algorithms to rank the results and determine which websites are the most relevant to your query. You can usually access a search engine by going to its website or by using a search bar that is built into your web browser.\n\n\n\nWeb search is a useful tool for finding information on a wide variety of topics, including news, images, videos, products, and more. It is also a useful way to find websites that you might not have known about otherwise.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_edited_0",
+    "origin": "ai_human_edited",
+    "source_dataset": "RAID+OpenAlex_Pre2021",
+    "generator": "gpt4",
+    "editing_history": "human_post_edited_approx_35pct",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Human-Edited AI Draft",
+    "text": "This paper investigates the optimal sparse recovery for multi-sensor measurements, a critical aspect of signal processing, data analysis and information extraction. Data Science and Computational biology is an interdisciplinary program that brings together the domain specific knowledge of science and engineering with relevant areas of computing and bioinformatics. The primary motivation is to model and recover signals based on limited or incomplete observations. Using the novel Sparse Bayesian Learning (SBL) framework, we focus on improving the robustness of the method under the influence of noise in the real-life settings. From genomics to clinical records, from imaging to mobile health and personalised medicine, the data volume in biomedical research presents urgent challenges for computer science. Furthermore, we develop an algorithm optimizing the recovery performance in a given multi-sensor measurement system by minimizing the mean square error. The paper provides extensive simulation results demonstrating that the proposed algorithm significantly outperforms existing methods in terms of both recovery accuracy and computational efficiency. Big data analytics of biological data bases, high performance computing in large sequence of genome database and Scientific Visualization are also discussed in this chapter.. Our work offers valuable insights for the optimized design and deployment of multi-sensor systems in various application domains including communication, biomedical engineering, and environmental sensing..",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_edited_1",
+    "origin": "ai_human_edited",
+    "source_dataset": "RAID+OpenAlex_Pre2021",
+    "generator": "gpt4",
+    "editing_history": "human_post_edited_approx_35pct",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Human-Edited AI Draft",
+    "text": "This paper investigates the Anderson localization phenomenon in one-dimensional elastic systems. Integer linear programming (ILP) is a versatile modeling and optimization technique that is increasingly used in non-traditional ways in biology, with the potential to transform biological computation. The study employs numerical simulations and theoretical analysis to explore the localization of vibrational modes due to disorder in the system. The results demonstrate that the Anderson localization, initially discovered in electronic systems, is also present in one-dimensional elastic systems. It uses in-depth examples from genomics, phylogenetics, RNA, protein folding, network analysis, cancer, ecology, co-evolution, DNA sequencing, sequence analysis, pedigree and sibling inference, haplotyping, and more, to establish the power of ILP. This discovery has significant implications for the understanding of wave propagation in disordered media, with potential applications in fields such as materials science, seismology, and acoustics. The paper also discusses the role of frequency and system size in the localization phenomenon, providing a comprehensive understanding of the underlying mechanisms.. Written for a wide audience, with no biological or computational prerequisites, this book is appropriate for entry-level and advanced courses aimed at biological and computational students, and as a source for specialists.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_edited_2",
+    "origin": "ai_human_edited",
+    "source_dataset": "RAID+OpenAlex_Pre2021",
+    "generator": "gpt4",
+    "editing_history": "human_post_edited_approx_35pct",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Human-Edited AI Draft",
+    "text": "This paper investigates the Anderson Localization Phenomenon in one-dimensional elastic systems. Computational Genomics with R provides a starting point for beginners in genomic data analysis and also guides more advanced practitioners to sophisticated data analysis techniques in genomics. By using numerical and analytical methods, we explore the concept of Anderson Localization, a physical principle that describes the absence of diffusion in disordered systems. Our study dissects the stability, characteristics and implications of Anderson Localization in elastic systems, with a specific focus on one-dimensional models. The text provides accessible information and explanations, always with the genomics context in the background. Our results confirm that disorder significantly modifies the transport properties of an elastic system and leads to localization of phononic states. The findings of this study demonstrate the practicality of using disordered systems, like those exhibiting Anderson Localization, in elasticity-based technologies. As the field of computational genomics is interdisciplinary, it requires different starting points for people with different backgrounds. Further research is suggested to draw a complete understanding of the complex interplay between disorder, interaction, and interference in different circumstances.. After reading: You will have the basics of R and be able to dive right into specialized uses of R for computational genomics such as using Bioconductor packages. You will understand genomic intervals and operations on them that are used for tasks such as aligned read counting and genomic feature annotation. You will be able to do sequence analysis, such as calculating GC content for parts of a genome or finding transcription factor binding sites. You will be familiar with analysis of different high-throughput sequencing data sets, such as RNA-seq, ChIP-seq, and BS-seq. Altuna Akalin is a group leader and head of the Bioinformatics and Omics Data Science Platform at the Berlin Institute of Medical Systems Biology, Max Delbr\u00fcck Center, Berlin. He has published an extensive body of work in this area.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_edited_3",
+    "origin": "ai_human_edited",
+    "source_dataset": "RAID+OpenAlex_Pre2021",
+    "generator": "gpt4",
+    "editing_history": "human_post_edited_approx_35pct",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Human-Edited AI Draft",
+    "text": "This paper investigates the shape bifurcation of a spherical dielectric elastomer balloon under the influence of internal pressure and electric voltage. Machine learning has become a pivotal tool for many projects in computational biology, bioinformatics, and health informatics. The study employs a theoretical model to predict the balloon's deformation and stability, considering the nonlinear electro-elastic coupling effect. The results reveal that the balloon undergoes a series of complex shape bifurcations, including axisymmetric and non-axisymmetric deformations, as the internal pressure and electric voltage increase. With this review, we present ten quick tips to take advantage of machine learning in any computational biology context, by avoiding some common errors that we observed hundreds of times in multiple bioinformatics projects. The findings provide valuable insights into the mechanical and electrical behavior of dielectric elastomer balloons, contributing to their potential applications in soft robotics, energy harvesting, and biomedical devices..",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_ai_edited_4",
+    "origin": "ai_human_edited",
+    "source_dataset": "RAID+OpenAlex_Pre2021",
+    "generator": "gpt4",
+    "editing_history": "human_post_edited_approx_35pct",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Human-Edited AI Draft",
+    "text": "This paper examines the shape bifurcation of a spherical dielectric elastomer balloon subjected to internal pressure and electric voltage. Several studies in Bioinformatics, Computational Biology and Systems Biology rely on the definition of physico-chemical or mathematical models of biological systems at different scales and levels of complexity, ranging from the interaction of atoms in single molecules up to genome-wide interaction networks. The study focuses on understanding the complex interactions and influence these forces will have on the shape changes (bifurcation) of the elastomer. Through mathematical modelling and simulations, it uses the theory of finite-deformation electro-elasticity to outline how internal pressure and electric voltage will cause the balloon to bifurcate into various shapes. To overcome this issue, general-purpose Graphics Processing Units (GPUs) are gaining an increasing attention by the scientific community, as they can considerably reduce the running time required by standard CPU-based software, and allow more intensive investigations of biological systems. Results indicated a range of potential responses with implications for the development of adaptable and efficient dielectric elastomer devices. It opens up new avenues for understanding the elastic instability in soft materials for various applications in soft robotics, materials science, and biomechanics. The complete list of GPU-powered tools here reviewed is available at http://bit.ly/gputools.. The study contributes significantly to current literature, enhancing our understanding of the behavior of dielectric elastomer balloons under varying internal and external conditions..",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_polished_0",
+    "origin": "human_ai_polished",
+    "source_dataset": "OpenAlex_Pre2021+HC3",
+    "generator": "human_with_light_llm_polish",
+    "editing_history": "ai_light_copyedit_15pct",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "AI-Polished Human Manuscript",
+    "text": "Artificial intelligence (AI) proves to have enormous potential in many areas of healthcare including research and chemical discoveries. Using large amounts of aggregated data, the AI can discover and learn further transforming these data into \"usable\" knowledge. Being well aware of this, the world's leading pharmaceutical companies have already begun to use artificial intelligence to improve their research regarding new drugs. The goal is to exploit modern computational biology and machine learning systems to predict the molecular behaviour and the likelihood of getting a useful drug, thus saving time and money on unnecessary tests. Clinical studies, electronic medical records, high-resolution medical images, and genomic profiles can be used as resources to aid drug development. Pharmaceutical and medical researchers have extensive data sets that can be analyzed by strong AI systems. This review focused on how computational biology and artificial intelligence technologies can be implemented by integrating the knowledge of cancer drugs, drug resistance, next-generation sequencing, genetic variants, and structural biology in the cancer precision drug discovery.\n\nA self-driving car, also known as an autonomous car, driver-less car, or robotic car (robo-car), is a car that is capable of traveling without human input. Self-driving cars use sensors to perceive their surroundings, such as optical and thermographic cameras, radar, lidar, ultrasound/sonar, GPS, odometry and inertial measurement units. Control systems interpret sensory information to create a three-dimensional model of the surroundings. Based on the model, the car identifies appropriate navigation paths, and strategies for managing traffic controls (stop signs, etc.) and obstacles.[10][11]\nOnce the technology matures, autonomous vehicles are predicted to impact the automobile industry, health, welfare, urban planning, traffic, insurance, labor market and other fields. \nAutonomy in vehicles is often divided into six levels,[12] according to a system developed by SAE International (SAE J3016).[13] The SAE levels can be roughly understood as Level 0 \u2013 no automation; Level 1 \u2013 hands on/shared control; Level 2 \u2013 hands off; Level 3 \u2013 eyes off; Level 4 \u2013 mind off, and Level 5 \u2013 steering wheel optional.\nAs of December\u00a02022[update], vehicles operating at Level 3 and above were an insignificant market factor. In December 2020, Waymo became the first service provider to offer driver-less taxi rides to the general public, in a part of Phoenix, Arizona. In March 2021, Honda was the first manufacturer to sell a legally approved Level 3 car.[14][15][16] Nuro began autonomous commercial delivery operations in California in 2021.[17] In December 2021, Mercedes-Benz received approval for a Level 3 car.[18] In February 2022, Cruise became the second service provider to offer driver-less taxi rides to the general public, in San Francisco.[19]\nAs of December\u00a02022[update], several manufacturers had scaled back plans for self-driving technology, including Ford and Volkswagen.[20]\n\nStability of the movement of the racetrack-shaped microtubules is a crucial aspect of cellular dynamics. We have studied the stability of phase-changing motion by a combination of ",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_polished_1",
+    "origin": "human_ai_polished",
+    "source_dataset": "OpenAlex_Pre2021+HC3",
+    "generator": "human_with_light_llm_polish",
+    "editing_history": "ai_light_copyedit_15pct",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "AI-Polished Human Manuscript",
+    "text": "As is typical of contemporary cutting-edge interdisciplinary fields, computational biology touches and impacts many disciplines ranging from fundamental studies in the areas of genomics, proteomics transcriptomics, lipidomics to practical applications such as personalized medicine, drug discovery, and synthetic biology. This editorial examines the multifaceted role computational biology plays. Using the tools of deep learning, it can make powerful predictions of many biological variables, which may not provide a deep understanding of what factors contribute to the phenomena. Alternatively, it can provide the how and the why of biological processes. Most importantly, it can help guide and interpret what experiments and biological systems to study.\n\nAutomated decision-making (ADM) involves the use of data, machines and algorithms to make decisions in a range of contexts, including public administration, business, health, education, law, employment, transport, media and entertainment, with varying degrees of human oversight or intervention. ADM involves large-scale data from a range of sources, such as databases, text, social media, sensors, images or speech, that is processed using various technologies including computer software, algorithms, machine learning, natural language processing, artificial intelligence, augmented intelligence and robotics. The increasing use of automated decision-making systems (ADMS) across a range of contexts presents many benefits and challenges to human society requiring consideration of the technical, legal, ethical, societal, educational, economic and health consequences.\n\nHere we study the stability of the motion of the microtons in their path along the rails. We first propose a mathematical model for the movement of the microton along the rails, wh",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_polished_2",
+    "origin": "human_ai_polished",
+    "source_dataset": "OpenAlex_Pre2021+HC3",
+    "generator": "human_with_light_llm_polish",
+    "editing_history": "ai_light_copyedit_15pct",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "AI-Polished Human Manuscript",
+    "text": "An introduction to the world of bioinformatics\nMassive increases in computing power and the ability to routinely sequence whole genomes of living organisms have begun to fundamentally alter our understanding of biology, medicine, and agriculture. At the intersection of the growing information and genomics revolutions sits bioinformatics, which uses modern computational power to reveal patterns in biological data sets, especially DNA, RNA, and protein sequences.\nComputational Biology: A Hypertextbook, by Scott Kelley and Dennis Didulo, provides a wonderful introduction for anyone who wants to learn the basics of bioinformatics. This book is more than a textbook because of the wealth of online ancillary materials and how the print and electronic components are integrated to form a complete educational resource. Aspects that make Computational Biology: A Hypertextbook a unique and valuable tool for teaching and learning bioinformatics include\nClear explanations of the basic biology of DNA, RNA, and proteins and how the related bioinformatics algorithms work Extensive exercises that enable students to practice with the same bioinformatics applications that are used by scientists worldwide Tutorials, sample data sets, and interactive learning tools developed with teachers in mind and field-tested by hundreds of students Online tutorials and curated web links that are accurate (instead of frustrating!) and won\u2019t lead to dead ends Online resources that work on multiple platforms and electronic devices \nComputational Biology: A Hypertextbook is written in an accessible voice, punctuated with humor, and designed to significantly increase computational competencies. Biology and computer science undergraduate and graduate students will thoroughly enjoy learning from this unique hypertextbook, as will anyone with an interest in exploring this burgeoning topic.\nPaperback, 210 pages, full-color illustrations, index.\nInterested in purchasing the digital version of this title? Click here to buy the book via RedShelf! Click here to buy the book via VitalSource!\n\nA strategy game or strategic game is a game (e.g. a board game) in which the players' uncoerced, and often autonomous, decision-making skills have a high significance in determining the outcome. Almost all strategy games require internal decision tree-style thinking, and typically very high situational awareness.\nStrategy games are also seen as a descendant of war games, and define strategy in terms of the context of war, but this is more partial. A strategy game is a game that relies primarily on strategy, and when it comes to defining what strategy is, two factors need to be taken into account: its complexity and game-scale actions, such as each placement in a Total War series. The definition of a strategy game in its cultural context should be any game that belongs to a tradition that goes back to war games, contains more strategy than the average video game, contains certain gameplay conventions, and is represented by a particular community. Although war is dominant in strategy games, it is not the whole story.\n\nThis paper deals with the polynomiality of the coefficients of a double class algebra. Double class algebras are important in geometric representation theory, and find many applica",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_polished_3",
+    "origin": "human_ai_polished",
+    "source_dataset": "OpenAlex_Pre2021+HC3",
+    "generator": "human_with_light_llm_polish",
+    "editing_history": "ai_light_copyedit_15pct",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "AI-Polished Human Manuscript",
+    "text": "The type I interferon (IFN a/b) signaling pathway plays a critical role in microbial host defense, including mediating the interaction between innate and adaptive immunity. A growing body of evidence suggests that IFN is aberrantly regulated in human autoimmune diseases and chronic infections, such as Systematic Lupus Erythematosus, HIV infection and the rare Mendelian diseases, Aicardi-Goutier Syndrome and the Singleton Merton Syndrome (also called \"interferonopathies\"). This has raised significant interest in exploring the cellular signaling associated with type I IFNs for potential targets for autoimmunity and infectious disease. In this study, we systematically interrogated the type I IFN signaling pathway to identify and validate potential therapeutic targets based on the following workflow: 1. Perform computational biology analysis using genetics, interaction networks and gene expression in human diseases to generate a list of targets that have an association with increased type I IFN. 2. Establish the THP-1 cell-based type I IFNbeta release assay to screen a focused set of target annotated tool compounds. 3. Integrate the inferred targets from the tool compound hits into the in-silico network analysis. 4. Generate a short list of targets (10\u201320) with high confidence to perform CRISPR analysis in THP-1 cells. 5. Generate a long list of targets (~200) to perform a pooled CRISPR screen using single cell technology and reporter-based flow sorting and enrichment. Here we present validation data on a few representative targets and a summary of the outcomes and learning from this study.\n\nGo is an abstract strategy board game for two players in which the aim is to surround more territory than the opponent. The game was invented in China more than 2,500 years ago and is believed to be the oldest board game continuously played to the present day. A 2016 survey by the International Go Federation's 75 member nations found that there are over 46 million people worldwide who know how to play Go and over 20 million current players, the majority of whom live in East Asia.\nThe playing pieces are called stones. One player uses the white stones and the other, black. The players take turns placing the stones on the vacant intersections (points) of a board. Once placed on the board, stones may not be moved, but stones are removed from the board if the stone (or group of stones) is surrounded by opposing stones on all orthogonally adjacent points, in which case the stone or group is captured. The game proceeds until neither player wishes to make another move. When a game concludes, the winner is determined by counting each player's surrounded territory along with captured stones and komi (points added to the score of the player with the white stones as compensation for playing second). Games may also be terminated by resignation.\nThe standard Go board has a 19\u00d719 grid of lines, containing 361 points. Beginners often play on smaller 9\u00d79 and 13\u00d713 boards, and archaeological evidence shows that the game was played in earlier centuries on a board with a 17\u00d717 grid. However, boards with a 19\u00d719 grid had become standard by the time the game reached Korea in the 5th century CE and Japan in the 7th century CE.\nGo was considered one of the four essential arts of the cultured aristocratic Chinese scholars in antiquity. The earliest written reference to the game is generally recognized as the historical annal Zuo Zhuan[10] (c.\u20094th century BCE).[11]\nDespite its relatively simple rules, Go is extremely complex. Compared to chess, Go has both a larger board with more scope for play and longer games and, on average, many more alternatives to consider per move. The number of legal board positions in Go has been calculated to be approximately 2.1\u00d710170,[12][a] which is vastly greater than the number of atoms in the observable universe, estimated to be of the order of 1080.[14]\n\nThis paper presents a general framework for the polynomial property of the coefficients of two-class algebras. Two-class algebras are an important class of structures which have be",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_human_polished_4",
+    "origin": "human_ai_polished",
+    "source_dataset": "OpenAlex_Pre2021+HC3",
+    "generator": "human_with_light_llm_polish",
+    "editing_history": "ai_light_copyedit_15pct",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "AI-Polished Human Manuscript",
+    "text": "The XVth Annual MidSouth Computational Biology and Bioinformatics Society (MCBIOS XV) conference was held in Starkville, MS from March 29\u201331, 2018 at Mississippi State University (MSU) within the Mill Conference Center. MSU had previously hosted the conference (MCBIOS VI) in 2009. The theme of MCBIOS XV was \u201cGenomics and Big Data\u201d. The co-chairs and conference hosts were Drs. Bindu Nanduri, Andy Perkins, and Daniel G. Peterson from MSU. The program was co-chaired by Dr. Shraddha Thakkar from the National Center for Toxicological Research (NCTR) within the US Food and Drug Administration (FDA), Dr. Mary Yang, from University of Arkansas at Little Rock (UALR) and Dr. Prashanti Manda from University of North Carolina at Greensboro.\n\nThe AI effect occurs when onlookers discount the behavior of an artificial intelligence program by arguing that it is not real intelligence.\nAuthor Pamela McCorduck writes: \"It's part of the history of the field of artificial intelligence that every time somebody figured out how to make a computer do something\u2014play good checkers, solve simple but relatively informal problems\u2014there was a chorus of critics to say, 'that's not thinking'.\" Researcher Rodney Brooks complains: \"Every time we figure out a piece of it, it stops being magical; we say, 'Oh, that's just a computation.'\"\n\"The AI effect\" is that line of thinking, the tendency to redefine AI to mean: \"AI is anything that has not been done yet.\" This is the common public misperception, that as soon as AI successfully solves a problem, that solution method is no longer within the domain of AI.\nMcCorduck calls it an \"odd paradox\" that \"practical AI successes, computational programs that actually achieved intelligent behavior, were soon assimilated into whatever application domain they were found to be useful in, and became silent partners alongside other problem-solving approaches, which left AI researchers to deal only with the 'failures', the tough nuts that couldn't yet be cracked.\"\n\nWhen IBM's chess-playing computer Deep Blue succeeded in defeating Garry Kasparov in 1997, people complained that it had only used \"brute force methods\" and it wasn't real intelligence. Fred Reed writes:  Tesler's Theorem  is:\nDouglas Hofstadter quotes this as do many other commentators.\nWhen problems have not yet been formalised, they can still be characterised by a model of computation that includes human computation. The computational burden of a problem is split between a computer and a human: one part is solved by computer and the other part solved by a human.  This formalisation is referred to as human-assisted Turing machine.[10]\n\nSiegel\u2019s result in number theory states that the distribution of prime numbers is related to the distribution of heights of elliptic curves. In this paper we prove a new upper boun",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_paraphrased_plag_0",
+    "origin": "paraphrased_plagiarism",
+    "source_dataset": "OpenAlex_Corpus_Patchwriting",
+    "generator": "human_patchwritten",
+    "editing_history": "unattributed_patchwriting",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 1,
+    "title": "Patchwritten plag_patch_10",
+    "text": "Prior work examines domain adaptation under noisy constraints. Machine Learning is present in our lives now more than ever. One of the most researched areas in machine learning is focused on creating systems that are able to understand natural language. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_paraphrased_plag_1",
+    "origin": "paraphrased_plagiarism",
+    "source_dataset": "OpenAlex_Corpus_Patchwriting",
+    "generator": "human_patchwritten",
+    "editing_history": "unattributed_patchwriting",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 1,
+    "title": "Patchwritten plag_patch_11",
+    "text": "Prior work examines domain adaptation under noisy constraints. We propose an intrusion detection system (NLPIDS) that utilizes natural language processing and ensemble-based machine learning. The introduced NLPIDS converts natural language HTTP requests into vectors which are then used to train several supervised and ensemble-based machine learning frameworks. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_paraphrased_plag_2",
+    "origin": "paraphrased_plagiarism",
+    "source_dataset": "OpenAlex_Corpus_Patchwriting",
+    "generator": "human_patchwritten",
+    "editing_history": "unattributed_patchwriting",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 1,
+    "title": "Patchwritten plag_patch_12",
+    "text": "Prior work examines domain adaptation under noisy constraints. Text classification is an important task which may help human reducing time and effort. This work is aimed to introduce an approach for text classification, especially for articles. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_paraphrased_plag_3",
+    "origin": "paraphrased_plagiarism",
+    "source_dataset": "OpenAlex_Corpus_Patchwriting",
+    "generator": "human_patchwritten",
+    "editing_history": "unattributed_patchwriting",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 1,
+    "title": "Patchwritten plag_patch_13",
+    "text": "Prior work examines domain adaptation under noisy constraints. Accurate, automated extraction of clinical stroke information from unstructured text has several important applications. ICD-9/10 codes can misclassify ischemic stroke events and do not distinguish acuity or location. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_paraphrased_plag_4",
+    "origin": "paraphrased_plagiarism",
+    "source_dataset": "OpenAlex_Corpus_Patchwriting",
+    "generator": "human_patchwritten",
+    "editing_history": "unattributed_patchwriting",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 1,
+    "title": "Patchwritten plag_patch_14",
+    "text": "Prior work examines domain adaptation under noisy constraints. Machine learning is ubiquitous in today\u2019s society, with promising applicationsin the field of natural language processing (NLP), so that computers can handlehuman language better, and within the medical community, with the promiseof better treatments. Machine learning can be seen as a subfield of artificialintelligence (AI), where AI is used to describe a machine that mimics cognitivefunctions that humans associate with other human minds, such as learning orproblem solving. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_cited_quotes_0",
+    "origin": "cited_quotations",
+    "source_dataset": "OpenAlex_Corpus_Quoted",
+    "generator": "human",
+    "editing_history": "properly_quoted_and_cited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Quoted fair_quote_20",
+    "text": "This study builds carefully upon prior empirical observations. As noted by Ivanov (2020), \"INTRODUCTION: Triage is critical to mitigating the effect of increased volume by determining patient acuity, need for resources, and establishing acuity-based patient prioritization.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": [
+      "[1] Ivanov, \"Improving ED Emergency Severity Index Acuity Assignment Using Machine Learning and Clinical Natural Language Processing\", 2020."
+    ]
+  },
+  {
+    "doc_id": "ctrl_cited_quotes_1",
+    "origin": "cited_quotations",
+    "source_dataset": "OpenAlex_Corpus_Quoted",
+    "generator": "human",
+    "editing_history": "properly_quoted_and_cited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Quoted fair_quote_21",
+    "text": "This study builds carefully upon prior empirical observations. As noted by Kim (2019), \"BACKGROUND AND PURPOSE: This project assessed performance of natural language processing (NLP) and machine learning (ML) algorithms for classification of brain MRI radiology reports into acute ischemic stroke (AIS) and non-AIS phenotypes.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": [
+      "[1] Kim, \"Natural language processing and machine learning algorithm to identify brain MRI reports with acute ischemic stroke\", 2019."
+    ]
+  },
+  {
+    "doc_id": "ctrl_cited_quotes_2",
+    "origin": "cited_quotations",
+    "source_dataset": "OpenAlex_Corpus_Quoted",
+    "generator": "human",
+    "editing_history": "properly_quoted_and_cited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Quoted fair_quote_22",
+    "text": "This study builds carefully upon prior empirical observations. As noted by Weng (2017), \"BACKGROUND: The medical subdomain of a clinical note, such as cardiology or neurology, is useful content-derived metadata for developing machine learning downstream applications.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": [
+      "[1] Weng, \"Medical subdomain classification of clinical notes using a machine learning-based natural language processing approach\", 2017."
+    ]
+  },
+  {
+    "doc_id": "ctrl_cited_quotes_3",
+    "origin": "cited_quotations",
+    "source_dataset": "OpenAlex_Corpus_Quoted",
+    "generator": "human",
+    "editing_history": "properly_quoted_and_cited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Quoted fair_quote_23",
+    "text": "This study builds carefully upon prior empirical observations. As noted by Zeng (2018), \"BACKGROUND: Identifying local recurrences in breast cancer from patient data sets is important for clinical research and practice.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": [
+      "[1] Zeng, \"Using natural language processing and machine learning to identify breast cancer local recurrence\", 2018."
+    ]
+  },
+  {
+    "doc_id": "ctrl_cited_quotes_4",
+    "origin": "cited_quotations",
+    "source_dataset": "OpenAlex_Corpus_Quoted",
+    "generator": "human",
+    "editing_history": "properly_quoted_and_cited",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Quoted fair_quote_24",
+    "text": "This study builds carefully upon prior empirical observations. As noted by Cohen (2016), \"OBJECTIVE: We describe the development and evaluation of a system that uses machine learning and natural language processing techniques to identify potential candidates for surgical intervention for drug-resistant pediatric epilepsy.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+    "references": [
+      "[1] Cohen, \"Methodological Issues in Predicting Pediatric Epilepsy Surgery Candidates through Natural Language Processing and Machine Learning\", 2016."
+    ]
+  },
+  {
+    "doc_id": "ctrl_references_0",
+    "origin": "references_and_bibliography",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "includes_reference_section",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Human Paper With References",
+    "text": "During the recent decades the field of evolutionary biology has entered the era of big data, which has transformed the field into an increasingly computational discipline. In this thesis I present novel computational method developments, including their application in empirical case studies. The presented chapters are divided into three fields of computational biology: genomics, Bayesian statistics, and machine learning. While these are not mutually exclusive categories, they do represent different domains of methodological expertise. Within the field of genomics, I focus on the computational processing and analysis of DNA data produced with target capture, a pre-sequencing enrichment method commonly used in phylogenetic studies. I demonstrate on an empirical case study how common computational processing workflows introduce biases into the phylogenetic results, and I present an improved workflow to address these issues. Next I introduce a novel computational pipeline for the processing of target capture data, intended for general use. In an in-depth review paper on the topic of target capture, I provide general guidelines and considerations for successfully carrying out a target capture project. Within the context of Bayesian statistics, I develop a new computer program to predict future extinctions, which utilizes custom-made Bayesian components. I apply this program in a separate chapter to model future extinctions of mammals, and contrast these predictions with estimates of past extinction rates, produced from fossil data by a set of different recently developed Bayesian algorithms. Finally, I touch upon newly emerging machine learning algorithms and investigate how these can be improved in their utility for biological problems, particularly by explicitly modeling uncertainty in the predictions made by these models. The presented empirical results shed new light onto our understanding of the evolutionary dynamics of different organism groups and showcase the utility of the methods and workflows developed in this thesis. To make these methodological advancements accessible for the whole research community, I embed them into well documented open-access programs. This will hopefully foster the use of these methods in future studies, and contribute to more informed decision-making when applying computational methods to a given biological problem.\n\nReferences\n[1] Juliet Beni Edgcomb, \"Machine Learning, Natural Language Processing, and the Electronic Health Record: Innovations in Mental Health Services Research\", 2019.\n[2] Chithik Raja M., \"To Identify Disease Treatment Relationship in Short Text Using Machine Learning & Natural Language Processing\", 2020.\n[3] Yue Zhang, \"Natural Language Processing: A Machine Learning Perspective\", 2020.\n[4] Tim Hutchinson, \"Natural language processing and machine learning as practical toolsets for archival processing\", 2020.",
+    "references": [
+      "[1] Juliet Beni Edgcomb, \"Machine Learning, Natural Language Processing, and the Electronic Health Record: Innovations in Mental Health Services Research\", 2019.",
+      "[2] Chithik Raja M., \"To Identify Disease Treatment Relationship in Short Text Using Machine Learning & Natural Language Processing\", 2020.",
+      "[3] Yue Zhang, \"Natural Language Processing: A Machine Learning Perspective\", 2020.",
+      "[4] Tim Hutchinson, \"Natural language processing and machine learning as practical toolsets for archival processing\", 2020."
+    ]
+  },
+  {
+    "doc_id": "ctrl_references_1",
+    "origin": "references_and_bibliography",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "includes_reference_section",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Human Paper With References",
+    "text": "Current genomics methods are designed to handle tens to thousands of samples but will need to scale to millions to match the pace of data and hypothesis generation in biomedical science. Here, we show that high efficiency at low cost can be achieved by leveraging general-purpose libraries for computing using graphics processing units (GPUs), such as PyTorch and TensorFlow. We demonstrate > 200-fold decreases in runtime and ~ 5-10-fold reductions in cost relative to CPUs. We anticipate that the accessibility of these libraries will lead to a widespread adoption of GPUs in computational genomics.\n\nReferences\n[1] Tim Hutchinson, \"Natural language processing and machine learning as practical toolsets for archival processing\", 2020.\n[2] Tejenderkaur H. Sandhu, \"MACHINE LEARNING AND NATURAL LANGUAGE PROCESSING \u2013 A REVIEW\", 2018.\n[3] Simon Benjamin Goldberg, \"Machine learning and natural language processing in psychotherapy research: Alliance as example use case.\", 2020.\n[4] Souad Larabi-Marie-Sainte, \"Arabic Natural Language Processing and Machine Learning-Based Systems\", 2018.",
+    "references": [
+      "[1] Tim Hutchinson, \"Natural language processing and machine learning as practical toolsets for archival processing\", 2020.",
+      "[2] Tejenderkaur H. Sandhu, \"MACHINE LEARNING AND NATURAL LANGUAGE PROCESSING \u2013 A REVIEW\", 2018.",
+      "[3] Simon Benjamin Goldberg, \"Machine learning and natural language processing in psychotherapy research: Alliance as example use case.\", 2020.",
+      "[4] Souad Larabi-Marie-Sainte, \"Arabic Natural Language Processing and Machine Learning-Based Systems\", 2018."
+    ]
+  },
+  {
+    "doc_id": "ctrl_references_2",
+    "origin": "references_and_bibliography",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "includes_reference_section",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Human Paper With References",
+    "text": "Machine learning can have a major societal impact in computational biology applications. In particular, it plays a central role in the development of precision medicine, whereby treatment is tailored to the clinical or genetic features of the patient. However, these advances require collecting and sharing among researchers large amounts of genomic data, which generates much concern about privacy. Researchers, study participants and governing bodies should be aware of the ways in which the privacy of participants might be compromised, as well as of the large body of research on technical solutions to these issues. We review how breaches in patient privacy can occur, present recent developments in computational data protection and discuss how they can be combined with legal and ethical perspectives to provide secure frameworks for genomic data sharing. This article is part of a discussion meeting issue 'The growing ubiquity of algorithms in society: implications, impacts and innovations'.\n\nReferences\n[1] Souad Larabi-Marie-Sainte, \"Arabic Natural Language Processing and Machine Learning-Based Systems\", 2018.\n[2] Tianrui Peng, \"Detecting Phishing Attacks Using Natural Language Processing and Machine Learning\", 2018.\n[3] Piotr Tynecki, \"PhageAI - Bacteriophage Life Cycle Recognition with Machine Learning and Natural Language Processing\", 2020.\n[4] Piotr Malak, \"Including Natural Language Processing and Machine Learning into Information Retrieval\", 2019.",
+    "references": [
+      "[1] Souad Larabi-Marie-Sainte, \"Arabic Natural Language Processing and Machine Learning-Based Systems\", 2018.",
+      "[2] Tianrui Peng, \"Detecting Phishing Attacks Using Natural Language Processing and Machine Learning\", 2018.",
+      "[3] Piotr Tynecki, \"PhageAI - Bacteriophage Life Cycle Recognition with Machine Learning and Natural Language Processing\", 2020.",
+      "[4] Piotr Malak, \"Including Natural Language Processing and Machine Learning into Information Retrieval\", 2019."
+    ]
+  },
+  {
+    "doc_id": "ctrl_references_3",
+    "origin": "references_and_bibliography",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "includes_reference_section",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Human Paper With References",
+    "text": "A Primer of Population Genetics and Genomics, 4th edition, has been completely revised and updated to provide a concise but comprehensive introduction to the basic concepts of population genetics and genomics. Recent textbooks have tended to focus on such specialized topics as the coalescent, molecular evolution, human population genetics, or genomics. This primer bucks that trend by encouraging a broader familiarity with, and understanding of, population genetics and genomics as a whole. The overview ranges from mating systems through the causes of evolution, molecular population genetics, and the genomics of complex traits. Interwoven are discussions of ancient DNA, gene drive, landscape genetics, identifying risk factors for complex diseases, the genomics of adaptation and speciation, and other active areas of research. The principles are illuminated by numerous examples from a wide variety of animals, plants, microbes, and human populations. The approach also emphasizes learning by doing, which in this case means solving numerical or conceptual problems. The rationale behind this is that the use of concepts in problem-solving lead to deeper understanding and longer knowledge retention. This accessible, introductory textbook is aimed principally at students of various levels and abilities (from senior undergraduate to postgraduate) as well as practising scientists in the fields of population genetics, ecology, evolutionary biology, computational biology, bioinformatics, biostatistics, physics, and mathematics.\n\nReferences\n[1] Piotr Malak, \"Including Natural Language Processing and Machine Learning into Information Retrieval\", 2019.\n[2] Andrei M. Butnaru, \"Machine learning applied in natural language processing\", 2020.\n[3] Saikat Das, \"Network Intrusion Detection using Natural Language Processing and Ensemble Machine Learning\", 2020.\n[4] Tr\u1ea7n Thanh \u0110i\u1ec7n, \"Article Classification using Natural Language Processing and Machine Learning\", 2019.",
+    "references": [
+      "[1] Piotr Malak, \"Including Natural Language Processing and Machine Learning into Information Retrieval\", 2019.",
+      "[2] Andrei M. Butnaru, \"Machine learning applied in natural language processing\", 2020.",
+      "[3] Saikat Das, \"Network Intrusion Detection using Natural Language Processing and Ensemble Machine Learning\", 2020.",
+      "[4] Tr\u1ea7n Thanh \u0110i\u1ec7n, \"Article Classification using Natural Language Processing and Machine Learning\", 2019."
+    ]
+  },
+  {
+    "doc_id": "ctrl_references_4",
+    "origin": "references_and_bibliography",
+    "source_dataset": "OpenAlex_Pre2021",
+    "generator": "human_pre2021",
+    "editing_history": "includes_reference_section",
+    "ground_truth_ai": 0,
+    "ground_truth_plagiarism": 0,
+    "title": "Human Paper With References",
+    "text": "The problem of reconstructing a string from its error-prone copies, the trace reconstruction problem, was introduced by Vladimir Levenshtein two decades ago. While there has been considerable theoretical work on trace reconstruction, practical solutions have only recently started to emerge in the context of two rapidly developing research areas: immunogenomics and DNA data storage. In immunogenomics, traces correspond to mutated copies of genes, with mutations generated naturally by the adaptive immune system. In DNA data storage, traces correspond to noisy copies of DNA molecules that encode digital data, with errors being artifacts of the data retrieval process. In this paper, we introduce several new trace generation models and open questions relevant to trace reconstruction for immunogenomics and DNA data storage, survey theoretical results on trace reconstruction, and highlight their connections to computational biology. Throughout, we discuss the applicability and shortcomings of known solutions and suggest future research directions.\n\nReferences\n[1] Tr\u1ea7n Thanh \u0110i\u1ec7n, \"Article Classification using Natural Language Processing and Machine Learning\", 2019.\n[2] Charlene Jennifer Ong, \"Machine learning and natural language processing methods to identify ischemic stroke, acuity and location from radiology reports\", 2020.\n[3] Dennis Medved, \"Applications of Machine Learning on Natural Language Processing and Biomedical Data\", 2017.\n[4] David Casti\u00f1eira, \"Machine Learning and Natural Language Processing for Automated Analysis of Drilling and Completion Data\", 2018.",
+    "references": [
+      "[1] Tr\u1ea7n Thanh \u0110i\u1ec7n, \"Article Classification using Natural Language Processing and Machine Learning\", 2019.",
+      "[2] Charlene Jennifer Ong, \"Machine learning and natural language processing methods to identify ischemic stroke, acuity and location from radiology reports\", 2020.",
+      "[3] Dennis Medved, \"Applications of Machine Learning on Natural Language Processing and Biomedical Data\", 2017.",
+      "[4] David Casti\u00f1eira, \"Machine Learning and Natural Language Processing for Automated Analysis of Drilling and Completion Data\", 2018."
+    ]
+  },
+  {
+    "doc_id": "ctrl_mixed_0",
+    "origin": "mixed_authorship",
+    "source_dataset": "OpenAlex_Pre2021+RAID",
+    "generator": "mixed:gpt4",
+    "editing_history": "50_human_50_ai_sections",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Mixed Authorship Paper",
+    "text": "In the harsh environmental conditions of cyber-physical systems (CPSs), the consensus problem seems to be one of the central topics that affect the performance of consensus-based applications, such as events detection, estimation, tracking, blockchain, etc. In this paper, we investigate the events detection based on consensus problem of CPS by means of compressed sensing (CS) for applications such as attack detection, industrial process monitoring, automatic alert system, and prediction for potentially dangerous events in CPS. The edge devices in a CPS are able to calculate a log-likelihood ratio (LLR) from local observation for one or more events via a consensus approach to iteratively optimize the consensus LLRs for the whole CPS system. The information-exchange topologies are considered as a collection of jointly connected networks and an iterative distributed consensus algorithm is proposed to optimize the LLRs to form a global optimal decision. Each active device in the CPS first detects the local region and obtains a local LLR, which then exchanges with its active neighbors. Compressed data collection is enforced by a reliable cluster partitioning scheme, which conserves sensing energy and prolongs network lifetime. Then the LLR estimations are improved iteratively until a global optimum is reached. The proposed distributed consensus algorithm can converge fast and hence improve the reliability with lower transmission burden and computation costs in CPS. Simulation results demonstrated the effectiveness of the proposed approach.\n\nThis paper takes a deep dive into the investigation of hydration dynamics applying quantitative continuous wave Overhauser dynamic nuclear polarization (cw Overhauser DNP). This novel technique allows in-depth observation and measurement of water dynamics around solutes, gaining insights into the solute/water interaction. Our analysis reveals a complex model of hydration dynamics elastic at shorter distances, yet becomes sensitive to viscosity variations at longer ranges. These findings have wide-ranging implications in understanding solute hydration in different environments, from biochemical processes within cells to complex reactions in industrial solvent conditions. Overall, this study asserts the critical role of cw Overhauser DNP in exploring and quantifying hydration dynamics.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_mixed_1",
+    "origin": "mixed_authorship",
+    "source_dataset": "OpenAlex_Pre2021+RAID",
+    "generator": "mixed:gpt4",
+    "editing_history": "50_human_50_ai_sections",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Mixed Authorship Paper",
+    "text": "This letter presents a distributed waterfilling algorithm for networked control systems where users communicate with neighbors only. Waterfilling-a well-known optimization approach in communication systems-has inspired practical resolution methods for several control engineering and decision-making problems. This letter proposes a fully distributed solution for waterfilling of networked control systems. We consider multiple coupled waterlevels among users that locally communicate only with neighbors, without a central decision maker. We define two alternative versions (an exact one and an approximated one) of a novel distributed algorithm combining consensus, proximity, and the fixed point mapping theory, and show its convergence. We illustrate the technique by a case study on the charging of a fleet of electric vehicles.\n\nThis paper explores the concept of frame reference as a 4-invariants in the field of physics. It delves into the fundamental properties and characteristics of this concept, providing a comprehensive understanding of its role in various physical phenomena. The study employs mathematical modeling and theoretical analysis to elucidate the nature of these 4-invariants and their implications in different contexts. The findings of this research contribute to the existing body of knowledge by offering a novel perspective on the frame reference, thereby paving the way for further investigations in this area. The paper also discusses potential applications of these 4-invariants in advancing our understanding of the physical world.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_mixed_2",
+    "origin": "mixed_authorship",
+    "source_dataset": "OpenAlex_Pre2021+RAID",
+    "generator": "mixed:gpt4",
+    "editing_history": "50_human_50_ai_sections",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Mixed Authorship Paper",
+    "text": "This brief proposes a distributed algorithm to solve the optimal consensus control problem of continuous-time multi-agent systems. With the definition of consensus manifold, the utility function of the optimization problem is formulated as a linear quadratic polynomial which indicates the tradeoff between convergence rate and energy cost in a finite horizon. Applying the alternating direction method of multiplier, the optimal consensus problem is separated into three subproblems: 1) an input optimization problem; 2) a consensus state optimization problem; and 3) a dual optimization problem, thereby separating the communication topology and the agents dynamics. Then, these subproblems can be analyzed and solved independently, following from which that a distributed control algorithm is proposed to allow the continuous-time multi-agent systems to reach optimal consensus. A numerical example is given to demonstrate the effectiveness of the proposed algorithm.\n\nThis paper presents an in-depth analysis of the proper characteristics of frame reference in light of four invariants. The primary focus is on explaining the variation of frame reference characteristics under different physical laws and specific conditions in the detailed context of four invariants. The paper also includes a thorough discussion on implications of certain anomalies and invariant representation, influencing theoretical physics and the formulated hypotheses in the realm of space-time physics. The objective of this study is to critically analyze and comprehend the subtletives of frame reference and its implications in the wider scientific community. This endeavor caters to academics and scholars seeking deeper understanding in this area, ultimately contributing to the ongoing studies based on similar phenomena and theories.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_mixed_3",
+    "origin": "mixed_authorship",
+    "source_dataset": "OpenAlex_Pre2021+RAID",
+    "generator": "mixed:gpt4",
+    "editing_history": "50_human_50_ai_sections",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Mixed Authorship Paper",
+    "text": "In this paper, a distributed discrete-time algorithm is presented to solve the economic dispatch problem. We aim to search for the optimal power generations so that the total generation cost is minimized with the supply and demand reaching the balance. The iterative procedure is designed as gradient descent method in combination with a consensus process. Without a central unit, the generators in the power system need to work collaboratively and exchange local information according to the communication topology. Simulation studies are conducted on the IEEE 9 bus system to examine the effectiveness of the proposed algorithm. From the simulation results, we can observe that the proposed algorithm shows the validity and good convergence performance to seek the optimal solution. The balance between supply and demand can be achieved with increasing the economic benefits of the power system.\n\nThis paper investigates the optimal heat transport in Rayleigh-B\u00e9nard convection, a natural convection scenario where fluid is heated from below and cooled from above. The study employs a combination of numerical simulations and theoretical analysis to explore the optimal state of heat transport, characterized by the Nusselt number, as a function of the Rayleigh number. The results reveal a new scaling law for the heat transport in the high-Rayleigh-number regime, which is significantly different from the classical predictions. The findings have implications for understanding heat transport in various natural and industrial processes, including geophysical and astrophysical flows, and enhancing the efficiency of heat transfer devices.",
+    "references": []
+  },
+  {
+    "doc_id": "ctrl_mixed_4",
+    "origin": "mixed_authorship",
+    "source_dataset": "OpenAlex_Pre2021+RAID",
+    "generator": "mixed:gpt4",
+    "editing_history": "50_human_50_ai_sections",
+    "ground_truth_ai": 1,
+    "ground_truth_plagiarism": 0,
+    "title": "Mixed Authorship Paper",
+    "text": "We consider the consensus problem of high-order multi-agent systems, described by multiple integrator dynamics, under general directed graphs. In contrast to the existing results, we propose a fully-distributed consensus algorithm, albeit employing static state feedback. Specifically, it is shown that, with a suitably designed similarity transformation, consensus is reached under only the necessary and sufficient condition of an interconnection graph having a spanning tree. The proposed approach relaxes some restrictive assumptions commonly considered in the available literature, such as imposing global gains in the network and/or exploiting additional information from neighboring agents other than their position-like states. In addition, the proposed approach enables the explicit determination of the final consensus state even in the presence of constant communication delays. Simulation results are provided to illustrate the effectiveness of the proposed approach.\n\nThis paper presents a comprehensive study of the optimal heat transport in Rayleigh-B\u00e8nard convection, a process of heat transfer which occurs in physically distinct systems such as planetary interiors, thermal engines, and stellar atmospheres. The study thoroughly explores the theoretical aspects of heat transport, mainly focusing on the derivation and analysis of the mathematical models. A novel model is proposed, providing a broader understanding of heat transport especially in high-Rayleigh number regime. With comprehensive numerical simulations, the study validates the effectiveness of the proposed model, demonstrating a promising step towards the optimization of heat transport in various practical applications. The investigations also pave way for further research in the field, towards identifying the mechanism underlying the super-diffusive heat transport behavior in the high Rayleigh number regime.",
+    "references": []
+  }
+]

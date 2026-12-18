@@ -1,0 +1,1446 @@
+{
+  "corpus_sources": [
+    {
+      "source_id": "oa_pre2021_0_0",
+      "title": "Machine Learning, Natural Language Processing, and the Electronic Health Record: Innovations in Mental Health Services Research",
+      "authors": [
+        "Juliet Beni Edgcomb",
+        "Bonnie T. Zima"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1176/appi.ps.201800401",
+      "text": "An unprecedented amount of clinical information is now available via electronic health records (EHRs). These massive data sets have stimulated opportunities to adapt computational approaches to track and identify target areas for quality improvement in mental health care. In this column, three key areas of EHR data science are described: EHR phenotyping, natural language processing, and predictive modeling. For each of these computational approaches, case examples are provided to illustrate their role in mental health services research. Together, adaptation of these methods underscores the need for standardization and transparency while recognizing the opportunities and challenges ahead."
+    },
+    {
+      "source_id": "oa_pre2021_0_1",
+      "title": "To Identify Disease Treatment Relationship in Short Text Using Machine Learning & Natural Language Processing",
+      "authors": [
+        "Chithik Raja M.",
+        "D. Sai Hassan",
+        "P. Sai Teja"
+      ],
+      "year": 2020,
+      "doi": "",
+      "text": "Due to advancements in medical domain automatic learning has gained quality within the fields of medical call support, extraction of medical data and complete health management. Victimization Machine Learning (hereafter, ML) and language process (hereafter, NLP) we are able to create the tending field a lot of economical and reliable. This paper describes however millilitre and informatics will be used for extracting data from printed medical papers. It extracts the sentences that mention diseases and coverings and identifies the link between them. This technology once place into significant U.S.A.e leads us to discovery of a lot of data regarding ourselves, our environments and conjointly the devices we tend to use. This will be achieved through assortment of knowledge of activities through devices like good phones and different personal devices. This work is intended by the requirement to erase or a minimum of lower the complexness and difficulties close integration of knowledge nonheritable from completely different domains. This will be additional wont to enhance information capturing, protective privileged info and its sources, search, sharing, analytics and so enhance its use for additional analysis and studies. The emergence of huge information could be a results of living in societies that makes increasing use of knowledge intensive technologies."
+    },
+    {
+      "source_id": "oa_pre2021_0_3",
+      "title": "Natural Language Processing: A Machine Learning Perspective",
+      "authors": [
+        "Yue Zhang",
+        "Zhiyang Teng"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1017/9781108332873",
+      "text": "With a machine learning approach and less focus on linguistic details, this gentle introduction to natural language processing develops fundamental mathematical and deep learning models for NLP under a unified framework. NLP problems are systematically organised by their machine learning nature, including classification, sequence labelling, and sequence-to-sequence problems. Topics covered include statistical machine learning and deep learning models, text classification and structured prediction models, generative and discriminative models, supervised and unsupervised learning with latent variables, neural networks, and transition-based methods. Rich connections are drawn between concepts throughout the book, equipping students with the tools needed to establish a deep understanding of NLP solutions, adapt existing models, and confidently develop innovative models of their own. Featuring a host of examples, intuition, and end of chapter exercises, plus sample code available as an online resource, this textbook is an invaluable tool for the upper undergraduate and graduate student."
+    },
+    {
+      "source_id": "oa_pre2021_0_4",
+      "title": "Natural language processing and machine learning as practical toolsets for archival processing",
+      "authors": [
+        "Tim Hutchinson"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1108/rmj-09-2019-0055",
+      "text": "Purpose This study aims to provide an overview of recent efforts relating to natural language processing (NLP) and machine learning applied to archival processing, particularly appraisal and sensitivity reviews, and propose functional requirements and workflow considerations for transitioning from experimental to operational use of these tools. Design/methodology/approach The paper has four main sections. 1) A short overview of the NLP and machine learning concepts referenced in the paper. 2) A review of the literature reporting on NLP and machine learning applied to archival processes. 3) An overview and commentary on key existing and developing tools that use NLP or machine learning techniques for archives. 4) This review and analysis will inform a discussion of functional requirements and workflow considerations for NLP and machine learning tools for archival processing. Findings Applications for processing e-mail have received the most attention so far, although most initiatives have been experimental or project based. It now seems feasible to branch out to develop more generalized tools for born-digital, unstructured records. Effective NLP and machine learning tools for archival processing should be usable, interoperable, flexible, iterative and configurable. Originality/value Most implementations of NLP for archives have been experimental or project based. The main exception that has moved into production is ePADD, which includes robust NLP features through its named entity recognition module. This paper takes a broader view, assessing the prospects and possible directions for integrating NLP tools and techniques into archival workflows."
+    },
+    {
+      "source_id": "oa_pre2021_0_5",
+      "title": "MACHINE LEARNING AND NATURAL LANGUAGE PROCESSING \u2013 A REVIEW",
+      "authors": [
+        "Tejenderkaur H. Sandhu"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.26483/ijarcs.v9i2.5799",
+      "text": "Machine Learning is the part or subset of Artificial Intelligence (AI) that uses computerized reasoning and studies and estimates how to perform the task using the previous inputs and experiences to solve the task without being unequivocally modified. Natural Language Processing is a subset branch of Artificial Intelligence (AI) that mainly tries to build the system that can understand human language and generate and analyze output. This paper describes what these two concepts consists of and how they acts intelligently for performing tasks."
+    },
+    {
+      "source_id": "oa_pre2021_0_6",
+      "title": "Machine learning and natural language processing in psychotherapy research: Alliance as example use case.",
+      "authors": [
+        "Simon Benjamin Goldberg",
+        "Nikolaos Flemotomos",
+        "Victor R. Mart\u00ednez",
+        "Michael Tanana"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1037/cou0000382",
+      "text": "Artificial intelligence generally and machine learning specifically have become deeply woven into the lives and technologies of modern life. Machine learning is dramatically changing scientific research and industry and may also hold promise for addressing limitations encountered in mental health care and psychotherapy. The current paper introduces machine learning and natural language processing as related methodologies that may prove valuable for automating the assessment of meaningful aspects of treatment. Prediction of therapeutic alliance from session recordings is used as a case in point. Recordings from 1,235 sessions of 386 clients seen by 40 therapists at a university counseling center were processed using automatic speech recognition software. Machine learning algorithms learned associations between client ratings of therapeutic alliance exclusively from session linguistic content. Using a portion of the data to train the model, machine learning algorithms modestly predicted alliance ratings from session content in an independent test set (Spearman's \u03c1 = .15, p < .001). These results highlight the potential to harness natural language processing and machine learning to predict a key psychotherapy process variable that is relatively distal from linguistic content. Six practical suggestions for conducting psychotherapy research using machine learning are presented along with several directions for future research. Questions of dissemination and implementation may be particularly important to explore as machine learning improves in its ability to automate assessment of psychotherapy process and outcome. (PsycInfo Database Record (c) 2020 APA, all rights reserved)."
+    },
+    {
+      "source_id": "oa_pre2021_0_8",
+      "title": "Arabic Natural Language Processing and Machine Learning-Based Systems",
+      "authors": [
+        "Souad Larabi-Marie-Sainte",
+        "Nada Alalyani",
+        "Sihaam Alotaibi",
+        "Sanaa Ghouzali"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.1109/access.2018.2890076",
+      "text": "Arabic natural language processing (ANLP) consists of developing techniques and tools that can utilize and analyze the Arabic language in both written and spoken contexts. ANLP makes an important contribution to many existing developed systems. It provides Arabic and non-Arabic speakers with helpful and convenient tools that can be used in different domains. Modern ANLP tools are developed using machine learning (ML) techniques. ML algorithms are widely used in NLP because of their high accuracy rate regardless of the robustness of the data that is used and because of the ease with which they can be implemented. On the other hand, the methodology of ANLP applications based on ML involves several distinct phases. It is, therefore, crucial to recognize and understand these phases in detail as well as the most widely used ML algorithms. This survey discusses this concept in detail, shows the involvement of ML techniques in developing such tools, and identifies well-known techniques used in ANLP. Moreover, this survey discusses the characteristics and complexity of the Arabic language in addition to the importance and needs of ANLP."
+    },
+    {
+      "source_id": "oa_pre2021_0_9",
+      "title": "Detecting Phishing Attacks Using Natural Language Processing and Machine Learning",
+      "authors": [
+        "Tianrui Peng",
+        "Ian G. Harris",
+        "Yuki Sawa"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.1109/icsc.2018.00056",
+      "text": "Phishing attacks are one of the most common and least defended security threats today. We present an approach which uses natural language processing techniques to analyze text and detect inappropriate statements which are indicative of phishing attacks. Our approach is novel compared to previous work because it focuses on the natural language text contained in the attack, performing semantic analysis of the text to detect malicious intent. To demonstrate the effectiveness of our approach, we have evaluated it using a large benchmark set of phishing emails."
+    },
+    {
+      "source_id": "oa_pre2021_0_12",
+      "title": "PhageAI - Bacteriophage Life Cycle Recognition with Machine Learning and Natural Language Processing",
+      "authors": [
+        "Piotr Tynecki",
+        "Arkadiusz Guzi\u0144ski",
+        "Joanna Kazimierczak",
+        "Micha\u0142 Jadczuk"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1101/2020.07.11.198606",
+      "text": "Background As antibiotic resistance is becoming a major problem nowadays in a treatment of infections, bacteriophages (also known as phages) seem to be an alternative. However, to be used in a therapy, their life cycle should be strictly lytic. With the growing popularity of Next Generation Sequencing (NGS) technology, it is possible to gain such information from the genome sequence. A number of tools are available which help to define phage life cycle. However, there is still no unanimous way to deal with this problem, especially in the absence of well-defined open reading frames. To overcome this limitation, a new tool is definitely needed. Results We developed a novel tool, called PhageAI, that allows to access more than 10 000 publicly available bacteriophages and differentiate between their major types of life cycles: lytic and lysogenic. The tool included life cycle classifier which achieved 98.90% accuracy on a validation set and 97.18% average accuracy on a test set. We adopted nucleotide sequences embedding based on the Word2Vec with Ship-gram model and linear Support Vector Machine with 10-fold cross-validation for supervised classification. PhageAI is free of charge and it is available at https://phage.ai/. PhageAI is a REST web service and available as Python package. Conclusions Machine learning and Natural Language Processing allows to extract information from bacteriophages nucleotide sequences for lifecycle prediction tasks. The PhageAI tool classifies phages into either virulent or temperate with a higher accuracy than any existing methods and shares interactive 3D visualization to help interpreting model classification results."
+    },
+    {
+      "source_id": "oa_pre2021_0_14",
+      "title": "Including Natural Language Processing and Machine Learning into Information Retrieval",
+      "authors": [
+        "Piotr Malak",
+        "Artur Ogurek"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.5121/csit.2019.91202",
+      "text": "In current paper we discuss the results of preliminary, but promising, research on including some Natural Language Processing (NLP) and Machine Learning (ML) approaches into Information Retrieval. Classical IR uses indexing and term weighting in order to increase pertinence of answers given to users queries. Such approach allows for matching the meaning, i.e. matching all keywords of the same or very similar meaning as expressed in user query. For most cases this approach is sufficient enough to fulfil user information needs. However indexing and retrieving information over professional language texts brings new challenges as well as new possibilities. One of challenges is different grammar, causing the need of adjusting NLP tools for a given professiolect. One of the possibilities is detecting the context of occurrence of indexed term in the text. In our research we made an attempt to answer the question whether Natural Language Processing approach combined with supervised Machine Learning is capable of detecting contextual features of professional language texts."
+    },
+    {
+      "source_id": "oa_pre2021_0_15",
+      "title": "Machine learning applied in natural language processing",
+      "authors": [
+        "Andrei M. Butnaru"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1145/3451964.3451979",
+      "text": "Machine Learning is present in our lives now more than ever. One of the most researched areas in machine learning is focused on creating systems that are able to understand natural language. Natural language processing is a broad domain, having a vast number of applications with a significant impact in society. In our current era, we rely on tools that can ease our lives. We can search through thousands of documents to find something that we need, but this can take a lot of time. Having a system that can understand a simple query and return only relevant documents is more efficient. Although current approaches are well capable of understanding natural language, there is still space for improvement. This thesis studies multiple natural language processing tasks, presenting approaches on applications such as information retrieval, polarity detection, dialect identification [Butnaru and Ionescu, 2018], automatic essay scoring [Cozma et al., 2018], and methods that can help other systems to understand documents better. Part of the described approaches from this thesis are employing kernel methods, especially string kernels. A method based on string kernels that can determine in what dialect a document is written is presented in this thesis. The approach is treating texts at the character level, extracting features in the form of p -grams of characters, and combining several kernels, including presence bits kernel and intersection kernel. Kernel methods are also presented as a solution for defining the complexity of a specific word. By combining multiple low-level features and high-level semantic features, the approach can find if a non-native speaker of a language can see a word as complicated or not. With one focus on string kernels, this thesis proposes two transductive methods that can improve the results obtained by employing string kernels. One approach suggests using the pairwise string kernel similarities between samples from the training and test sets as features. The other method defines a simple self-training algorithm composed of two iterations. As usual, a classifier is trained over the training data, then is it used to predict the labels of the test samples. In the second iteration, the algorithm adds a predefined number of test samples to the training set for another round of training. These two transductive methods work by adapting the learning method to the test set. A novel cross-dialectal corpus is shown in this thesis. The Moldavian versus Romanian Corpus (MOROCO) [Butnaru and Ionescu, 2019a] contains over 30.000 samples collected from the news domain, split across six categories. Several studies can be employed over this corpus such as binary classification between Romanian and Moldavian samples, intra-dialect multi-class categorization by topic, and cross-dialect multi-class classification by topic. Two baseline approaches are presented for this collection of texts. One method is based on a simple string kernel model. The second approach consists of a character-level deep neural network, which includes several Squeeze-and-Excitation Blocks (SE-blocks). As known at this moment, this is the first time when a SE-block is employed in a natural language processing context. This thesis also presents a method for German Dialect Identification composed on a voting scheme that combines a Character-level Convolutional Neural Network, a Long Short-Term Memory Network, and a model based on String Kernels. Word sense disambiguation is still one of the challenges of the NLP domain. In this context, this thesis tackles this challenge and presents a novel disambiguation algorithm, known as ShowtgunWSD [Butnaru and Ionescu, 2019b]. By treating the global disambiguation problem as multiple local disambiguation problems, ShotgunWSD is capable of determining the sense of the words in an unsupervised and deterministic way, using WordNet as a resource. For this method to work, three functions that can compute the similarity between two words senses are defined. The disambiguation algorithm works as follows. The document is split into multiple windows of words of a specific size for each window. After that, a brute-force algorithm that computes every combination of senses for each word within that window is employed. For every window combination, a score is calculated using one of the three similarity functions. The last step merges the windows using a prefix and suffix matching to form more significant and relevant windows. In the end, the formed windows are ranked by the length and score, and the top ones, based on a voting scheme, will determine the sense for each word. Documents can contain a variable number of words, therefore employing them in machine learning may be hard at times. This thesis presents two novel approaches [Ionescu and Butnaru, 2019] that can represent documents using a finite number of features. Both methods are inspired by computer vision, and they work by first transforming the words within documents to a word representation, such as word2vec. Having words represented in this way, a k-means clustering algorithm can be applied over the words. The centroids of the formed clusters are gathered into a vocabulary. Each word from a document is then represented by the closest centroid from the previously formed vocabulary. To this point, both methods share the same steps. One approach is designed to compute the final representation of a document by calculating the frequency of each centroid found inside it. This method is named Bag of Super Word Embeddings (BOSWE) because each centroid can be viewed as a super word. The second approach presented in this thesis, known as Vector of Locally-Aggregated Word Embeddings (VLAWE), computes the document representation by accumulating the differences between each centroid and each word vector associated with the respective centroid. This thesis also describes a new way to score essays automatically by combining a low-level string kernel model with a high-level semantic feature representation, namely the BOSWE representation. The methods described in this thesis exhibit state-of-the-art performance levels over multiple tasks. One fact to support this claim is that the string kernel method employed for Arabic Dialect Identification obtained the first place, two years in a row at the Fourth and Fifth Workshop on NLP for Similar Languages, Varieties, and Dialects (VarDial). The same string kernel model obtained the fifth place at the German Dialect Identification Closed Shared Task at VarDial Workshop of EACL 2017. Second of all, the Complex Word Identification model scored a third-place at the CWI Shared Task of the BEA-13 of NAACL 2018. Third of all, it is worth to mention that the ShotgunWSD algorithm surpassed the MCS baseline on several datasets. Lastly, the model that combines string kernel and bag of super word embeddings obtained state-of-the-art performance over the Automated Student Assessment Prize dataset."
+    },
+    {
+      "source_id": "oa_pre2021_0_16",
+      "title": "Network Intrusion Detection using Natural Language Processing and Ensemble Machine Learning",
+      "authors": [
+        "Saikat Das",
+        "Mohammad Ashrafuzzaman",
+        "Frederick T. Sheldon",
+        "Sajjan G. Shiva"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1109/ssci47803.2020.9308268",
+      "text": "We propose an intrusion detection system (NLPIDS) that utilizes natural language processing and ensemble-based machine learning. The proposed NLPIDS converts natural language HTTP requests into vectors which are then used to train several supervised and ensemble-based machine learning models. The trained models are then used to detect anomalous traffic. We validated our method using HTTP DATASET CSIC 2010. The results show the efficacy of the NLPIDS by producing better F1-score (0.999) and negligible false alarms (0.007) compared to existing methods. The NLPIDS does not depend on attack methods and feature vectors."
+    },
+    {
+      "source_id": "oa_pre2021_0_17",
+      "title": "Article Classification using Natural Language Processing and Machine Learning",
+      "authors": [
+        "Tr\u1ea7n Thanh \u0110i\u1ec7n",
+        "Bui Huu Loc",
+        "Nguyen Thai-Nghe"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1109/acomp.2019.00019",
+      "text": "Text classification is an important task which may help human reducing time and effort. This work is aimed to propose an approach for text classification, especially for articles. The proposed method can automatically extract information and categorize articles on suitable topics. The input data were pre-processed, extracted, vectorized and classified using machine learning techniques including Support Vector Machines, Na\u00efve Bayes, and k-Nearest Neighbors. The experiments were carried out on two data sets of articles showed that with the accuracy of over 91%, using natural language processing and support vector machines technique proved its feasibility for developing the automatic classification system of articles."
+    },
+    {
+      "source_id": "oa_pre2021_0_18",
+      "title": "Machine learning and natural language processing methods to identify ischemic stroke, acuity and location from radiology reports",
+      "authors": [
+        "Charlene Jennifer Ong",
+        "Agni Orfanoudaki",
+        "Rebecca V. Zhang",
+        "Francois Pierre M. Caprasse"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1371/journal.pone.0234908",
+      "text": "Accurate, automated extraction of clinical stroke information from unstructured text has several important applications. ICD-9/10 codes can misclassify ischemic stroke events and do not distinguish acuity or location. Expeditious, accurate data extraction could provide considerable improvement in identifying stroke in large datasets, triaging critical clinical reports, and quality improvement efforts. In this study, we developed and report a comprehensive framework studying the performance of simple and complex stroke-specific Natural Language Processing (NLP) and Machine Learning (ML) methods to determine presence, location, and acuity of ischemic stroke from radiographic text. We collected 60,564 Computed Tomography and Magnetic Resonance Imaging Radiology reports from 17,864 patients from two large academic medical centers. We used standard techniques to featurize unstructured text and developed neurovascular specific word GloVe embeddings. We trained various binary classification algorithms to identify stroke presence, location, and acuity using 75% of 1,359 expert-labeled reports. We validated our methods internally on the remaining 25% of reports and externally on 500 radiology reports from an entirely separate academic institution. In our internal population, GloVe word embeddings paired with deep learning (Recurrent Neural Networks) had the best discrimination of all methods for our three tasks (AUCs of 0.96, 0.98, 0.93 respectively). Simpler NLP approaches (Bag of Words) performed best with interpretable algorithms (Logistic Regression) for identifying ischemic stroke (AUC of 0.95), MCA location (AUC 0.96), and acuity (AUC of 0.90). Similarly, GloVe and Recurrent Neural Networks (AUC 0.92, 0.89, 0.93) generalized better in our external test set than BOW and Logistic Regression for stroke presence, location and acuity, respectively (AUC 0.89, 0.86, 0.80). Our study demonstrates a comprehensive assessment of NLP techniques for unstructured radiographic text. Our findings are suggestive that NLP/ML methods can be used to discriminate stroke features from large data cohorts for both clinical and research-related investigations."
+    },
+    {
+      "source_id": "oa_pre2021_0_19",
+      "title": "Applications of Machine Learning on Natural Language Processing and Biomedical Data",
+      "authors": [
+        "Dennis Medved"
+      ],
+      "year": 2017,
+      "doi": "",
+      "text": "Machine learning is ubiquitous in today\u2019s society, with promising applicationsin the field of natural language processing (NLP), so that computers can handlehuman language better, and within the medical community, with the promiseof better treatments. Machine learning can be seen as a subfield of artificialintelligence (AI), where AI is used to describe a machine that mimics cognitivefunctions that humans associate with other human minds, such as learning orproblem solving. In this thesis we explore how machine learning can be used to improve classification of picture, by using associated text. We then shift our focus to biomedical data, specifically heart transplantation patients. We show how the data can be represented as a graph database using the resource description framework (RDF). After that we use the data with logistic regression and the Spark framework, toperform feature search to predict the survival probability of the patients. In thetwo last articles we use artificial neural networks (ANN) first to predict patientsurvival, and compare it with a logistic regression approach, and last to predict the outcome of patients awaiting heart transplantation. We plan to do simulation of different allocation policies, for donor hearts, usingthese kind of ANNs, to be able to asses their impact on predicted earned survivaltime."
+    },
+    {
+      "source_id": "oa_pre2021_0_20",
+      "title": "Machine Learning and Natural Language Processing for Automated Analysis of Drilling and Completion Data",
+      "authors": [
+        "David Casti\u00f1eira",
+        "Robert Toronyi",
+        "Nansen G. Saleri"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.2118/192280-ms",
+      "text": "During Drilling and Completion (D&C) operations large volumes of data are typically collected in oil and gas fields. These datasets typically contain hidden (valuable) information that could be used to improve D&C performance (e.g., by identifying bottlenecks in drilling operations, analyzing non-productive time, optimizing rig schedule based on key indicators, etc.). Unfortunately, D&C datasets are typically not well suited for data mining: they are not structured, they are text heavy and they often contain numerous gaps and errors that hinder automated pre-processing techniques. In this paper, an innovative method to automatically extract smart analytics and opportunities from D&C reports is presented. Initially, a combination of Natural Language Processing, Data Mining, and Machine Learning algorithms are used to quality check a large volume of drilling data (including the text in the daily drilling reports), extract crucial information, and predict the non-productive time and its type. This results in a significant reduction of the labor-intensive quality check task for thousands of datasets and also the unbiased classification of the events. Then, the D&C datasets are integrated with other data sources such as production, geology, reservoir, etc. to generate a set of crucial drilling and reservoir management metrics. The proposed method, which was successfully applied to fields in North and South America, is applied here to two onshore fields located in the Middle East. By applying the developed tool, the data processing and integration time that used to take months to accomplish could be reduced to only a few days. In addition, analyzing metrics such as the Drilling Efficiency Index, normalized drilling days for each field and well type, cost analysis, detailed analysis of non-productive time, effect of completion parameters on production, design efficiency, etc. enabled us to quickly identify the D&C bottlenecks in each field and provide customized solutions to diagnose each problem. In addition, the historical data was used to improve future rig scheduling and resource allocation by applying advanced optimization algorithms with cumulative oil production, net present value, and operation time as the objective functions. In the final stage, the results were vetted by the experts to assure it meet the best D&C practices. The novelty of the presented method lies in using advanced technologies such as Natural Language Processing, Data Mining and Machine learning to QC, mine, integrate and analyze large volumes of D&C data in a very short time, find the bottlenecks and optimize the future plan with evident benefits of improving D&C performance and capital efficiency from a global reservoir management perspective."
+    },
+    {
+      "source_id": "oa_pre2021_0_21",
+      "title": "Analysis of Intelligent Machines using Deep learning and Natural Language Processing",
+      "authors": [
+        "Manjunath R Kounte",
+        "Pratyush Kumar Tripathy",
+        "P. Pramod",
+        "Harshit Bajpai"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1109/icoei48184.2020.9142886",
+      "text": "Intelligent Machines are playing an important role in performing various activities in the industry thereby reducing the human efforts, error rate and increase the efficiency and accuracy. Artificial Intelligence is the backbone for development of intelligent machines which use natural language processing and deep learning as fundamental tools. In this paper, we present the new perspective of intelligent machines in everyday usage, along with the importance of understanding the natural language and generating machine level natural language for intelligent machines. Further, we summarize an overview of deep learning concurrent neural network and recurrent neural network models. Also, we review the significance of sentimental analysis using natural language processing and the ability of machines to take decisions and solve problems."
+    },
+    {
+      "source_id": "oa_pre2021_0_22",
+      "title": "Machine learning and natural language processing on the patent corpus: Data, tools, and new measures",
+      "authors": [
+        "Benjamin Balsmeier",
+        "Mohamad Assaf",
+        "Tyler Chesebro",
+        "Gabe Fierro"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.1111/jems.12259",
+      "text": "Drawing upon recent advances in machine learning and natural language processing, we introduce new tools that automatically ingest, parse, disambiguate, and build an updated database using U.S. patent data. The tools identify unique inventor, assignee, and location entities mentioned on each granted U.S. patent from 1976 to 2016. We describe data flow, algorithms, user interfaces, descriptive statistics, and a novelty measure based on the first appearance of a word in the patent corpus. We illustrate an automated coinventor network mapping tool and visualize trends in patenting over the last 40 years. Data and documentation can be found at https://console.cloud.google.com/launcher/partners/patents-public-data ."
+    },
+    {
+      "source_id": "oa_pre2021_0_23",
+      "title": "Predictive modeling for odor character of a chemical using machine learning combined with natural language processing",
+      "authors": [
+        "Yuji Nozaki",
+        "Takamichi Nakamoto"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.1371/journal.pone.0198475",
+      "text": "Recent studies on machine learning technology have reported successful performances in some visual and auditory recognition tasks, while little has been reported in the field of olfaction. In this paper we report computational methods to predict the odor impression of a chemical from its physicochemical properties. Our predictive model utilizes nonlinear dimensionality reduction on mass spectra data and performs the clustering of descriptors by natural language processing. Sensory evaluation is widely used to measure human impressions to smell or taste by using verbal descriptors, such as \"spicy\" and \"sweet\". However, as it requires significant amounts of time and human resources, a large-scale sensory evaluation test is difficult to perform. Our model successfully predicts a group of descriptors for a target chemical through a series of computer simulations. Although the training text data used in the language modeling is not specialized for olfaction, the experimental results show that our method is useful for analyzing sensory datasets. This is the first report to combine machine olfaction with natural language processing for odor character prediction."
+    },
+    {
+      "source_id": "oa_pre2021_0_24",
+      "title": "Coding in the Liberal Arts through Natural Language Processing and Machine Learning",
+      "authors": [
+        "Ursula Wolz",
+        "Jennifer Wilson"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1609/aaai.v34i09.7071",
+      "text": "An initiative recently established at our institution is creating new opportunities for students to deepen their understanding of code and computational thinking, and to embrace questions of access, equity and social justice. In this short paper we report on two contextualized computing courses in this initiative that introduce coding and computational thinking through contextualizing two subfields of AI: Natural Language Processing and Machine Learning. The goal was two-fold: to help students gain foundational computational skills to further their own creative and critical practices; and more broadly, to help them develop better-informed critiques of the use of algorithmic systems, especially AI technology."
+    },
+    {
+      "source_id": "oa_pre2021_0_25",
+      "title": "Improving ED Emergency Severity Index Acuity Assignment Using Machine Learning and Clinical Natural Language Processing",
+      "authors": [
+        "Oleksandr Ivanov",
+        "Lisa Adams Wolf",
+        "Deena Brecher",
+        "Erica Lewis"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1016/j.jen.2020.11.001",
+      "text": "INTRODUCTION: Triage is critical to mitigating the effect of increased volume by determining patient acuity, need for resources, and establishing acuity-based patient prioritization. The purpose of this retrospective study was to determine whether historical EHR data can be used with clinical natural language processing and machine learning algorithms (KATE) to produce accurate ESI predictive models. METHODS: The KATE triage model was developed using 166,175 patient encounters from two participating hospitals. The model was tested against a random sample of encounters that were correctly assigned an acuity by study clinicians using the Emergency Severity Index (ESI) standard as a guide. RESULTS: At the study sites, KATE predicted accurate ESI acuity assignments 75.7% of the time compared with nurses (59.8%) and the average of individual study clinicians (75.3%). KATE's accuracy was 26.9% higher than the average nurse accuracy (P <.001). On the boundary between ESI 2 and ESI 3 acuity assignments, which relates to the risk of decompensation, KATE's accuracy was 93.2% higher, with 80% accuracy compared with triage nurses 41.4% accuracy (P <.001). DISCUSSION: KATE provides a triage acuity assignment more accurate than the triage nurses in this study sample. KATE operates independently of contextual factors, unaffected by the external pressures that can cause under triage and may mitigate biases that can negatively affect triage accuracy. Future research should focus on the impact of KATE providing feedback to triage nurses in real time, on mortality and morbidity, ED throughput, resource optimization, and nursing outcomes."
+    },
+    {
+      "source_id": "oa_pre2021_0_26",
+      "title": "Natural language processing and machine learning algorithm to identify brain MRI reports with acute ischemic stroke",
+      "authors": [
+        "Chulho Kim",
+        "Vivienne J. Zhu",
+        "Jihad S. Obeid",
+        "Leslie Andrew Lenert"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1371/journal.pone.0212778",
+      "text": "BACKGROUND AND PURPOSE: This project assessed performance of natural language processing (NLP) and machine learning (ML) algorithms for classification of brain MRI radiology reports into acute ischemic stroke (AIS) and non-AIS phenotypes. MATERIALS AND METHODS: All brain MRI reports from a single academic institution over a two year period were randomly divided into 2 groups for ML: training (70%) and testing (30%). Using \"quanteda\" NLP package, all text data were parsed into tokens to create the data frequency matrix. Ten-fold cross-validation was applied for bias correction of the training set. Labeling for AIS was performed manually, identifying clinical notes. We applied binary logistic regression, na\u00efve Bayesian classification, single decision tree, and support vector machine for the binary classifiers, and we assessed performance of the algorithms by F1-measure. We also assessed how n-grams or term frequency-inverse document frequency weighting affected the performance of the algorithms. RESULTS: Of all 3,204 brain MRI documents, 432 (14.3%) were labeled as AIS. AIS documents were longer in character length than those of non-AIS (median [interquartile range]; 551 [377-681] vs. 309 [164-396]). Of all ML algorithms, single decision tree had the highest F1-measure (93.2) and accuracy (98.0%). Adding bigrams to the ML model improved F1-mesaure of na\u00efve Bayesian classification, but not in others, and term frequency-inverse document frequency weighting to data frequency matrix did not show any additional performance improvements. CONCLUSIONS: Supervised ML based NLP algorithms are useful for automatic classification of brain MRI reports for identification of AIS patients. Single decision tree was the best classifier to identify brain MRI reports with AIS."
+    },
+    {
+      "source_id": "oa_pre2021_0_27",
+      "title": "Medical subdomain classification of clinical notes using a machine learning-based natural language processing approach",
+      "authors": [
+        "Wei\u2010Hung Weng",
+        "Kavishwar B. Wagholikar",
+        "Alexa T. McCray",
+        "Peter Szolovits"
+      ],
+      "year": 2017,
+      "doi": "https://doi.org/10.1186/s12911-017-0556-8",
+      "text": "BACKGROUND: The medical subdomain of a clinical note, such as cardiology or neurology, is useful content-derived metadata for developing machine learning downstream applications. To classify the medical subdomain of a note accurately, we have constructed a machine learning-based natural language processing (NLP) pipeline and developed medical subdomain classifiers based on the content of the note. METHODS: We constructed the pipeline using the clinical NLP system, clinical Text Analysis and Knowledge Extraction System (cTAKES), the Unified Medical Language System (UMLS) Metathesaurus, Semantic Network, and learning algorithms to extract features from two datasets - clinical notes from Integrating Data for Analysis, Anonymization, and Sharing (iDASH) data repository (n = 431) and Massachusetts General Hospital (MGH) (n = 91,237), and built medical subdomain classifiers with different combinations of data representation methods and supervised learning algorithms. We evaluated the performance of classifiers and their portability across the two datasets. RESULTS: The convolutional recurrent neural network with neural word embeddings trained-medical subdomain classifier yielded the best performance measurement on iDASH and MGH datasets with area under receiver operating characteristic curve (AUC) of 0.975 and 0.991, and F1 scores of 0.845 and 0.870, respectively. Considering better clinical interpretability, linear support vector machine-trained medical subdomain classifier using hybrid bag-of-words and clinically relevant UMLS concepts as the feature representation, with term frequency-inverse document frequency (tf-idf)-weighting, outperformed other shallow learning classifiers on iDASH and MGH datasets with AUC of 0.957 and 0.964, and F1 scores of 0.932 and 0.934 respectively. We trained classifiers on one dataset, applied to the other dataset and yielded the threshold of F1 score of 0.7 in classifiers for half of the medical subdomains we studied. CONCLUSION: Our study shows that a supervised learning-based NLP approach is useful to develop medical subdomain classifiers. The deep learning algorithm with distributed word representation yields better performance yet shallow learning algorithms with the word and concept representation achieves comparable performance with better clinical interpretability. Portable classifiers may also be used across datasets from different institutions."
+    },
+    {
+      "source_id": "oa_pre2021_0_28",
+      "title": "Using natural language processing and machine learning to identify breast cancer local recurrence",
+      "authors": [
+        "Zexian Zeng",
+        "Sasa M. Espino",
+        "Ankita Roy",
+        "Xiaoyu Li"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.1186/s12859-018-2466-x",
+      "text": "BACKGROUND: Identifying local recurrences in breast cancer from patient data sets is important for clinical research and practice. Developing a model using natural language processing and machine learning to identify local recurrences in breast cancer patients can reduce the time-consuming work of a manual chart review. METHODS: We design a novel concept-based filter and a prediction model to detect local recurrences using EHRs. In the training dataset, we manually review a development corpus of 50 progress notes and extract partial sentences that indicate breast cancer local recurrence. We process these partial sentences to obtain a set of Unified Medical Language System (UMLS) concepts using MetaMap, and we call it positive concept set. We apply MetaMap on patients' progress notes and retain only the concepts that fall within the positive concept set. These features combined with the number of pathology reports recorded for each patient are used to train a support vector machine to identify local recurrences. RESULTS: We compared our model with three baseline classifiers using either full MetaMap concepts, filtered MetaMap concepts, or bag of words. Our model achieved the best AUC (0.93 in cross-validation, 0.87 in held-out testing). CONCLUSIONS: Compared to a labor-intensive chart review, our model provides an automated way to identify breast cancer local recurrences. We expect that by minimally adapting the positive concept set, this study has the potential to be replicated at other institutions with a moderately sized training dataset."
+    },
+    {
+      "source_id": "oa_pre2021_0_29",
+      "title": "Methodological Issues in Predicting Pediatric Epilepsy Surgery Candidates through Natural Language Processing and Machine Learning",
+      "authors": [
+        "Kevin Bretonnel Cohen",
+        "Benjamin H. Glass",
+        "Hansel M. Greiner",
+        "Katherine D. Holland\u2010Bouley"
+      ],
+      "year": 2016,
+      "doi": "https://doi.org/10.4137/bii.s38308",
+      "text": "OBJECTIVE: We describe the development and evaluation of a system that uses machine learning and natural language processing techniques to identify potential candidates for surgical intervention for drug-resistant pediatric epilepsy. The data are comprised of free-text clinical notes extracted from the electronic health record (EHR). Both known clinical outcomes from the EHR and manual chart annotations provide gold standards for the patient's status. The following hypotheses are then tested: 1) machine learning methods can identify epilepsy surgery candidates as well as physicians do and 2) machine learning methods can identify candidates earlier than physicians do. These hypotheses are tested by systematically evaluating the effects of the data source, amount of training data, class balance, classification algorithm, and feature set on classifier performance. The results support both hypotheses, with F-measures ranging from 0.71 to 0.82. The feature set, classification algorithm, amount of training data, class balance, and gold standard all significantly affected classification performance. It was further observed that classification performance was better than the highest agreement between two annotators, even at one year before documented surgery referral. The results demonstrate that such machine learning methods can contribute to predicting pediatric epilepsy surgery candidates and reducing lag time to surgery referral."
+    },
+    {
+      "source_id": "oa_pre2021_0_30",
+      "title": "ON USAGE OF MACHINE LEARNING FOR NATURAL LANGUAGE PROCESSING TASKS AS ILLUSTRATED BY EDUCATIONAL CONTENT MINING",
+      "authors": [
+        "Andrey Vitalievich Melnikov",
+        "Dmitry Botov",
+        "Julius Klenin"
+      ],
+      "year": 2017,
+      "doi": "https://doi.org/10.18287/2223-9537-2017-7-1-34-47",
+      "text": "In this paper, we review most popular approaches to a variety of natural language processing (NLP) tasks, primarily those, which involve machine learning: from classics to state-of-the-art technologies. Most modern approaches can be separated into three rough categories: ones based on distributional hypothesis, those extracting information from graph-like structures (such as ontologies) and the ones that look for lexico-syntactic patterns in text documents. We focus mainly on the former of the three. Before the analysis can even begin, one of the important steps in preparation stage of NLP is the task of representing words and documents as numeric vectors. There exists a variety of approaches from the most simplistic Bag-of-Words to sophisticated machine learning methods, such as word embedding. Today, in the task of information retrieval the best quality for both English and Russian languages is achieved by approaches based on word embedding algorithms, trained on carefully picked text corpora in conjunction with deep syntactic and semantic analysis using various deep neural networks. A big variety of different machine learning algorithms is being applied for NLP tasks such as Part-of-Speech-tagging, text summarization, named entity recognition, document classification, topic and relation extraction and natural language question answering. We also review possibilities of applying these approaches and methods to educational content analysis, and propose the novel approach to utilizing NLP and machine learning capabilities in analyzing and synthesizing educational content in a form of a decision support systems."
+    },
+    {
+      "source_id": "oa_pre2021_0_32",
+      "title": "Presumptive Detection of Cyberbullying on Twitter through Natural Language Processing and Machine Learning in the Spanish Language",
+      "authors": [
+        "Gabriel A. Le\u00f3n-Paredes",
+        "Wilson F. Palomeque-Leon",
+        "Pablo L. Gallegos-Segovia",
+        "Paul Esteban Vintimilla-Tapia"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1109/chilecon47746.2019.8987684",
+      "text": "Nowadays, the constant development of information and communication technologies (ICTs) has changed the inter-personal interaction, allowing to transfer real experiences to a virtualized medium such as Internet. In this sense, although the space-time barriers of traditional communication are broken and social relationships are strengthened, problems related to adverse behaviors may arise. Bullying, defined as an act that threatens a person's holistic well-being, becomes cyberbullying when it is done over Internet, causing anxiety problems, depression and even suicide attempts. For this reason, it is essential to detect this type of behaviour in time. This research deploys a Spanish cyberbullying prevention system (SPC), which relies on Natural Language Processing (NLP) methods and different machine learning techniques (Naive Bayes, Support Vector Machine and Logistic Regression), using Twitter as the basis for the extraction of knowledge bases or corpus. Several precision metrics and variable corpus sizes are used for the training. The learning results reach a maximum accuracy of 93%, verified through the application of three study cases."
+    },
+    {
+      "source_id": "oa_pre2021_0_33",
+      "title": "Natural Language Process and Machine Learning in Global Stock Selection",
+      "authors": [
+        "Yin Luo"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1002/9781119751182.ch6",
+      "text": "As the performance from traditional stock selection factors continues to shrink, alternative data and machine learning are likely to add uncorrelated alpha. This chapter focuses on using natural language processing (NLP) techniques to generate insights from textual data. It uses two specific examples to show how NLP and machine learning can be used in global stock selection models. The chapter illustrates how behavioral finance and machine learning techniques can be used to improve traditional news sentiment signals. RavenPack analytics transforms unstructured news and social media data into systematic indicators. It can be used as a source for alternative alpha, as well as to manage event risk. The traditional way of using news sentiment in investing mostly relies on the assumption that investors under-react to news. The chapter also presents examples that show how investors actually tend to overreact to news."
+    },
+    {
+      "source_id": "oa_pre2021_0_34",
+      "title": "Predicting Decisions of the Philippine Supreme Court Using Natural Language Processing and Machine Learning",
+      "authors": [
+        "Michael Benedict L. Virtucio",
+        "Jeffrey A. Aborot",
+        "John Kevin C. Abonita",
+        "Roxanne S. Avinante"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.1109/compsac.2018.10348",
+      "text": "For the past decades, Philippine courts have been experiencing severe court congestion and case backlog problems. This study aims to provide a solution to alleviate these problems by predicting the outcome of court cases. As the Philippine Supreme Court case decisions are the only readily available data online, we use this as our dataset. We use Natural Language Processing, particularly the bag-of-words model to represent the case text into n-grams. Spectral clustering is also used to group these n-grams into topics. These n-gram and topic features are then input to the machine learning algorithms such as linear support vector machines and random forest classifiers. Linear support vector machine results reached 45% on the n-gram datasets and 55% on the topic datasets. The best result we obtained is 59% on the topic datasets using a random forest classifier. This is the first systematic study in predicting Philippine Supreme Court decisions based purely on textual content."
+    },
+    {
+      "source_id": "oa_pre2021_0_35",
+      "title": "Applying Natural Language Processing and Hierarchical Machine Learning Approaches to Text Difficulty Classification",
+      "authors": [
+        "Renu Balyan",
+        "Kathryn S. McCarthy",
+        "Danielle S. McNamara"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1007/s40593-020-00201-7",
+      "text": "For decades, educators have relied on readability metrics that tend to oversimplify dimensions of text difficulty. This study examines the potential of applying advanced artificial intelligence methods to the educational problem of assessing text difficulty. The combination of hierarchical machine learning and natural language processing (NLP) is leveraged to predict the difficulty of practice texts used in a reading comprehension intelligent tutoring system, iSTART. Human raters estimated the text difficulty level of 262 texts across two text sets (Set A and Set B) in the iSTART library. NLP tools were used to identify linguistic features predictive of text difficulty and these indices were submitted to both flat and hierarchical machine learning algorithms. Results indicated that including NLP indices and machine learning increased accuracy by more than 10% as compared to classic readability metrics (e.g., Flesch-Kincaid Grade Level). Further, hierarchical outperformed non-hierarchical (flat) machine learning classification for Set B (72%) and the combined set A + B (65%), whereas the non-hierarchical approach performed slightly better than the hierarchical approach for Set A (79%). These findings demonstrate the importance of considering deeper features of language related to text difficulty as well as the potential utility of hierarchical machine learning approaches in the development of meaningful text difficulty classification."
+    },
+    {
+      "source_id": "oa_pre2021_0_36",
+      "title": "Finding warning markers: Leveraging natural language processing and machine learning technologies to detect risk of school violence",
+      "authors": [
+        "Yizhao Ni",
+        "Drew H. Barzman",
+        "Alycia Bachtel",
+        "Marcus Griffey"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1016/j.ijmedinf.2020.104137",
+      "text": "INTRODUCTION: School violence has a far-reaching effect, impacting the entire school population including staff, students and their families. Among youth attending the most violent schools, studies have reported higher dropout rates, poor school attendance, and poor scholastic achievement. It was noted that the largest crime-prevention results occurred when youth at elevated risk were given an individualized prevention program. However, much work is needed to establish an effective approach to identify at-risk subjects. OBJECTIVE: In our earlier research, we developed a risk assessment program to interview subjects, identify risk and protective factors, and evaluate risk for school violence. This study focused on developing natural language processing (NLP) and machine learning technologies to automate the risk assessment process. MATERIAL AND METHODS: We prospectively recruited 131 students with or without behavioral concerns from 89 schools between 05/01/2015 and 04/30/2018. The subjects were interviewed with two risk assessment scales and a questionnaire, and their risk of violence were determined by pediatric psychiatrists based on clinical judgment. Using NLP technologies, different types of linguistic features were extracted from the interview content. Machine learning classifiers were then applied to predict risk of school violence for individual subjects. A two-stage feature selection was implemented to identify violence-related predictors. The performance was validated on the psychiatrist-generated reference standard of risk levels, where positive predictive value (PPV), sensitivity (SEN), negative predictive value (NPV), specificity (SPEC) and area under the ROC curve (AUC) were assessed. RESULTS: Compared to subjects' sociodemographic information, use of linguistic features significantly improved classifiers' predictive performance (P < 0.01). The best-performing classifier with n-gram features achieved 86.5 %/86.5 %/85.7 %/85.7 %/94.0 % (PPV/SEN/NPV/SPEC/AUC) on the cross-validation set and 83.3 %/93.8 %/91.7 %/78.6 %/94.6 % (PPV/SEN/NPV/SPEC/AUC) on the test data. The feature selection process identified a set of predictors covering the discussion of subjects' thoughts, perspectives, behaviors, individual characteristics, peers and family dynamics, and protective factors. CONCLUSIONS: By analyzing the content from subject interviews, the NLP and machine learning algorithms showed good capacity for detecting risk of school violence. The feature selection uncovered multiple warning markers that could deliver useful clinical insights to assist personalizing intervention. Consequently, the developed approach offered the promise of an accurate and scalable computerized screening service for preventing school violence."
+    },
+    {
+      "source_id": "oa_pre2021_0_37",
+      "title": "Machine learning and natural language processing in mental health: a systematic review",
+      "authors": [
+        "Aziliz Le Glaz",
+        "Aziliz",
+        "Sofian Berrouiguet",
+        "Michel Walter"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.26226/morressier.5d1a036c57558b317a13fd8f",
+      "text": "Background: Machine Learning (ML) is part of artificial intelligence (AI) that uses statistical techniques to give computer systems the ability to progressively build algorithms with data. ML, with its processing speed, higher volumes of data, and multitude number of sources, is challenging evidence based medicine. NLP, a domain of linguistic and AI, is essential in psychiatry since based deficits are commonly associated with mental illness. When combined ML with NLP creates automated systems which are emerging as valuable tools in psychiatric research. Aims: To identify clinical knowledge and perspectives in psychiatry regarding the combined use of machine learning (ML) and natural language processing (NLP) techniques. Methods: This systematic review follows PRISMA guidelines and is registered on PROSPERO (number CRD42019107376). Researches were performed in Pubmed, Scopus, Science direct, Psycinfo, Cocheranelibrary. This review investigated studies about the clinical use of ML with NLP, written in English, after 2010. Results: The selected studies were heterogeneous in terms of topic, objectives, and methods. ML-NLP increases the speed and specificity of diagnosis by extracting and classifying criteria from data which can help detect people at clinical risk for depression or suicide attempts. Additionally, it improves knowledge in psychophathology by establishing risk factors using statistical analysis; that leads to highly accurate prognosis which can aid in clinical decision making. Therefore, in accordance with the ethical principal of beneficience, guidelines should highlight the clinical benefits of ML-NLP techniques. Conclusion: ML in combination with NLP, establish valuable clinical patterns using high quantities of data, creating new paradigms in psychiatric research."
+    },
+    {
+      "source_id": "oa_pre2021_0_38",
+      "title": "Development of a global infectious disease activity database using natural language processing, machine learning, and human expertise",
+      "authors": [
+        "Joshua Feldman",
+        "Andrea L. Thomas-Bachli",
+        "Jack Forsyth",
+        "Zaki Hasnain Patel"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1093/jamia/ocz112",
+      "text": "OBJECTIVE: We assessed whether machine learning can be utilized to allow efficient extraction of infectious disease activity information from online media reports. MATERIALS AND METHODS: We curated a data set of labeled media reports (n = 8322) indicating which articles contain updates about disease activity. We trained a classifier on this data set. To validate our system, we used a held out test set and compared our articles to the World Health Organization Disease Outbreak News reports. RESULTS: Our classifier achieved a recall and precision of 88.8% and 86.1%, respectively. The overall surveillance system detected 94% of the outbreaks identified by the WHO covered by online media (89%) and did so 43.4 (IQR: 9.5-61) days earlier on average. DISCUSSION: We constructed a global real-time disease activity database surveilling 114 illnesses and syndromes. We must further assess our system for bias, representativeness, granularity, and accuracy. CONCLUSION: Machine learning, natural language processing, and human expertise can be used to efficiently identify disease activity from digital media reports."
+    },
+    {
+      "source_id": "oa_pre2021_0_39",
+      "title": "Estimating Nonfatal Gunshot Injury Locations With Natural Language Processing and Machine Learning Models",
+      "authors": [
+        "Susan T. Parker"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1001/jamanetworkopen.2020.20664",
+      "text": "Importance: Nonfatal gunshot injuries are the most common firearm injury, but where they frequently occur remains unclear owing to data limitations. Natural language processing can be applied to medical text narratives of gunshot injury records to classify injury location and inform prevention efforts. Objective: To examine the performance of natural language processing (NLP) and machine learning models to predict nonfatal gunshot injury locations and generate new national estimates of the locations in which these injuries occur. Design, Setting, and Participants: Cross-sectional study of data from the National Electronic Injury Surveillance System Firearm Injury Surveillance Study on nonfatal gunshot injuries that occurred in the US between January 1, 1993, and December 31, 2015. The unweighted sample included 59 025 gunshot injuries that were initially treated at emergency departments. Data were analyzed from June 1, 2019 to July 24, 2020. Main Outcomes and Measures: The primary outcomes were classification of injury location and subsequent estimation of nonfatal gunshot injury location. The NLP was used to generate 6 sets of predictors, and 4 machine learning models were trained to classify the missing locations: multinomial support vector machines, lasso regression, XgBoost gradient descent, and feed-forward neural networks. For each of the 6 sets of NLP predictors, 70% of records with locations were randomly sampled to form the training set and the remaining 30% of records composed the test set. The best-performing model was validated by comparing the predicted locations were with those from existing national estimates of nonfatal gunshot injuries stratified by location and intent. Results: The unweighted sample included 59 025 nonfatal gunshot injuries; patients with these injuries were predominantly male (n = 52 630, [89.2%]), of Black race/ethnicity (n = 29 304 [49.6%]), and young (15-24 years; n = 27 037 [45.8%]). In total, 54 089 nonfatal gunshot injuries that were weighted to approximate national estimates were included in the analysis. Existing national estimates suggest that the most prevalent nonfatal gunshot injury location is the home (n = 14 764 [23.4%]), followed by the street or highway (n = 14 402 [22.9%]), and other public places (n = 7276 [11.6%]). After implementation of NLP classification, the most frequent gunshot injury location was the street or highway (n = 27 200 [46.1%]), followed by the home (n = 23 738 [37.7%]), and other public places (n = 10 439 [15.1%]). Conclusions and Relevance: The findings of this study suggest that NLP and machine learning models may be useful for classifying gunshot injury location and that most nonfatal gunshot injuries occur in the street or highway rather than in the home; these findings can inform future firearm injury prevention efforts."
+    },
+    {
+      "source_id": "oa_pre2021_0_40",
+      "title": "Efficient identification of nationally mandated reportable cancer cases using natural language processing and machine learning",
+      "authors": [
+        "John D. Osborne",
+        "Matthew Wyatt",
+        "Andrew O. Westfall",
+        "James H. Willig"
+      ],
+      "year": 2016,
+      "doi": "https://doi.org/10.1093/jamia/ocw006",
+      "text": "OBJECTIVE: To help cancer registrars efficiently and accurately identify reportable cancer cases. MATERIAL AND METHODS: The Cancer Registry Control Panel (CRCP) was developed to detect mentions of reportable cancer cases using a pipeline built on the Unstructured Information Management Architecture - Asynchronous Scaleout (UIMA-AS) architecture containing the National Library of Medicine's UIMA MetaMap annotator as well as a variety of rule-based UIMA annotators that primarily act to filter out concepts referring to nonreportable cancers. CRCP inspects pathology reports nightly to identify pathology records containing relevant cancer concepts and combines this with diagnosis codes from the Clinical Electronic Data Warehouse to identify candidate cancer patients using supervised machine learning. Cancer mentions are highlighted in all candidate clinical notes and then sorted in CRCP's web interface for faster validation by cancer registrars. RESULTS: CRCP achieved an accuracy of 0.872 and detected reportable cancer cases with a precision of 0.843 and a recall of 0.848. CRCP increases throughput by 22.6% over a baseline (manual review) pathology report inspection system while achieving a higher precision and recall. Depending on registrar time constraints, CRCP can increase recall to 0.939 at the expense of precision by incorporating a data source information feature. CONCLUSION: CRCP demonstrates accurate results when applying natural language processing features to the problem of detecting patients with cases of reportable cancer from clinical notes. We show that implementing only a portion of cancer reporting rules in the form of regular expressions is sufficient to increase the precision, recall, and speed of the detection of reportable cancer cases when combined with off-the-shelf information extraction software and machine learning."
+    },
+    {
+      "source_id": "oa_pre2021_0_41",
+      "title": "Using Natural Language Processing and Machine Learning Techniques to Characterize Configuration Bug Reports",
+      "authors": [
+        "Wen, Wei"
+      ],
+      "year": 2017,
+      "doi": "https://doi.org/10.13023/etd.2017.047",
+      "text": "In this study, a tool is developed that achieves two purposes: (1) given bug reports, it identifies configuration bug reports from non-configuration bug reports; (2) once a bug report is identified to be a configuration bug report, the tool finds out what specific configuration option the bug report is associated. This study starts with a review of related works that used machine learning tools to solve software bug and bug report related issues. It then discusses the natural language processing and machine learning techniques. Afterwards, the development process of the proposed tool is described in detail, including the motivation, the experiment design and setup, and results analysis. In order to evaluate the effectiveness of the tool, both cross-validation and a similar validation technique are performed. Results show that the tool is effective at both identifying configuration bug reports and the associated configuration options for the identified bug reports. This study proves the usefulness of machine learning techniques in solving bug report related issues. It also shows that configuration and non-configuration bug reports have different characteristics that can be learned by machine learning tools. The developed tool can be improved in a number of areas to make it more effective."
+    },
+    {
+      "source_id": "oa_pre2021_0_42",
+      "title": "Image Spam Detection Using Machine Learning and Natural Language Processing",
+      "authors": [
+        "Yaseen Yaseen",
+        "Alaa Khudhair Abbas",
+        "Ahmed M. Sana"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.35741/issn.0258-2724.55.2.41",
+      "text": "Today, images are a part of communication between people. However, images are being used to share information by hiding and embedding messages within it, and images that are received through social media or emails can contain harmful content that users are not able to see and therefore not aware of. This paper presents a model for detecting spam on images. The model is a combination of optical character recognition, natural language processing, and the machine learning algorithm. Optical character recognition extracts the text from images, and natural language processing uses linguistics capabilities to detect and classify the language, to distinguish between normal text and slang language. The features for selected images are then extracted using the bag-of-words model, and the machine learning algorithm is run to detect any kind of spam that may be on it. Finally, the model can predict whether or not the image contains any harmful content. The results show that the proposed method using a combination of the machine learning algorithm, optical character recognition, and natural language processing provides high detection accuracy compared to using machine learning alone."
+    },
+    {
+      "source_id": "oa_pre2021_0_43",
+      "title": "Machine learning methods in natural language processing",
+      "authors": [
+        "Bet\u00fcl G\u00fcven\u00e7"
+      ],
+      "year": 2016,
+      "doi": "",
+      "text": "Do\u011fal dil i\u015fleme alan\u0131nda \u00e7ok say\u0131da anahtar kelime \u00e7\u0131karma ve metin \u00f6zetleme algoritmalar\u0131 vard\u0131r, bunlardan baz\u0131lar\u0131n\u0131 bu tezde tart\u0131\u015ft\u0131k. Methodlar\u0131 anlamak i\u00e7in otomatik metin \u00f6zetleme \u00fczerinde bir ara\u015ft\u0131rma ile ba\u015flad\u0131k. Ayr\u0131ca Word2Vec ve PageRank algoritmalar\u0131n\u0131 kullanarak anahtar kelime \u00e7\u0131kartmak i\u00e7in yeni ve etkili bir y\u00f6ntem \u00f6nerdik. Bu tezde farkl\u0131 metin tipleri \u00fczerinde, hem tek metin hem de \u00e7oklu metin \u00f6zetlemede kullan\u0131lan iki farkl\u0131 grafik tabanl\u0131 metin \u00f6zetleme algoritmas\u0131n\u0131 ara\u015ft\u0131rd\u0131k, \u00e7oklu metin \u00f6zetlemede LexRank ve tekli metin \u00f6zetlemede TextRank kulland\u0131k. Neredeyse t\u00fcm anahtar kelime \u00e7\u0131kartma algoritmalar\u0131 vekt\u00f6r uzay\u0131nda kelimeleri tan\u0131mlamak i\u00e7in y\u00fcksek boyutlu vekt\u00f6rler kullan\u0131r. Biz metinden otomatik anahtar kelime \u00e7\u0131kartma problemine \u00f6ng\u00f6rmesiz \u00f6\u011frenme i\u015fi olarak yakla\u015ft\u0131k ve metindeki her kelimeyi d\u00fc\u015f\u00fck boyutlu vekt\u00f6r olarak ele ald\u0131k. Word2Vec ve PageRank algoritmalar\u0131n\u0131 kullanarak yeni bir anahtar kelime \u00e7\u0131kartma y\u00f6ntemi geli\u015ftirdik. Bizim sonu\u00e7lar\u0131m\u0131z g\u00f6steriyor ki \u00f6zetleme algoritmalar\u0131m\u0131z haber metinleri \u00fczerinde en iyi sonu\u00e7 verirken k\u0131sa \u00f6yk\u00fcler i\u00e7in daha az optimal sonu\u00e7lar vermektedir. Bunun yan\u0131nda hukuki metinler \u00fczerindede kullan\u0131labilir sonu\u00e7lar elde ettik. \u00d6te yandan, one- hot temsili ve Word2Vec temsili kullanarak bu algoritmalar\u0131n verdikleri sonu\u00e7lar\u0131n farklar\u0131n\u0131 kar\u015f\u0131la\u015ft\u0131rd\u0131k ama biz bu y\u00f6ntemler aras\u0131nda anlaml\u0131 bir farkl\u0131l\u0131k g\u00f6zlemleyemedik."
+    },
+    {
+      "source_id": "oa_pre2021_0_44",
+      "title": "A Computable Phenotype for Acute Respiratory Distress Syndrome Using Natural Language Processing and Machine Learning.",
+      "authors": [
+        "Majid Afshar",
+        "Cara Jean Joyce",
+        "Anthony Oakey",
+        "Perry Formanek"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Acute Respiratory Distress Syndrome (ARDS) is a syndrome of respiratory failure that may be identified using text from radiology reports. The objective of this study was to determine whether natural language processing (NLP) with machine learning performs better than a traditional keyword model for ARDS identification. Linguistic pre-processing of reports was performed and text features were inputs to machine learning classifiers tuned using 10-fold cross-validation on 80% of the sample size and tested in the remaining 20%. A cohort of 533 patients was evaluated, with a data corpus of 9,255 radiology reports. The traditional model had an accuracy of 67.3% (95% CI: 58.3-76.3) with a positive predictive value (PPV) of 41.7% (95% CI: 27.7-55.6). The best NLP model had an accuracy of 83.0% (95% CI: 75.9-90.2) with a PPV of 71.4% (95% CI: 52.1-90.8). A computable phenotype for ARDS with NLP may identify more cases than the traditional model."
+    },
+    {
+      "source_id": "oa_pre2021_1_0",
+      "title": "Graph-based Knowledge Tracing: Modeling Student Proficiency Using Graph Neural Network",
+      "authors": [
+        "Nakagawa Hiromi",
+        "Yusuke Iwasawa",
+        "Yutaka Matsuo"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1145/3350546.3352513",
+      "text": "Recent advancements in computer-assisted learning systems have caused an increase in the research of knowledge tracing, wherein student performance on coursework exercises is predicted over time. From the viewpoint of data structure, the coursework can be potentially structured as a graph. Incorporating this graph-structured nature into the knowledge tracing model as a relational inductive bias can improve its performance; however, previous methods, such as deep knowledge tracing, did not consider such a latent graph structure. Inspired by the recent successes of the graph neural network (GNN), we herein propose a GNN-based knowledge tracing method, i.e., graph-based knowledge tracing. Casting the knowledge structure as a graph enabled us to reformulate the knowledge tracing task as a time-series node-level classification problem in the GNN. As the knowledge graph structure is not explicitly provided in most cases, we propose various implementations of the graph structure. Empirical validations on two open datasets indicated that our method could potentially improve the prediction of student performance and demonstrated more interpretable predictions compared to those of the previous methods, without the requirement of any additional information."
+    },
+    {
+      "source_id": "oa_pre2021_1_1",
+      "title": "Estimating Node Importance in Knowledge Graphs Using Graph Neural Networks",
+      "authors": [
+        "Namyong Park",
+        "Andrey Kan",
+        "Xin Luna Dong",
+        "Tong Zhao"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1145/3292500.3330855",
+      "text": "How can we estimate the importance of nodes in a knowledge graph (KG)? A KG is a multi-relational graph that has proven valuable for many tasks including question answering and semantic search. In this paper, we present GENI, a method for tackling the problem of estimating node importance in KGs, which enables several downstream applications such as item recommendation and resource allocation. While a number of approaches have been developed to address this problem for general graphs, they do not fully utilize information available in KGs, or lack flexibility needed to model complex relationship between entities and their importance. To address these limitations, we explore supervised machine learning algorithms. In particular, building upon recent advancement of graph neural networks (GNNs), we develop GENI, a GNN-based method designed to deal with distinctive challenges involved with predicting node importance in KGs. Our method performs an aggregation of importance scores instead of aggregating node embeddings via predicate-aware attention mechanism and flexible centrality adjustment. In our evaluation of GENI and existing methods on predicting node importance in real-world KGs with different characteristics, GENI achieves 5-17% higher [email protected] than the state of the art."
+    },
+    {
+      "source_id": "oa_pre2021_1_2",
+      "title": "A Survey on Graph Neural Networks for Knowledge Graph Completion",
+      "authors": [
+        "Siddhant Arora"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.48550/arxiv.2007.12374",
+      "text": "Knowledge Graphs are increasingly becoming popular for a variety of downstream tasks like Question Answering and Information Retrieval. However, the Knowledge Graphs are often incomplete, thus leading to poor performance. As a result, there has been a lot of interest in the task of Knowledge Base Completion. More recently, Graph Neural Networks have been used to capture structural information inherently stored in these Knowledge Graphs and have been shown to achieve SOTA performance across a variety of datasets. In this survey, we understand the various strengths and weaknesses of the proposed methodology and try to find new exciting research problems in this area that require further investigation."
+    },
+    {
+      "source_id": "oa_pre2021_1_3",
+      "title": "Relational Graph Neural Network with Hierarchical Attention for Knowledge Graph Completion",
+      "authors": [
+        "Zhao Zhang",
+        "Fuzhen Zhuang",
+        "Hengshu Zhu",
+        "Zhiping Shi"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1609/aaai.v34i05.6508",
+      "text": "The rapid proliferation of knowledge graphs (KGs) has changed the paradigm for various AI-related applications. Despite their large sizes, modern KGs are far from complete and comprehensive. This has motivated the research in knowledge graph completion (KGC), which aims to infer missing values in incomplete knowledge triples. However, most existing KGC models treat the triples in KGs independently without leveraging the inherent and valuable information from the local neighborhood surrounding an entity. To this end, we propose a Relational Graph neural network with Hierarchical ATtention (RGHAT) for the KGC task. The proposed model is equipped with a two-level attention mechanism: (i) the first level is the relation-level attention, which is inspired by the intuition that different relations have different weights for indicating an entity; (ii) the second level is the entity-level attention, which enables our model to highlight the importance of different neighboring entities under the same relation. The hierarchical attention mechanism makes our model more effective to utilize the neighborhood information of an entity. Finally, we extensively validate the superiority of RGHAT against various state-of-the-art baselines."
+    },
+    {
+      "source_id": "oa_pre2021_1_4",
+      "title": "Graph Hawkes Neural Network for Forecasting on Temporal Knowledge Graphs",
+      "authors": [
+        "Zhen Yu Han",
+        "Yunpu Ma",
+        "Yuyi Wang",
+        "Stephan G\u00fcnnemann"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.48550/arxiv.2003.13432",
+      "text": "The Hawkes process has become a standard method for modeling self-exciting event sequences with different event types. A recent work has generalized the Hawkes process to a neurally self-modulating multivariate point process, which enables the capturing of more complex and realistic impacts of past events on future events. However, this approach is limited by the number of possible event types, making it impossible to model the dynamics of evolving graph sequences, where each possible link between two nodes can be considered as an event type. The number of event types increases even further when links are directional and labeled. To address this issue, we propose the Graph Hawkes Neural Network that can capture the dynamics of evolving graph sequences and can predict the occurrence of a fact in a future time instance. Extensive experiments on large-scale temporal multi-relational databases, such as temporal knowledge graphs, demonstrate the effectiveness of our approach."
+    },
+    {
+      "source_id": "oa_pre2021_1_5",
+      "title": "Knowledge Transfer for Out-of-Knowledge-Base Entities : A Graph Neural Network Approach",
+      "authors": [
+        "Takuo Hamaguchi",
+        "Hidekazu Oiwa",
+        "Masashi Shimbo",
+        "Y\u016bji Matsumoto"
+      ],
+      "year": 2017,
+      "doi": "https://doi.org/10.24963/ijcai.2017/250",
+      "text": "Knowledge base completion (KBC) aims to predict missing information in a knowledge base. In this paper, we address the out-of-knowledge-base (OOKB) entity problem in KBC: how to answer queries concerning test entities not observed at training time. Existing embedding-based KBC models assume that all test entities are available at training time, making it unclear how to obtain embeddings for new entities without costly retraining. To solve the OOKB entity problem without retraining, we use graph neural networks (Graph-NNs) to compute the embeddings of OOKB entities, exploiting the limited auxiliary knowledge provided at test time. The experimental results show the effectiveness of our proposed model in the OOKB setting. Additionally, in the standard KBC setting in which OOKB entities are not involved, our model achieves state-of-the-art performance on the WordNet dataset."
+    },
+    {
+      "source_id": "oa_pre2021_1_6",
+      "title": "Knowledge-aware Graph Neural Networks with Label Smoothness Regularization for Recommender Systems",
+      "authors": [
+        "Hongwei Wang",
+        "Fuzheng Zhang",
+        "Mengdi Zhang",
+        "Jure Leskovec"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.1145/3292500.3330836",
+      "text": "Knowledge graphs capture structured information and relations between a set of entities or items. As such knowledge graphs represent an attractive source of information that could help improve recommender systems. However, existing approaches in this domain rely on manual feature engineering and do not allow for an end-to-end training. Here we propose Knowledge-aware Graph Neural Networks with Label Smoothness regularization (KGNN-LS) to provide better recommendations. Conceptually, our approach computes user-specific item embeddings by first applying a trainable function that identifies important knowledge graph relationships for a given user. This way we transform the knowledge graph into a user-specific weighted graph and then apply a graph neural network to compute personalized item embeddings. To provide better inductive bias, we rely on label smoothness assumption, which posits that adjacent items in the knowledge graph are likely to have similar user relevance labels/scores. Label smoothness provides regularization over the edge weights and we prove that it is equivalent to a label propagation scheme on a graph. We also develop an efficient implementation that shows strong scalability with respect to the knowledge graph size. Experiments on four datasets show that our method outperforms state of the art baselines. KGNN-LS also achieves strong performance in cold-start scenarios where user-item interactions are sparse."
+    },
+    {
+      "source_id": "oa_pre2021_1_7",
+      "title": "KGNN: Knowledge Graph Neural Network for Drug-Drug Interaction Prediction",
+      "authors": [
+        "Xuan Lin",
+        "Zhe Quan",
+        "Zhijie Wang",
+        "Tengfei Ma"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.24963/ijcai.2020/380",
+      "text": "Drug-drug interaction (DDI) prediction is a challenging problem in pharmacology and clinical application, and effectively identifying potential DDIs during clinical trials is critical for patients and society. Most of existing computational models with AI techniques often concentrate on integrating multiple data sources and combining popular embedding methods together. Yet, researchers pay less attention to the potential correlations between drug and other entities such as targets and genes. Moreover, recent studies also adopted knowledge graph (KG) for DDI prediction. Yet, this line of methods learn node latent embedding directly, but they are limited in obtaining the rich neighborhood information of each entity in the KG. To address the above limitations, we propose an end-to-end framework, called Knowledge Graph Neural Network (KGNN), to resolve the DDI prediction. Our framework can effectively capture drug and its potential neighborhoods by mining their associated relations in KG. To extract both high-order structures and semantic relations of the KG, we learn from the neighborhoods for each entity in the KG as their local receptive, and then integrate neighborhood information with bias from representation of the current entity. This way, the receptive field can be naturally extended to multiple hops away to model high-order topological information and to obtain drugs potential long-distance correlations. We have implemented our method and conducted experiments based on several widely-used datasets. Empirical results show that KGNN outperforms the classic and state-of-the-art models."
+    },
+    {
+      "source_id": "oa_pre2021_1_8",
+      "title": "Cross-lingual Knowledge Graph Alignment via Graph Matching Neural Network",
+      "authors": [
+        "Kun Xu",
+        "Liwei Wang",
+        "Mo Yu",
+        "Yansong Feng"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.18653/v1/p19-1304",
+      "text": "Previous cross-lingual knowledge graph (KG) alignment studies rely on entity embeddings derived only from monolingual KG structural information, which may fail at matching entities that have different facts in two KGs. In this paper, we introduce the topic entity graph, a local sub-graph of an entity, to represent entities with their contextual information in KG. From this view, the KB-alignment task can be formulated as a graph matching problem; and we further propose a graph-attention based solution, which first matches all entities in two topic entity graphs, and then jointly model the local matching information to derive a graph-level matching vector. Experiments show that our model outperforms previous state-of-the-art methods by a large margin."
+    },
+    {
+      "source_id": "oa_pre2021_1_9",
+      "title": "Graph neural network with knowledge graph",
+      "authors": [
+        "Qi Xuan Ang"
+      ],
+      "year": 2020,
+      "doi": "",
+      "text": "Knowledge Graphs contain factual information about the world, and providing a structural representation of this information. However, current knowledge graphs only contains a subset of the available information in the world. Link Prediction approaches aims to uncover the unknown information through predicting new links between existing entities in a Knowledge Graph, and is a key focus in Statistical Relational Learning (SRL). Current existing approaches to link prediction includes Tensor and Neural factorization methods, representing entities with low-dimensional representations. More recently, there has been works on investigating the use of Graph Convolutional Neural Network for learning the knowledge graph embeddings. In this report, we introduced a novel deep learning architecture inspired by works of Relational Graph Convolutional Network (RGCN) and Gated Graph Convolutional Network (GatedGCN) for solving link prediction tasks in Knowledge Graphs. We focus on a range of Knowledge Graphs with different scale where our model predicts the edge labels between any two connecting nodes in the graph. Our approach is able to outperform the baseline models on most of the Knowledge Graphs used in our experiments, indicating the increased capability of our model through distilling important features within RGCN and GatedGCN architecture."
+    },
+    {
+      "source_id": "oa_pre2021_1_11",
+      "title": "Neural Network-based Question Answering over Knowledge Graphs on Word and Character Level",
+      "authors": [
+        "Denis Lukovnikov",
+        "Asja Fischer",
+        "Jens Lehmann",
+        "S\u00f6ren Auer"
+      ],
+      "year": 2017,
+      "doi": "https://doi.org/10.1145/3038912.3052675",
+      "text": "Question Answering (QA) systems over Knowledge Graphs (KG) automatically answer natural language questions using facts contained in a knowledge graph. Simple questions, which can be answered by the extraction of a single fact, constitute a large part of questions asked on the web but still pose challenges to QA systems, especially when asked against a large knowledge resource. Existing QA systems usually rely on various components each specialised in solving different sub-tasks of the problem (such as segmentation, entity recognition, disambiguation, and relation classification etc.). In this work, we follow a quite different approach: We train a neural network for answering simple questions in an end-to-end manner, leaving all decisions to the model. It learns to rank subject-predicate pairs to enable the retrieval of relevant facts given a question. The network contains a nested word/character-level question encoder which allows to handle out-of-vocabulary and rare word problems while still being able to exploit word-level semantics. Our approach achieves results competitive with state-of-the-art end-to-end approaches that rely on an attention mechanism."
+    },
+    {
+      "source_id": "oa_pre2021_1_12",
+      "title": "Interpretable Graph Convolutional Neural Networks for Inference on Noisy Knowledge Graphs",
+      "authors": [
+        "Daniel Neil",
+        "Joss Briody",
+        "Alix M.B. Lacoste",
+        "Aaron Sim"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.48550/arxiv.1812.00279",
+      "text": "In this work, we provide a new formulation for Graph Convolutional Neural Networks (GCNNs) for link prediction on graph data that addresses common challenges for biomedical knowledge graphs (KGs). We introduce a regularized attention mechanism to GCNNs that not only improves performance on clean datasets, but also favorably accommodates noise in KGs, a pervasive issue in real-world applications. Further, we explore new visualization methods for interpretable modelling and to illustrate how the learned representation can be exploited to automate dataset denoising. The results are demonstrated on a synthetic dataset, the common benchmark dataset FB15k-237, and a large biomedical knowledge graph derived from a combination of noisy and clean data sources. Using these improvements, we visualize a learned model's representation of the disease cystic fibrosis and demonstrate how to interrogate a neural network to show the potential of PPARG as a candidate therapeutic target for rheumatoid arthritis."
+    },
+    {
+      "source_id": "oa_pre2021_1_13",
+      "title": "SeMi: A SEmantic Modeling machIne to build Knowledge Graphs with graph neural networks",
+      "authors": [
+        "Giuseppe Futia",
+        "Antonio Vetr\u00f2",
+        "Juan Carlos De Martin"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1016/j.softx.2020.100516",
+      "text": "SeMi (SEmantic Modeling machIne) is a tool to semi-automatically build large-scale Knowledge Graphs from structured sources such as CSV, JSON, and XML files. To achieve such a goal, SeMi builds the semantic models of the data sources, in terms of concepts and relations within a domain ontology. Most of the research contributions on automatic semantic modeling is focused on the detection of semantic types of source attributes. However, the inference of the correct semantic relations between these attributes is critical to reconstruct the precise meaning of the data. SeMi covers the entire process of semantic modeling: (i) it provides a semi-automatic step to detect semantic types; (ii) it exploits a novel approach to inference semantic relations, based on a graph neural network trained on background linked data. At the best of our knowledge, this is the first technique that exploits a graph neural network to support the semantic modeling process. Furthermore, the pipeline implemented in SeMi is modular and each component can be replaced to tailor the process to very specific domains or requirements. This contribution can be considered as a step ahead towards automatic and scalable approaches for building Knowledge Graphs."
+    },
+    {
+      "source_id": "oa_pre2021_1_14",
+      "title": "Personalized learning using graph neural network and knowledge graph",
+      "authors": [
+        "Shing Chun Yip"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.14711/thesis-991012936267503412",
+      "text": "Personalized learning is designed to serve as a customization tool for providing recommendations. Some examples are recommending study pathways and suggesting suitable next questions when students\u2019 knowledge have been tracked/traced. Deep Knowledge Tracing (DKT) is the first deep learning model that traces the knowledge of students using the long short-term memory (LSTM) model. In this thesis, we propose to exploit the Graph Neural Network (GNN) model and the knowledge graph in the DKT model to tackle the limitations of the traditional DKT model without considering the knowledge graph structure. We demonstrate how the graph model can be used to improve the DKT model with the help of the knowledge graph structure. Our model can be applied to modern e-learning systems for personalized lea...[ Read more ]"
+    },
+    {
+      "source_id": "oa_pre2021_1_15",
+      "title": "Knowledge-Enhanced Graph Neural Networks for Sequential Recommendation",
+      "authors": [
+        "Baocheng Wang",
+        "Wentao Cai"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.3390/info11080388",
+      "text": "With the rapid increase in the popularity of big data and internet technology, sequential recommendation has become an important method to help people find items they are potentially interested in. Traditional recommendation methods use only recurrent neural networks (RNNs) to process sequential data. Although effective, the results may be unable to capture both the semantic-based preference and the complex transitions between items adequately. In this paper, we model separated session sequences into session graphs and capture complex transitions using graph neural networks (GNNs). We further link items in interaction sequences with existing external knowledge base (KB) entities and integrate the GNN-based recommender with key-value memory networks (KV-MNs) to incorporate KB knowledge. Specifically, we set a key matrix to many relation embeddings that learned from KB, corresponding to many entity attributes, and set up a set of value matrices storing the semantic-based preferences of different users for the corresponding attribute. By using a hybrid of a GNN and KV-MN, each session is represented as the combination of the current interest (i.e., sequential preference) and the global preference (i.e., semantic-based preference) of that session. Extensive experiments on three public real-world datasets show that our method performs better than baseline algorithms consistently."
+    },
+    {
+      "source_id": "oa_pre2021_1_16",
+      "title": "PM2.5-GNN: A Domain Knowledge Enhanced Graph Neural Network For PM2.5 Forecasting",
+      "authors": [
+        "Shuo Wang",
+        "Yanran Li",
+        "Jiang Zhang",
+        "Qingye Meng"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1145/3397536.3422208",
+      "text": "When predicting PM2.5 concentrations, it is necessary to consider complex information sources since the concentrations are influenced by various factors within a long period. In this paper, we identify a set of critical domain knowledge for PM2.5 forecasting and develop a novel graph based model, PM2.5-GNN, being capable of capturing long-term dependencies. On a real-world dataset, we validate the effectiveness of the proposed model and examine its abilities of capturing both fine-grained and long-term influences in PM2.5 process. The proposed PM2.5-GNN has also been deployed online to provide free forecasting service."
+    },
+    {
+      "source_id": "oa_pre2021_1_17",
+      "title": "Multi-Task Neural Network for Non-discrete Attribute Prediction in Knowledge Graphs",
+      "authors": [
+        "Yi Tay",
+        "Luu Anh Tuan",
+        "Minh C. Phan",
+        "Siu Cheung Hui"
+      ],
+      "year": 2017,
+      "doi": "https://doi.org/10.1145/3132847.3132937",
+      "text": "Many popular knowledge graphs such as Freebase, YAGO or DBPedia maintain a list of non-discrete attributes for each entity. Intuitively, these attributes such as height, price or population count are able to richly characterize entities in knowledge graphs. This additional source of information may help to alleviate the inherent sparsity and incompleteness problem that are prevalent in knowledge graphs. Unfortunately, many state-of-the-art relational learning models ignore this information due to the challenging nature of dealing with non-discrete data types in the inherently binary-natured knowledge graphs. In this paper, we propose a novel multi-task neural network approach for both encoding and prediction of non-discrete attribute information in a relational setting. Specifically, we train a neural network for triplet prediction along with a separate network for attribute value regression. Via multi-task learning, we are able to learn representations of entities, relations and attributes that encode information about both tasks. Moreover, such attributes are not only central to many predictive tasks as an information source but also as a prediction target. Therefore, models that are able to encode, incorporate and predict such information in a relational learning context are highly attractive as well. We show that our approach outperforms many state-of-the-art methods for the tasks of relational triplet classification and attribute value prediction."
+    },
+    {
+      "source_id": "oa_pre2021_1_18",
+      "title": "Modeling Semantics with Gated Graph Neural Networks for Knowledge Base Question Answering",
+      "authors": [
+        "Daniil Sorokin",
+        "Iryna Gurevych"
+      ],
+      "year": 2018,
+      "doi": "https://doi.org/10.48550/arxiv.1808.04126",
+      "text": "The most approaches to Knowledge Base Question Answering are based on semantic parsing. In this paper, we address the problem of learning vector representations for complex semantic parses that consist of multiple entities and relations. Previous work largely focused on selecting the correct semantic relations for a question and disregarded the structure of the semantic parse: the connections between entities and the directions of the relations. We propose to use Gated Graph Neural Networks to encode the graph structure of the semantic parse. We show on two data sets that the graph networks outperform all baseline models that do not explicitly model the structure. The error analysis confirms that our approach can successfully process complex semantic parses."
+    },
+    {
+      "source_id": "oa_pre2021_1_19",
+      "title": "Neural Networks forBuilding Semantic Models and Knowledge Graphs",
+      "authors": [
+        "Giuseppe Futia"
+      ],
+      "year": 2020,
+      "doi": "",
+      "text": "Knowledge Graphs (KGs) have emerged as a core abstraction for incorporating human knowledge into intelligent systems. This knowledge is encoded in a graph-based structure whose nodes represent real-world entities, while edges define meaningful and binary relations between these entities.KGs are gaining attention from both the industry and academia because they provide a flexible way to capture, organize, and query a large amount of multi-relational data. The structured knowledge that shapes KGs can be composed of simple statements, such as \"Socrates is a human\", or quantified statements, such as \"All humans are mortal\". Simple statements represent a collection of facts that are arranged as edges within the KGs, while quantified statements require a more advanced and expressive form to represent information. Ontologies define a standard formalism that enables this meaningful representation, specifying the semantics of entities and relations adopted to label nodes and edges of KGs.Deductive and inductive reasoning approaches allow extending a KG, improving its underlying knowledge. Deductive methods employ the simple statements and the set of rules defined by ontologies to derive additional knowledge. For instance 'Socrates is mortal\", which is logically interpretable and understandable, combining \"Socrates is a human\" and \"All humans are mortal\". Inductive techniques involve simple and quantified statements to create further knowledge and discover and generalize patterns available in the KG.These patterns can be inferred by applying statistical learning methods on multi-relational data, which are less interpretable than deductive approaches. However, they are capable of exploiting latent factors in the KG that are not directly extracted as quantities in the data, but whose variations influence every single piece of information we are able to observe. The most recent implementation of the statistical learning methods includes representation learning techniques, based on deep architectures of Neural Networks (NNs). These architectures contributed to reaching unprecedented results in the prediction and classification tasks of modern Artificial Intelligence (AI) systems. More specifically, at the time of writing this thesis, NNs natively-built for graph structures, the so-called Graph Neural Networks (GNNs), are gaining momentum and empowering the cutting-edge research on graph data. List of Figures2.1 Ontology graph describing the public procurement domain. . . . . .2.2 Sample of semantic model describing the semantics of the JSON data.2.3 Semantic types annotating the attributes of the JSON structure. . .2.4 Semantic relation with length equals to 1. . . . . . . . . . . . . . .2.5 Semantic relation with length equals to 1. . . . . . . . . . . . . . .2.6 Incorrect semantic model of the target source. . . . . . . . . . . . ."
+    },
+    {
+      "source_id": "oa_pre2021_1_20",
+      "title": "Knowledge Reasoning Method for Military Decision Support Knowledge Graph Mixing Rule and Graph Neural Networks Learning together",
+      "authors": [
+        "Kai Nie",
+        "Kejun Zeng",
+        "Qinghai Meng"
+      ],
+      "year": 2020,
+      "doi": "https://doi.org/10.1109/cac51589.2020.9327031",
+      "text": "The military decision support knowledge graphs (KGs) have been widely used in helping the commanders to understand the complicated, changefully battlefield situation. Not only combat action entities and their relations are embraced in the KGs, but also the military rules with numbers which are established by the army are encompassed. Proposed in the paer is the knowledge reasoning method mixing rule and graph neural networks learning together, called context-surrounding graph neural networks with numbers (CS-GNN-N). The rule learning, rule injection and graph neural networks learning are iteratively done in the CS-GNN-N. The two graph smoothness metrics, feature smoothness and label smoothness, are applied to measure the quantity and quality of neighborhood information of nodes respectively. Finally, the effectiveness of the CS-GNN-N on link prediction tasks is compared with four datasets and competitive reasoning methods. The results show that not only the military rules and relative numbers can be learned in the CS-GNN-N, but also the reasoning ability of the CS-GNN-N can be enhanced."
+    },
+    {
+      "source_id": "oa_pre2021_1_21",
+      "title": "Multi-Paragraph Reasoning with Knowledge-enhanced Graph Neural Network",
+      "authors": [
+        "Deming Ye",
+        "Yankai Lin",
+        "Zhenghao Liu",
+        "Zhiyuan Liu"
+      ],
+      "year": 2019,
+      "doi": "https://doi.org/10.48550/arxiv.1911.02170",
+      "text": "Multi-paragraph reasoning is indispensable for open-domain question answering (OpenQA), which receives less attention in the current OpenQA systems. In this work, we propose a knowledge-enhanced graph neural network (KGNN), which performs reasoning over multiple paragraphs with entities. To explicitly capture the entities' relatedness, KGNN utilizes relational facts in knowledge graph to build the entity graph. The experimental results show that KGNN outperforms in both distractor and full wiki settings than baselines methods on HotpotQA dataset. And our further analysis illustrates KGNN is effective and robust with more retrieved paragraphs."
+    },
+    {
+      "source_id": "paws_pos_3",
+      "title": "PAWS Reference Passage 3",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "In January 2011 , the Deputy Secretary General of FIBA Asia , Hagop Khajirian , inspected the venue together with SBP - President Manuel V. Pangilinan ."
+    },
+    {
+      "source_id": "paws_pos_6",
+      "title": "PAWS Reference Passage 6",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "During her sophomore , junior and senior summers , she spent half of it with her Alaska team , and half playing , and living in Oregon ."
+    },
+    {
+      "source_id": "paws_pos_8",
+      "title": "PAWS Reference Passage 8",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "His father emigrated to Missouri in 1868 , but returned when his wife became ill and before the rest of the family could go to America ."
+    },
+    {
+      "source_id": "paws_pos_10",
+      "title": "PAWS Reference Passage 10",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "It is situated south of K\u00f6ro\u011flu Mountains and to the north of Bolu ."
+    },
+    {
+      "source_id": "paws_pos_11",
+      "title": "PAWS Reference Passage 11",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The R\u00edo Blanco mine is a large copper mine located in the north of Peru in Loreto Region ."
+    },
+    {
+      "source_id": "paws_pos_13",
+      "title": "PAWS Reference Passage 13",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The spectral levels of light that can be measured by plants for photosynthesis is similar to , but not the same as what 's used by lumens ."
+    },
+    {
+      "source_id": "paws_pos_14",
+      "title": "PAWS Reference Passage 14",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The Sunset Sunset Road comes from right and becomes Briscoe Mountain Road ."
+    },
+    {
+      "source_id": "paws_pos_17",
+      "title": "PAWS Reference Passage 17",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Mr. Thuso Nokwanda Mbedu was born in Pietermaritzburg as Thuso Mbebu ."
+    },
+    {
+      "source_id": "paws_pos_22",
+      "title": "PAWS Reference Passage 22",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Netanya is located on the Israeli Mediterranean Coastal Plain , the historic land bridge between Europe , Africa , and Asia ."
+    },
+    {
+      "source_id": "paws_pos_23",
+      "title": "PAWS Reference Passage 23",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Owned by Rick and Sheri Dorritie is Megasaurus and owned by Mike West Transaurus ."
+    },
+    {
+      "source_id": "paws_pos_24",
+      "title": "PAWS Reference Passage 24",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "All five events started the last day and concluded with the final on the first day ."
+    },
+    {
+      "source_id": "paws_pos_30",
+      "title": "PAWS Reference Passage 30",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The Nokasippi River , the Mississippi River and the Little Nokasippi River are all in the area ."
+    },
+    {
+      "source_id": "paws_pos_32",
+      "title": "PAWS Reference Passage 32",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Some reports state `` 30 years or more '' , while others claim `` 50 years or more '' ."
+    },
+    {
+      "source_id": "paws_pos_33",
+      "title": "PAWS Reference Passage 33",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The resignation of Councillor Horace Muspratt ( party ? , St. Peter , reported April 15 , 1908 ) was elected to the council on 2 June 1909 ."
+    },
+    {
+      "source_id": "paws_pos_39",
+      "title": "PAWS Reference Passage 39",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "He was born in New York City in East Broadway on October 23 , 1806 ."
+    },
+    {
+      "source_id": "paws_pos_40",
+      "title": "PAWS Reference Passage 40",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "He always added his own surname of Bhosle and then treated the child like his own son ."
+    },
+    {
+      "source_id": "paws_pos_41",
+      "title": "PAWS Reference Passage 41",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "After selling his house on 30 Harare drive to the Canadian Embassy he bought Bromley Farm just outside Marondera , Zimbabwe ."
+    },
+    {
+      "source_id": "paws_pos_45",
+      "title": "PAWS Reference Passage 45",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Axl Rose had wanted the Seattle rock band Nirvana to be the opening act , but frontman Kurt Cobain declined ."
+    },
+    {
+      "source_id": "paws_pos_48",
+      "title": "PAWS Reference Passage 48",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The U.S. Route 191 leads north from Douglas to Interstate 10 near Willcox , the Arizona State Route 80 leads west to Bisbee and northeast to Interstate 10 in New Mexico ."
+    },
+    {
+      "source_id": "paws_pos_55",
+      "title": "PAWS Reference Passage 55",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "In 1986 , Ray and sitcom actress Marla Gibbs were among the notables who helped dedicate Billie Holiday 's star on the Hollywood Walk of Fame ."
+    },
+    {
+      "source_id": "paws_pos_59",
+      "title": "PAWS Reference Passage 59",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Torre is a Wall Street Journal , USA Today , New York Times , and Amazon International 's Bestselling Author ."
+    },
+    {
+      "source_id": "paws_pos_60",
+      "title": "PAWS Reference Passage 60",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Vic participated in many different countries and fought for Armenia in the 2000 Olympic Games in Sydney , Australia ."
+    },
+    {
+      "source_id": "paws_pos_64",
+      "title": "PAWS Reference Passage 64",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "The construction of the PRL began with the Chatswood section to Epping , which began in November 2002 ."
+    },
+    {
+      "source_id": "paws_pos_65",
+      "title": "PAWS Reference Passage 65",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Evariste Baizeau ( June 3 , 1821 - Nantes , February 6 , 1910 ) was a French military physician ."
+    },
+    {
+      "source_id": "paws_pos_67",
+      "title": "PAWS Reference Passage 67",
+      "authors": [
+        "Reference Author"
+      ],
+      "year": 2018,
+      "doi": "",
+      "text": "Howarth , during an April 1994 `` Soap Opera Update '' interview , said that the only thing that he admired about Todd was his clothing style ."
+    }
+  ],
+  "test_cases": [
+    {
+      "case_id": "plag_exact_0",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_0",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. An unprecedented amount of clinical information is now available via electronic health records (EHRs). These massive data sets have stimulated opportunities to adapt computational approaches to track and identify target areas for quality improvement in mental health care. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_1",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_1",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Due to advancements in medical domain automatic learning has gained quality within the fields of medical call support, extraction of medical data and complete health management. Victimization Machine Learning (hereafter, ML) and language process (hereafter, NLP) we are able to create the tending field a lot of economical and reliable. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_2",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_3",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. With a machine learning approach and less focus on linguistic details, this gentle introduction to natural language processing develops fundamental mathematical and deep learning models for NLP under a unified framework. NLP problems are systematically organised by their machine learning nature, including classification, sequence labelling, and sequence-to-sequence problems. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_3",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_4",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Purpose This study aims to provide an overview of recent efforts relating to natural language processing (NLP) and machine learning applied to archival processing, particularly appraisal and sensitivity reviews, and propose functional requirements and workflow considerations for transitioning from experimental to operational use of these tools. 1) A short overview of the NLP and machine learning concepts referenced in the paper. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_4",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_5",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Machine Learning is the part or subset of Artificial Intelligence (AI) that uses computerized reasoning and studies and estimates how to perform the task using the previous inputs and experiences to solve the task without being unequivocally modified. Natural Language Processing is a subset branch of Artificial Intelligence (AI) that mainly tries to build the system that can understand human language and generate and analyze output. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_5",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_6",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Artificial intelligence generally and machine learning specifically have become deeply woven into the lives and technologies of modern life. Machine learning is dramatically changing scientific research and industry and may also hold promise for addressing limitations encountered in mental health care and psychotherapy. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_6",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_8",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Arabic natural language processing (ANLP) consists of developing techniques and tools that can utilize and analyze the Arabic language in both written and spoken contexts. ANLP makes an important contribution to many existing developed systems. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_7",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_9",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Phishing attacks are one of the most common and least defended security threats today. We present an approach which uses natural language processing techniques to analyze text and detect inappropriate statements which are indicative of phishing attacks. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_8",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_12",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. Background As antibiotic resistance is becoming a major problem nowadays in a treatment of infections, bacteriophages (also known as phages) seem to be an alternative. However, to be used in a therapy, their life cycle should be strictly lytic. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_exact_9",
+      "category": "direct_plagiarism",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 15.0,
+      "expected_source_id": "oa_pre2021_0_14",
+      "query_text": "In recent literature, researchers investigate foundational challenges in scalable modeling. In current paper we discuss the results of preliminary, but promising, research on including some Natural Language Processing (NLP) and Machine Learning (ML) approaches into Information Retrieval. Classical IR uses indexing and term weighting in order to increase pertinence of answers given to users queries. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_10",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_15",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Machine Learning is present in our lives now more than ever. One of the most researched areas in machine learning is focused on creating systems that are able to understand natural language. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_11",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_16",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. We propose an intrusion detection system (NLPIDS) that utilizes natural language processing and ensemble-based machine learning. The introduced NLPIDS converts natural language HTTP requests into vectors which are then used to train several supervised and ensemble-based machine learning frameworks. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_12",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_17",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Text classification is an important task which may help human reducing time and effort. This work is aimed to introduce an approach for text classification, especially for articles. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_13",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_18",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Accurate, automated extraction of clinical stroke information from unstructured text has several important applications. ICD-9/10 codes can misclassify ischemic stroke events and do not distinguish acuity or location. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_14",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_19",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Machine learning is ubiquitous in today\u2019s society, with promising applicationsin the field of natural language processing (NLP), so that computers can handlehuman language better, and within the medical community, with the promiseof better treatments. Machine learning can be seen as a subfield of artificialintelligence (AI), where AI is used to describe a machine that mimics cognitivefunctions that humans associate with other human minds, such as learning orproblem solving. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_15",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_20",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. During Drilling and Completion (D&C) operations large volumes of data are typically collected in oil and gas fields. These datasets typically contain hidden (valuable) information that could be used to improve D&C effectiveness (e.g., by identifying bottlenecks in drilling operations, analyzing non-productive time, optimizing rig schedule grounded on key indicators, etc.). Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_16",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_21",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Intelligent Machines are playing an important role in performing various activities in the industry thereby reducing the human efforts, error rate and increase the efficiency and accuracy. Artificial Intelligence is the backbone for development of intelligent machines which use natural language processing and deep learning as fundamental tools. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_17",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_22",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Drawing upon recent advances in machine learning and natural language processing, we introduce new tools that automatically ingest, parse, disambiguate, and build an updated database utilizing U.S. The tools identify unique inventor, assignee, and location entities mentioned on each granted U.S. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_18",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_23",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. Recent studies on machine learning technology have reported successful performances in some visual and auditory recognition tasks, while little has been reported in the field of olfaction. In this paper we report computational approaches to predict the odor impression of a chemical from its physicochemical properties. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_patch_19",
+      "category": "patchwriting",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 5.0,
+      "expected_source_id": "oa_pre2021_0_24",
+      "query_text": "Prior work examines domain adaptation under noisy constraints. An initiative recently established at our institution is creating new opportunities for students to deepen their understanding of code and computational thinking, and to embrace questions of access, equity and social justice. In this short paper we report on two contextualized computing courses in this initiative that introduce coding and computational thinking through contextualizing two subfields of AI: Natural Language Processing and Machine Learning. Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_0",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_3",
+      "query_text": "Historical records document critical milestones in institutional development. In January 2011 , FIBA Asia deputy secretary general Hagop Khajirian along with SBP president Manuel V. Pangilinan inspected the venue . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_1",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_6",
+      "query_text": "Historical records document critical milestones in institutional development. During her second , junior and senior summers , she spent half of it with her Alaska team , half playing and living in Oregon . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_2",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_8",
+      "query_text": "Historical records document critical milestones in institutional development. His father emigrated to Missouri in 1868 but returned when his wife became ill and before the rest of the family could also go to America . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_3",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_10",
+      "query_text": "Historical records document critical milestones in institutional development. It is situated south of K\u00f6ro\u011flu - mountains and north of the Bolu . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_4",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_11",
+      "query_text": "Historical records document critical milestones in institutional development. The R\u00edo Blanco - Mine is a large copper mine in northern Peru in the region of Loreto . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_5",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_13",
+      "query_text": "Historical records document critical milestones in institutional development. The spectral light levels that can be measured by plants for photosynthesis are similar , but not the same as what is used by lumens . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_6",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_14",
+      "query_text": "Historical records document critical milestones in institutional development. Sunset Road comes in from the right and becomes Briscoe Mountain Road . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_7",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_17",
+      "query_text": "Historical records document critical milestones in institutional development. Thuso Nokwanda Mbedu was born Thuso Mbebu in Pietermaritzburg . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_8",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_22",
+      "query_text": "Historical records document critical milestones in institutional development. Netanya is located on the Israeli Mediterranean coast , the historic land bridge between Europe , Africa and Asia . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "plag_paraphrase_9",
+      "category": "uncited_paraphrase",
+      "expected_plagiarism": true,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "paws_pos_23",
+      "query_text": "Historical records document critical milestones in institutional development. Megasaurus is owned by Rick and Sheri Dorritie and Transaurus is owned by Mike West . Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": []
+    },
+    {
+      "case_id": "fair_quote_20",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_25",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Ivanov (2020), \"INTRODUCTION: Triage is critical to mitigating the effect of increased volume by determining patient acuity, need for resources, and establishing acuity-based patient prioritization.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Ivanov, \"Improving ED Emergency Severity Index Acuity Assignment Using Machine Learning and Clinical Natural Language Processing\", 2020."
+      ]
+    },
+    {
+      "case_id": "fair_quote_21",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_26",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Kim (2019), \"BACKGROUND AND PURPOSE: This project assessed performance of natural language processing (NLP) and machine learning (ML) algorithms for classification of brain MRI radiology reports into acute ischemic stroke (AIS) and non-AIS phenotypes.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Kim, \"Natural language processing and machine learning algorithm to identify brain MRI reports with acute ischemic stroke\", 2019."
+      ]
+    },
+    {
+      "case_id": "fair_quote_22",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_27",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Weng (2017), \"BACKGROUND: The medical subdomain of a clinical note, such as cardiology or neurology, is useful content-derived metadata for developing machine learning downstream applications.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Weng, \"Medical subdomain classification of clinical notes using a machine learning-based natural language processing approach\", 2017."
+      ]
+    },
+    {
+      "case_id": "fair_quote_23",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_28",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Zeng (2018), \"BACKGROUND: Identifying local recurrences in breast cancer from patient data sets is important for clinical research and practice.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Zeng, \"Using natural language processing and machine learning to identify breast cancer local recurrence\", 2018."
+      ]
+    },
+    {
+      "case_id": "fair_quote_24",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_29",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Cohen (2016), \"OBJECTIVE: We describe the development and evaluation of a system that uses machine learning and natural language processing techniques to identify potential candidates for surgical intervention for drug-resistant pediatric epilepsy.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Cohen, \"Methodological Issues in Predicting Pediatric Epilepsy Surgery Candidates through Natural Language Processing and Machine Learning\", 2016."
+      ]
+    },
+    {
+      "case_id": "fair_quote_25",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_30",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Melnikov (2017), \"In this paper, we review most popular approaches to a variety of natural language processing (NLP) tasks, primarily those, which involve machine learning: from classics to state-of-the-art technologies.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Melnikov, \"ON USAGE OF MACHINE LEARNING FOR NATURAL LANGUAGE PROCESSING TASKS AS ILLUSTRATED BY EDUCATIONAL CONTENT MINING\", 2017."
+      ]
+    },
+    {
+      "case_id": "fair_quote_26",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_32",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Le\u00f3n-Paredes (2019), \"Nowadays, the constant development of information and communication technologies (ICTs) has changed the inter-personal interaction, allowing to transfer real experiences to a virtualized medium such as Internet.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Le\u00f3n-Paredes, \"Presumptive Detection of Cyberbullying on Twitter through Natural Language Processing and Machine Learning in the Spanish Language\", 2019."
+      ]
+    },
+    {
+      "case_id": "fair_quote_27",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_33",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Luo (2020), \"As the performance from traditional stock selection factors continues to shrink, alternative data and machine learning are likely to add uncorrelated alpha.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Luo, \"Natural Language Process and Machine Learning in Global Stock Selection\", 2020."
+      ]
+    },
+    {
+      "case_id": "fair_quote_28",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_34",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Virtucio (2018), \"For the past decades, Philippine courts have been experiencing severe court congestion and case backlog problems.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Virtucio, \"Predicting Decisions of the Philippine Supreme Court Using Natural Language Processing and Machine Learning\", 2018."
+      ]
+    },
+    {
+      "case_id": "fair_quote_29",
+      "category": "properly_quoted",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": "oa_pre2021_0_35",
+      "query_text": "This study builds carefully upon prior empirical observations. As noted by Balyan (2020), \"For decades, educators have relied on readability metrics that tend to oversimplify dimensions of text difficulty.\" [1] Experimental evaluation was conducted across held-out validation splits to verify generalization under controlled hyperparameter configurations. Across all runs, variance remained bounded and qualitative inspection confirmed coherent domain behavior.",
+      "references": [
+        "[1] Balyan, \"Applying Natural Language Processing and Hierarchical Machine Learning Approaches to Text Difficulty Classification\", 2020."
+      ]
+    },
+    {
+      "case_id": "clean_neg_30",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "While neural networks models have shown impressive performance in many NLP tasks, lack of interpretability is often seen as a disadvantage. Individual relevance scores assigned by post-hoc explanation methods are not sufficient to show deeper systematic preferences and potential biases of the model that apply consistently across examples. In this paper we apply rule mining using knowledge graphs in combination with neural network explanation methods to uncover such systematic preferences of trained neural models and capture them in the form of conjunctive rules. We test our approach in the context of text classification tasks and show that such rules are able to explain a substantial part of the model behaviour as well as indicate potential causes of misclassifications when the model is applied outside of the initial training context. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. This was a series of nested polar scales , so that measurements in azimuth and elevation could be performed directly in angular coordinates relative to the ecliptic .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_31",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "The transition away from carbon-based energy sources poses several challenges for the operation of electricity distribution systems. Increasing shares of distributed energy resources (e.g. renewable energy generators, electric vehicles) and internet-connected sensing and control devices (e.g. smart heating and cooling) require new tools to support accurate, data-driven decision making. Modelling the effect of such growing complexity in the electrical grid is possible in principle using state-of-the-art power-power flow models. In practice, the detailed information needed for these physical simulations may be unknown or prohibitively expensive to obtain. Hence, data-driven approaches to power systems modelling, including feed-forward neural networks and auto-encoders, have been studied to leverage the increasing availability of sensor data, but have seen limited practical adoption due to lack of transparency and inefficiencies on large-scale problems. Our work addresses this gap by proposing a data- and knowledge-driven probabilistic graphical model for energy systems based on the framework of graph neural networks (GNNs). The model can explicitly factor in domain knowledge, in the form of grid topology or physics constraints, thus resulting in sparser architectures and much smaller parameters dimensionality when compared with traditional machine-learning models with similar accuracy. Results obtained from a real-world smart-grid demonstration project show how the GNN was used to inform grid congestion predictions and market bidding services for a distribution system operator participating in an energy flexibility market. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. His father emigrated to America in 1868 , but returned when his wife became ill and before the rest of the family could go to Missouri .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_32",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "As the basis of many knowledge graph completion tasks, the embedding representation of entities and relations in knowledge graph (KG) is an important task in the fields of Natural Language Processing (NLP) and Artificial Intelligence (AI). While most of the existing knowledge graph embedding (KGE) models based on convolutional neural network (CNN) can obtain abundant feature embedding, they may ignore an important fact that the triples in the KG come from the text, as they simply learn about the feature embedding of entities and relations without considering contextual information. Therefore, in this paper, we propose an effective KGE model based on neural network. First of all, we convert the triple (h,r,t) of the KG into a sentence [h r t]. Then, the LSTM neural network is used to learn the long-term dependence of sentences from the input feature vectors. Then, on this basis, the two-layer convolutional neural network with several different filters is used to extract different local features. Finally, the obtained feature vectors are connected together, and the inner product is carried out with the weight vectors to obtain the score of the triple, so as to judge the validity of the given triple. We evaluate our model on two benchmark datasets FB15k-237 and WN18RR, the experimental results show that the model can effectively improve the accuracy of link prediction, achieving better results compared with other baseline models. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. Steiner held that the spiritual world can be researched in the right circumstances through direct experience , by persons practicing rigorous forms of ethical and cognitive self-discipline .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_33",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "Data plays the key role in almost every field of computer sciences, including knowledge graph field. The type of data varies across fields. For example, the data type of knowledge graph field is knowledge triples, while it is visual data like images and videos in computer vision field, and textual data like articles and news in natural language processing field. Data could not be utilized directly by machine learning models, thus data representation learning and feature design for various types of data are two critical tasks in many computer sciences fields. Researchers develop various models and frameworks to learn and extract features, and aim to represent information in defined embedding spaces. The classic models usually embed the data in a low-dimensional space, while neural network models are able to generate more meaningful and complex high-dimensional deep features in recent years. In knowledge graph field, almost every approach represent entities and relations in a low-dimensional space, because there are too many knowledge and triples in real-world. Recently a few approaches apply neural networks on knowledge graph learning. However, these models are only able to capture local and shallow features. We observe the following three important issues with the development of feature learning with neural networks. On one side, neural networks are not black boxes that work well in every case without specific design. There is still a lot of work to do about how to design and propose more powerful and robust neural networks for different types of data. On the other side, more studies about utilizing these representations and features in many applications are necessary. What's more, traditional representations and features work better in some domains, while deep representations and features perform better on other domains. Transfer learning is introduced to bridge the gap between domains and adapt various type of features for many tasks. In this dissertation, we aim to solve the above issues. For knowledge graph learning task, we propose a few important observations both theoretically and practically for current knowledge graph learning approaches, especially for knowledge graph learning based on Convolutional Neural Networks. Besides the work in knowledge graph field, we not only develop different types of feature and representation learning frameworks for various data types, but also develop effective transfer learning algorithm to utilize the features and representations. The obtained features and representations by neural networks are utilized successfully in multiple fields. Firstly, we analyze the current issues on knowledge graph learning models, and present eight observations for existing knowledge graph embedding approaches, especially for approaches based on Convolutional Neural Networks. Secondly, we proposed a novel unsupervised heterogeneous domain adaptation framework that could deal with features in various types. Multimedia features are able to be adapted, and the proposed algorithm could bridge the representation gap between the source and target domains. Thirdly, we propose a novel framework to learn and embed user comments and online news data in unit of sessions. We predict the article of interest for users with deep neural networks and attention models. Lastly, we design and analyze a large number of features to represent dynamics of user comments and news article. The features span a broad spectrum of facets including news article and comment contents, temporal dynamics, sentiment/linguistic features, and user behaviors. Our main insight is that the early dynamics from user comments contribute the most to an accurate prediction, while news article specific factors have surprisingly little influence. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. Luciano Williames Dias ( born 25 July 1970 ) is a former football coach and Brazilian player .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_34",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "The distributed representation of knowledge graphs (KGs), which embeds the structured graphs into low-dimensional embedding spaces, is widely used to facilitate various applications of AI, such as information retrieval and question answering. The primary elements of KGs, the entities viewed as nodes and the relations regarded as links between entities, naturally make up the local embedding context for each other, which is called the multi-restriction property of KGs. However, this property is not fully explored by previous models, where either only part of the multi-restriction is captured, or the capability of the embedding model is limited to a fixed function without clear interpretation. To address this issue, we propose TBNN, a triple-branch neural network to learn the embeddings of KGs. In particular, the embedding of any element of a KG is determined by its multi-restriction via an interaction layer followed by parallel branched layers. Thus, the entities and relations can be treated equivalently in spite of their seeming differences in the original KG. We define the loss function of TBNN based on the confidence score of the three elements of each triple. In addition, we propose using the log-sum-exp pairwise loss to smooth the hinge loss, which results in better performance. Empirically, we evaluate our model on the tasks of link prediction and triple classification with the subsets of WordNet and Freebase. Experiment results show that our model performs better than the baselines, especially providing stable performance for relations with different mapping properties. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. The smallest number that can be represented as a sum of four positive seventh potences in two different ways is 2056364173794800 .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_35",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "The application of Neural Network to recommendation task has gradually drawn attention over the last few years, and a recommendation algorithm combining neural network with collaborative filtering has emerged. Meanwhile, knowledge Graph and Graph Embedding have also developed considerably. In this paper, a new algorithm level solution is presented to realize personalized recommendation that is based on Knowledge Graph Embedding and Neural Network. Knowledge Graph Embedding is used to embed each entity into a low-dimensional vector. The learned vectors are as the input of the neural network to predict the score of an item. Through a series of systematic tests involving the MovieLens-1M dataset, we demonstrate that it can effectively improve the accuracy of rating prediction comparing with the original neural collaborative filtering algorithm. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. The facilities of Villa Pesquera are operated by the Municipality of Ponce , but are owned by the fishermen .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_36",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "Knowledge graph will be usefull for the intelligent system. As the relationship prediction on the knowledge graph becomes accurate, construction of a knowledge graph and detection of erroneous information included in a knowledge graph can be performed more conveniently. The goal of our research is to predict a relation (predicate) of two given Knowledge Graph (KG) entities (subject and object). Link prediction between entities is important for developing large-scale ontologies and for KG completion. TransE and TransR have been proposed as the methods for such a prediction. However, TransE and TransR embed both entities and relations in the same (or different) semantic space(s). In this research we propose a simple architecture model with emphasis on relation prediction by using a Multi-Label Deep Neural Network (DNN), and developed KGML. KGML embeds entities only; given subject and object are embedded and concatenated to predict probability distribution of predicates. Since the output of KGML is the probability distribution in [0, 1], output can be classified as positive and negative by using the threshold of 0.5. Since the output of the existing method TransE is the score in [0, \u221e), the threshold value must be calculated each time. Experimental results showed that predictions by KGML are more accurate than those by TransE and TransR. KGML is more accurate than DKRL which uses both KG triples and entity descriptions for learning. KGML is more accurate than PTransE in and its learning speed is faster than PTransE. The code of KGML is available at https://github.com/yo0826jp/KGML . We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. He appeared as General Onoda in the Amazon - Show `` The Man in High Castle '' and as Tao on AMCs '' Hell On Wheels '' .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_37",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "Noun phrases and relational phrases in Open Knowledge Bases are often not canonical, leading to redundant and ambiguous facts. In this work, we integrate structural information (from which tuple, which sentence) and semantic information (semantic similarity) to do the canonicalization. We represent the two types of information as a multi-layered graph: the structural information forms the links across the sentence, relational phrase, and noun phrase layers; the semantic information forms weighted intra-layer links for each layer. We propose a graph neural network model to aggregate the representations of noun phrases and relational phrases through the multi-layered meta-graph structure. Experiments show that our model outperforms existing approaches on a public datasets in general domain. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. To get there , take Marine Drive west from the Lions Gate Bridge past Horseshoe Bay to Lighthouse Park and then continue on to 7100 Block Marine Drive .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_38",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "Knowledge base completion (KBC) can predict new facts according to existed facts in knowledge base. However, most work in KBC is limited to simple neural networks and usually focuses on commonsense knowledge base where data resources are from public websites. Medical records related to diabetes from hospital showed potential advantages in both quality and quantity, which is significant to be mined for preventing or delaying diabetes and its complications. Thus, this paper designs and constructs Diabetes Knowledge Graph from electronic medical records in Shanghai Ruijing Hospital, and proposes a deep neural network based on translation model for completion in the diabetes knowledge graph. We manually evaluate our trained model's ability in accuracy, recall and F1-scores, finding that it has a good stability and performance in diabetes knowledge base completion. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. Inverallan is one of the parishes that formed the civil ( later ecclesiastical ) parish of Cromdale , Inverallan and Advie in Morayshire , Scotland .",
+      "references": []
+    },
+    {
+      "case_id": "clean_neg_39",
+      "category": "clean_or_hard_negative",
+      "expected_plagiarism": false,
+      "expected_exact_min_pct": 0.0,
+      "expected_source_id": null,
+      "query_text": "Dianrong, a tech-driven internet finance company, provides loans to a large number of people and small business users. The ability to predict fraud from loan applications is key to the company's business. Based on published literature on fraud detection techniques, features have to be extracted manually for further rule design or machine learning. But as fraudulent behaviors change over time to avoid detection, simple features or rules become obsolete quickly. Normally, we have to extract hundreds of features, which is a time and resource consuming process. This paper proposes a new way to extract features automatically from a borrower's phone network graph using neural networks, which not only overcomes the above issue, but also captures features that are hard to fake. This method has yielded strong results in reality. We evaluate our framework using standard cross-validation, precision, recall, and F1-score metrics. For ideal gases the molar volume is given by the standard gas equation , a good approximation for many common gases at ideal temperature and pressure .",
+      "references": []
+    }
+  ]
+}

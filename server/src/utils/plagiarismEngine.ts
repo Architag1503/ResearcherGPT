@@ -107,6 +107,9 @@ interface PlagiarismResult {
   structureMatches: { sectionA: string; sectionB: string; sourceTitle: string; similarity: number }[];
   codeMatches: { snippet: string; matchedSnippet: string; sourceTitle: string; similarity: number }[];
   aiDetection: AIDetectionResult;
+  aiAnalysis?: Record<string, any>;
+  plagiarismAnalysis?: Record<string, any>;
+  technicalSummary?: Record<string, any>;
   sectionScores: SectionAnalysis[];
   topSources: SourceInfo[];
   summary: string;
@@ -216,7 +219,11 @@ function parseDocument(title: string, sections: PaperSection[], references: stri
   const sectionHierarchy: string[] = [];
 
   for (const section of sections) {
-    sectionHierarchy.push(section.title || section.heading);
+    const secTitle = section.title || section.heading || 'Body';
+    if (/^(references|bibliography|works\s+cited)$/i.test(secTitle.trim())) {
+      continue;
+    }
+    sectionHierarchy.push(secTitle);
     const content = section.content || '';
     const extracted = extractStructuralElementsFromText(content);
 
@@ -225,8 +232,11 @@ function parseDocument(title: string, sections: PaperSection[], references: stri
     figureCaptions.push(...extracted.figureCaptions);
     tableCaptions.push(...extracted.tableCaptions);
 
-    // Extract sentences — clean text first
+    // Strip HTML, references blocks, code, and LaTeX while protecting academic abbreviations
     const cleanText = content
+      .replace(/<\s*(?:br|p|div|li|h[1-6]|tr)\b[^>]*>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/^\s*(?:#{1,4}\s*)?(?:references|bibliography|works\s+cited)\s*$[\s\S]*/im, '')
       .replace(/\$\$[^$]+\$\$/g, '')
       .replace(/\\\[[^\]]+\\\]/g, '')
       .replace(/\\begin\{[^}]+\}[\s\S]*?\\end\{[^}]+\}/g, '')
@@ -237,9 +247,13 @@ function parseDocument(title: string, sections: PaperSection[], references: stri
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
       .trim();
 
-    const sectionSentences = cleanText
+    const protectedText = cleanText
+      .replace(/\b(et\s+al|Fig|Figs|Eq|Eqs|Ref|Refs|Sec|Vol|No|pp|Dr|Prof|vs|cf|e\.g|i\.e|etc)\.\s/gi, '$1\u241e ')
+      .replace(/(\d)\.(\d)/g, '$1\u241e$2');
+
+    const sectionSentences = protectedText
       .split(/(?<=[.!?])\s+/)
-      .map(s => s.trim())
+      .map(s => s.replace(/\u241e/g, '.').trim())
       .filter(s => s.length > 20);
 
     sentences.push(...sectionSentences);
@@ -1140,17 +1154,25 @@ export async function runPlagiarismDetection(
     }
   }
 
-  // ── Phase 2: Exact Plagiarism Detection ───────────────────────────────
-  const exactMatches = detectExactPlagiarism(doc.sentences, sourceSentences);
-  const exactMatchScore = doc.sentences.length > 0
-    ? (exactMatches.length / doc.sentences.length) * 100
-    : 0;
+  // Exclude properly quoted sentences from plagiarism match pool while separating them
+  const isQuotedSentence = (s: string) => /["\u201c][^"\u201d]{20,}["\u201d]/.test(s);
+  const analyzableSentences = doc.sentences.filter(s => !isQuotedSentence(s));
+  const quotedTokenCount = doc.sentences
+    .filter(s => isQuotedSentence(s))
+    .reduce((sum, s) => sum + tokenize(s).length, 0);
+  const totalBodyTokens = Math.max(1, doc.sentences.reduce((sum, s) => sum + tokenize(s).length, 0));
 
-  // ── Phase 3: Semantic Plagiarism Detection ────────────────────────────
-  const semanticMatches = detectSemanticPlagiarism(doc.sentences, sourceSentences);
-  const semanticScore = doc.sentences.length > 0
-    ? (semanticMatches.length / doc.sentences.length) * 100
-    : 0;
+  // ── Phase 2: Exact Plagiarism Detection ───────────────────────────────
+  const exactMatches = detectExactPlagiarism(analyzableSentences, sourceSentences);
+  const exactSentenceSet = new Set(exactMatches.map(m => m.sentence));
+  const exactMatchedTokens = exactMatches.reduce((sum, m) => sum + tokenize(m.sentence).length, 0);
+  const exactMatchScore = (exactMatchedTokens / totalBodyTokens) * 100;
+
+  // ── Phase 3: Semantic Plagiarism Detection (disjoint from exactMatches) ──
+  const nonExactSentences = analyzableSentences.filter(s => !exactSentenceSet.has(s));
+  const semanticMatches = detectSemanticPlagiarism(nonExactSentences, sourceSentences);
+  const semanticMatchedTokens = semanticMatches.reduce((sum, m) => sum + tokenize(m.sentence).length, 0);
+  const semanticScore = (semanticMatchedTokens / totalBodyTokens) * 100;
 
   // ── Phase 4: Citation Plagiarism ──────────────────────────────────────
   const citationMatches = detectCitationPlagiarism(doc.references, sourceCitations);
@@ -1191,30 +1213,34 @@ export async function runPlagiarismDetection(
   // ── Section-wise Analysis ─────────────────────────────────────────────
   const sectionScores = analyzeSections(doc, exactMatches, semanticMatches);
 
-  // ── Calculate source similarities ─────────────────────────────────────
-  const sourceMatchCounts = new Map<string, number>();
+  // ── Calculate source similarities (deduplicated per unique matched sentence) ──
+  const sourceUniqueSentences = new Map<string, Set<string>>();
   for (const m of [...exactMatches, ...semanticMatches]) {
-    const key = m.sourceTitle;
-    sourceMatchCounts.set(key, (sourceMatchCounts.get(key) || 0) + 1);
+    if (!sourceUniqueSentences.has(m.sourceTitle)) {
+      sourceUniqueSentences.set(m.sourceTitle, new Set());
+    }
+    sourceUniqueSentences.get(m.sourceTitle)!.add(m.sentence);
   }
 
   for (const source of externalSources) {
-    const matchCount = sourceMatchCounts.get(source.title) || 0;
+    const uniq = sourceUniqueSentences.get(source.title);
+    const matchCount = uniq ? uniq.size : 0;
+    const tokCount = uniq ? Array.from(uniq).reduce((sum, s) => sum + tokenize(s).length, 0) : 0;
     source.matchedSentences = matchCount;
-    source.similarity = doc.sentences.length > 0
-      ? Math.round((matchCount / doc.sentences.length) * 100)
-      : 0;
+    source.similarity = Math.min(100, Math.round((tokCount / totalBodyTokens) * 100));
   }
 
   // Also include local papers as sources
   const localSourceInfos: SourceInfo[] = localPapers.map(lp => {
-    const matchCount = sourceMatchCounts.get(lp.title) || 0;
+    const uniq = sourceUniqueSentences.get(lp.title);
+    const matchCount = uniq ? uniq.size : 0;
+    const tokCount = uniq ? Array.from(uniq).reduce((sum, s) => sum + tokenize(s).length, 0) : 0;
     return {
       title: lp.title,
       authors: [],
       doi: lp.doi,
       url: lp.url,
-      similarity: doc.sentences.length > 0 ? Math.round((matchCount / doc.sentences.length) * 100) : 0,
+      similarity: Math.min(100, Math.round((tokCount / totalBodyTokens) * 100)),
       matchedSentences: matchCount,
     };
   });
@@ -1228,20 +1254,13 @@ export async function runPlagiarismDetection(
       abstract: undefined, // Don't store full abstracts in report
     }));
 
-  // ── Composite Score ───────────────────────────────────────────────────
+  // ── Token-weighted disjoint coverage score (no citation/structure penalty) ──
   const clamp = (v: number) => Math.min(100, Math.max(0, v));
-
-  const overallScore = Math.round(
-    WEIGHTS.exact * clamp(exactMatchScore) +
-    WEIGHTS.semantic * clamp(semanticScore) +
-    WEIGHTS.citation * clamp(citationScore) +
-    WEIGHTS.structure * clamp(structureScore) +
-    WEIGHTS.formula * clamp(formulaScore) +
-    WEIGHTS.figure * clamp(figureScore) +
-    WEIGHTS.code * clamp(codeScore)
-  );
+  const overallScore = Math.round(clamp(exactMatchScore + semanticScore));
 
   const severityLevel = classifySeverity(overallScore);
+
+  const quotedPct = Math.round(clamp((quotedTokenCount / totalBodyTokens) * 100) * 10) / 10;
 
   const result: PlagiarismResult = {
     overallScore: clamp(overallScore),
@@ -1259,6 +1278,34 @@ export async function runPlagiarismDetection(
     structureMatches,
     codeMatches,
     aiDetection,
+    aiAnalysis: {
+      abstained: true,
+      abstention_reason: 'Fallback heuristic mode executed while Python AI neural service was unavailable; statistical/neural calibration disabled to prevent false accusations.',
+      classification: 'Insufficient Evidence (TS Fallback Mode)',
+      ai_likelihood_probability: 0,
+      human_likelihood_probability: 0,
+      ai_text_coverage_pct: 0,
+      confidence: 'Insufficient Evidence',
+      uncertainty: 1.0,
+      confidence_interval_95: [0, 100],
+      model_versions: { mode: 'ts_fallback_degraded' },
+    },
+    plagiarismAnalysis: {
+      unattributed_plagiarism_pct: clamp(overallScore),
+      exact_match_pct: Math.round(clamp(exactMatchScore) * 10) / 10,
+      paraphrase_match_pct: Math.round(clamp(semanticScore) * 10) / 10,
+      properly_quoted_pct: quotedPct,
+      cited_overlap_pct: 0,
+      total_body_tokens: totalBodyTokens,
+      model_versions: { mode: 'ts_fallback_degraded' },
+    },
+    technicalSummary: {
+      body_word_count: totalBodyTokens,
+      sentences_analyzed: doc.sentences.length,
+      sources_searched: externalSources.length + localPapers.length,
+      model_versions: { mode: 'ts_fallback_degraded' },
+      limitations: ['Python AI Integrity Service was offline; executed upgraded TS lexical/deduplicated fallback without neural transformers or cross-encoder paraphrase verification.'],
+    },
     sectionScores,
     topSources,
     summary: '',

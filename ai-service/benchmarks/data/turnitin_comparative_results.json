@@ -1,0 +1,1193 @@
+{
+  "n_documents": 40,
+  "turnitin_ai_comparison": null,
+  "turnitin_similarity_comparison": null,
+  "by_origin": {
+    "ai_human_edited": {
+      "n": 5,
+      "mean_ai_coverage_pct": 40.0,
+      "mean_ai_prob_pct": 45.89,
+      "mean_similarity_pct": 0.0,
+      "mean_quoted_excluded_pct": 0.0,
+      "abstained_count": 0
+    },
+    "ai_pure": {
+      "n": 5,
+      "mean_ai_coverage_pct": 100.0,
+      "mean_ai_prob_pct": 99.72,
+      "mean_similarity_pct": 0.0,
+      "mean_quoted_excluded_pct": 0.0,
+      "abstained_count": 0
+    },
+    "cited_quotations": {
+      "n": 5,
+      "mean_ai_coverage_pct": 0.0,
+      "mean_ai_prob_pct": 0.0,
+      "mean_similarity_pct": 0.0,
+      "mean_quoted_excluded_pct": 37.29,
+      "abstained_count": 5
+    },
+    "human_academic": {
+      "n": 5,
+      "mean_ai_coverage_pct": 0.0,
+      "mean_ai_prob_pct": 2.39,
+      "mean_similarity_pct": 0.77,
+      "mean_quoted_excluded_pct": 0.0,
+      "abstained_count": 0
+    },
+    "human_ai_polished": {
+      "n": 5,
+      "mean_ai_coverage_pct": 0.0,
+      "mean_ai_prob_pct": 8.77,
+      "mean_similarity_pct": 0.0,
+      "mean_quoted_excluded_pct": 8.4,
+      "abstained_count": 0
+    },
+    "mixed_authorship": {
+      "n": 5,
+      "mean_ai_coverage_pct": 86.31,
+      "mean_ai_prob_pct": 68.65,
+      "mean_similarity_pct": 0.0,
+      "mean_quoted_excluded_pct": 0.0,
+      "abstained_count": 0
+    },
+    "paraphrased_plagiarism": {
+      "n": 5,
+      "mean_ai_coverage_pct": 0.0,
+      "mean_ai_prob_pct": 0.0,
+      "mean_similarity_pct": 47.76,
+      "mean_quoted_excluded_pct": 0.0,
+      "abstained_count": 5
+    },
+    "references_and_bibliography": {
+      "n": 5,
+      "mean_ai_coverage_pct": 0.0,
+      "mean_ai_prob_pct": 5.66,
+      "mean_similarity_pct": 0.0,
+      "mean_quoted_excluded_pct": 0.0,
+      "abstained_count": 1
+    }
+  },
+  "documents": [
+    {
+      "doc_id": "ctrl_human_0",
+      "origin": "human_academic",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "unedited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 9.55,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_1",
+      "origin": "human_academic",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "unedited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 1.14,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 3.86,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_2",
+      "origin": "human_academic",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "unedited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.08,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_3",
+      "origin": "human_academic",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "unedited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.21,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_4",
+      "origin": "human_academic",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "unedited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.97,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_pure_0",
+      "origin": "ai_pure",
+      "source_dataset": "RAID+HC3",
+      "generator": "gpt4",
+      "editing_history": "unedited_ai",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 99.74,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly AI-Generated",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_pure_1",
+      "origin": "ai_pure",
+      "source_dataset": "RAID+HC3",
+      "generator": "gpt4",
+      "editing_history": "unedited_ai",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 99.24,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly AI-Generated",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_pure_2",
+      "origin": "ai_pure",
+      "source_dataset": "RAID+HC3",
+      "generator": "gpt4",
+      "editing_history": "unedited_ai",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 99.97,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly AI-Generated",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_pure_3",
+      "origin": "ai_pure",
+      "source_dataset": "RAID+HC3",
+      "generator": "gpt4",
+      "editing_history": "unedited_ai",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 99.7,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly AI-Generated",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_pure_4",
+      "origin": "ai_pure",
+      "source_dataset": "RAID+HC3",
+      "generator": "gpt4",
+      "editing_history": "unedited_ai",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 99.94,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly AI-Generated",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_edited_0",
+      "origin": "ai_human_edited",
+      "source_dataset": "RAID+OpenAlex_Pre2021",
+      "generator": "gpt4",
+      "editing_history": "human_post_edited_approx_35pct",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 2.0,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_edited_1",
+      "origin": "ai_human_edited",
+      "source_dataset": "RAID+OpenAlex_Pre2021",
+      "generator": "gpt4",
+      "editing_history": "human_post_edited_approx_35pct",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 94.38,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "AI-Generated (Human-Edited / Paraphrased Signals)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_edited_2",
+      "origin": "ai_human_edited",
+      "source_dataset": "RAID+OpenAlex_Pre2021",
+      "generator": "gpt4",
+      "editing_history": "human_post_edited_approx_35pct",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 37.63,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Human-Written (Light Editing / Formal Ambiguity)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_edited_3",
+      "origin": "ai_human_edited",
+      "source_dataset": "RAID+OpenAlex_Pre2021",
+      "generator": "gpt4",
+      "editing_history": "human_post_edited_approx_35pct",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 85.87,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "AI-Generated (Human-Edited / Paraphrased Signals)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_ai_edited_4",
+      "origin": "ai_human_edited",
+      "source_dataset": "RAID+OpenAlex_Pre2021",
+      "generator": "gpt4",
+      "editing_history": "human_post_edited_approx_35pct",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 9.58,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_polished_0",
+      "origin": "human_ai_polished",
+      "source_dataset": "OpenAlex_Pre2021+HC3",
+      "generator": "human_with_light_llm_polish",
+      "editing_history": "ai_light_copyedit_15pct",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 1.68,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_polished_1",
+      "origin": "human_ai_polished",
+      "source_dataset": "OpenAlex_Pre2021+HC3",
+      "generator": "human_with_light_llm_polish",
+      "editing_history": "ai_light_copyedit_15pct",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 31.48,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Human-Written (Light Editing / Formal Ambiguity)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_polished_2",
+      "origin": "human_ai_polished",
+      "source_dataset": "OpenAlex_Pre2021+HC3",
+      "generator": "human_with_light_llm_polish",
+      "editing_history": "ai_light_copyedit_15pct",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.96,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_polished_3",
+      "origin": "human_ai_polished",
+      "source_dataset": "OpenAlex_Pre2021+HC3",
+      "generator": "human_with_light_llm_polish",
+      "editing_history": "ai_light_copyedit_15pct",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 7.6,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_human_polished_4",
+      "origin": "human_ai_polished",
+      "source_dataset": "OpenAlex_Pre2021+HC3",
+      "generator": "human_with_light_llm_polish",
+      "editing_history": "ai_light_copyedit_15pct",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 2.13,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 41.99,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_paraphrased_plag_0",
+      "origin": "paraphrased_plagiarism",
+      "source_dataset": "OpenAlex_Corpus_Patchwriting",
+      "generator": "human_patchwritten",
+      "editing_history": "unattributed_patchwriting",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 1,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 46.38,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_paraphrased_plag_1",
+      "origin": "paraphrased_plagiarism",
+      "source_dataset": "OpenAlex_Corpus_Patchwriting",
+      "generator": "human_patchwritten",
+      "editing_history": "unattributed_patchwriting",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 1,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 48.72,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_paraphrased_plag_2",
+      "origin": "paraphrased_plagiarism",
+      "source_dataset": "OpenAlex_Corpus_Patchwriting",
+      "generator": "human_patchwritten",
+      "editing_history": "unattributed_patchwriting",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 1,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 33.85,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_paraphrased_plag_3",
+      "origin": "paraphrased_plagiarism",
+      "source_dataset": "OpenAlex_Corpus_Patchwriting",
+      "generator": "human_patchwritten",
+      "editing_history": "unattributed_patchwriting",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 1,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 44.78,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_paraphrased_plag_4",
+      "origin": "paraphrased_plagiarism",
+      "source_dataset": "OpenAlex_Corpus_Patchwriting",
+      "generator": "human_patchwritten",
+      "editing_history": "unattributed_patchwriting",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 1,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 65.09,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_cited_quotes_0",
+      "origin": "cited_quotations",
+      "source_dataset": "OpenAlex_Corpus_Quoted",
+      "generator": "human",
+      "editing_history": "properly_quoted_and_cited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 35.82,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_cited_quotes_1",
+      "origin": "cited_quotations",
+      "source_dataset": "OpenAlex_Corpus_Quoted",
+      "generator": "human",
+      "editing_history": "properly_quoted_and_cited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 43.42,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_cited_quotes_2",
+      "origin": "cited_quotations",
+      "source_dataset": "OpenAlex_Corpus_Quoted",
+      "generator": "human",
+      "editing_history": "properly_quoted_and_cited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 35.82,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_cited_quotes_3",
+      "origin": "cited_quotations",
+      "source_dataset": "OpenAlex_Corpus_Quoted",
+      "generator": "human",
+      "editing_history": "properly_quoted_and_cited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 29.51,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_cited_quotes_4",
+      "origin": "cited_quotations",
+      "source_dataset": "OpenAlex_Corpus_Quoted",
+      "generator": "human",
+      "editing_history": "properly_quoted_and_cited",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 41.89,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_references_0",
+      "origin": "references_and_bibliography",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "includes_reference_section",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 14.37,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_references_1",
+      "origin": "references_and_bibliography",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "includes_reference_section",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 0.0,
+      "rgpt_ai_abstained": true,
+      "rgpt_ai_classification": "Insufficient Evidence (Abstained)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_references_2",
+      "origin": "references_and_bibliography",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "includes_reference_section",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 1.46,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_references_3",
+      "origin": "references_and_bibliography",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "includes_reference_section",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 4.43,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_references_4",
+      "origin": "references_and_bibliography",
+      "source_dataset": "OpenAlex_Pre2021",
+      "generator": "human_pre2021",
+      "editing_history": "includes_reference_section",
+      "ground_truth_ai": 0,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 0.0,
+      "rgpt_ai_probability_pct": 8.04,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Predominantly Human-Written",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_mixed_0",
+      "origin": "mixed_authorship",
+      "source_dataset": "OpenAlex_Pre2021+RAID",
+      "generator": "mixed:gpt4",
+      "editing_history": "50_human_50_ai_sections",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 31.53,
+      "rgpt_ai_probability_pct": 2.05,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "Mixed Human & AI-Generated Content",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_mixed_1",
+      "origin": "mixed_authorship",
+      "source_dataset": "OpenAlex_Pre2021+RAID",
+      "generator": "mixed:gpt4",
+      "editing_history": "50_human_50_ai_sections",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 98.04,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "AI-Generated (Human-Edited / Paraphrased Signals)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_mixed_2",
+      "origin": "mixed_authorship",
+      "source_dataset": "OpenAlex_Pre2021+RAID",
+      "generator": "mixed:gpt4",
+      "editing_history": "50_human_50_ai_sections",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 65.66,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "AI-Generated (Human-Edited / Paraphrased Signals)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_mixed_3",
+      "origin": "mixed_authorship",
+      "source_dataset": "OpenAlex_Pre2021+RAID",
+      "generator": "mixed:gpt4",
+      "editing_history": "50_human_50_ai_sections",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 98.33,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "AI-Generated (Human-Edited / Paraphrased Signals)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    },
+    {
+      "doc_id": "ctrl_mixed_4",
+      "origin": "mixed_authorship",
+      "source_dataset": "OpenAlex_Pre2021+RAID",
+      "generator": "mixed:gpt4",
+      "editing_history": "50_human_50_ai_sections",
+      "ground_truth_ai": 1,
+      "ground_truth_plagiarism": 0,
+      "rgpt_ai_coverage_pct": 100.0,
+      "rgpt_ai_probability_pct": 79.17,
+      "rgpt_ai_abstained": false,
+      "rgpt_ai_classification": "AI-Generated (Human-Edited / Paraphrased Signals)",
+      "rgpt_similarity_pct": 0.0,
+      "rgpt_quoted_excluded_pct": 0.0,
+      "turnitin_ai_score": null,
+      "turnitin_similarity_score": null,
+      "model_versions": {
+        "calibration_version": "ai_calibration_v1",
+        "neural_models": [
+          "Hello-SimpleAI/chatgpt-detector-roberta",
+          "fakespot-ai/roberta-base-ai-text-detection-v1"
+        ],
+        "lm_model": "distilgpt2",
+        "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
+        "cross_encoder": "cross-encoder/nli-deberta-v3-small",
+        "version": "engine_b_v2"
+      }
+    }
+  ]
+}

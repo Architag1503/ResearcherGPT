@@ -1,0 +1,65 @@
+{
+  "n_paws": 200,
+  "paws_candidates": {
+    "Legacy_TS_TFIDF_Baseline": {
+      "threshold": 0.7,
+      "accuracy": 0.395,
+      "precision": 0.395,
+      "recall": 1.0,
+      "f1": 0.5663,
+      "roc_auc": 0.4578,
+      "pr_auc": 0.368,
+      "latency_ms_per_pair": 0.1
+    },
+    "sentence-transformers/all-MiniLM-L6-v2": {
+      "threshold": 0.93,
+      "accuracy": 0.44,
+      "precision": 0.4088,
+      "recall": 0.9367,
+      "f1": 0.5692,
+      "roc_auc": 0.6203,
+      "pr_auc": 0.5463,
+      "latency_ms_per_pair": 20.66
+    },
+    "sentence-transformers/all-mpnet-base-v2": {
+      "threshold": 0.95,
+      "accuracy": 0.52,
+      "precision": 0.4459,
+      "recall": 0.8861,
+      "f1": 0.5932,
+      "roc_auc": 0.5967,
+      "pr_auc": 0.5104,
+      "latency_ms_per_pair": 120.06
+    },
+    "cross-encoder/stsb-distilroberta-base": {
+      "threshold": 0.9,
+      "accuracy": 0.45,
+      "precision": 0.4162,
+      "recall": 0.9747,
+      "f1": 0.5833,
+      "roc_auc": 0.5832,
+      "pr_auc": 0.4333,
+      "latency_ms_per_pair": 104.42
+    },
+    "cross-encoder/nli-deberta-v3-small (bidirectional)": {
+      "threshold": 0.85,
+      "accuracy": 0.735,
+      "precision": 0.6121,
+      "recall": 0.8987,
+      "f1": 0.7282,
+      "roc_auc": 0.8098,
+      "pr_auc": 0.651,
+      "latency_ms_per_pair": 235.43
+    },
+    "Hybrid_STSB_plus_Bidirectional_NLI": {
+      "threshold": 0.85,
+      "accuracy": 0.725,
+      "precision": 0.6,
+      "recall": 0.9114,
+      "f1": 0.7236,
+      "roc_auc": 0.8033,
+      "pr_auc": 0.6489,
+      "latency_ms_per_pair": 339.85
+    }
+  }
+}

@@ -12,6 +12,7 @@ import {
   Play,
   RefreshCw,
   Shield,
+  ShieldAlert,
 } from 'lucide-react';
 import { useProjectStore } from '../../store/projectStore';
 import { getApiUrl } from '../../utils/apiUrl';
@@ -201,10 +202,10 @@ export default function PlagiarismPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950/80 space-y-3">
                     <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
-                      <span>Similarity Overlap Index</span>
+                      <span>Unattributed Plagiarism (Engine B)</span>
                       <CheckCircle className="w-4 h-4 text-emerald-400" />
                     </div>
                     <p
@@ -212,7 +213,7 @@ export default function PlagiarismPage() {
                         overall < 15 ? 'text-emerald-400' : overall < 35 ? 'text-amber-400' : 'text-red-400'
                       }`}
                     >
-                      {overall}%
+                      {selectedReport.plagiarismAnalysis?.unattributed_plagiarism_pct ?? overall}%
                     </p>
                     <div className="w-full h-2 rounded-full bg-zinc-900 overflow-hidden">
                       <div
@@ -222,21 +223,47 @@ export default function PlagiarismPage() {
                         style={{ width: `${Math.min(100, Math.max(4, overall))}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-zinc-500">Target threshold: under 15% overlap</p>
+                    <p className="text-[11px] text-zinc-500">
+                      Exact: {selectedReport.plagiarismAnalysis?.exact_match_pct ?? selectedReport.exactMatchScore ?? 0}% · Paraphrase: {selectedReport.plagiarismAnalysis?.paraphrase_match_pct ?? selectedReport.semanticScore ?? 0}% · Quoted excl.: {selectedReport.plagiarismAnalysis?.properly_quoted_pct ?? 0}%
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl border border-cyan-500/20 bg-zinc-950/80 space-y-3">
+                    <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
+                      <span>AI Writing Indicator (Engine A)</span>
+                      <ShieldAlert className="w-4 h-4 text-cyan-400" />
+                    </div>
+                    {selectedReport.aiAnalysis?.abstained ? (
+                      <>
+                        <p className="text-xl font-bold text-amber-300 tracking-tight">Abstained</p>
+                        <p className="text-[11px] text-zinc-400 leading-relaxed">
+                          {selectedReport.aiAnalysis.abstention_reason}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-4xl font-bold text-cyan-400">
+                          {selectedReport.aiAnalysis?.ai_text_coverage_pct ?? selectedReport.aiDetection?.aiProbability ?? 0}%
+                        </p>
+                        <p className="text-[11px] text-zinc-400">
+                          {selectedReport.aiAnalysis?.classification || `Probabilistic AI coverage (${selectedReport.aiDetection?.confidence || 'Medium'})`}
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950/80 space-y-3">
                     <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
-                      <span>Risk Classification</span>
+                      <span>Risk & Technical Scope</span>
                       <AlertTriangle className="w-4 h-4 text-amber-400" />
                     </div>
-                    <p className="text-3xl font-bold text-zinc-100 tracking-tight">
+                    <p className="text-2xl font-bold text-zinc-100 tracking-tight">
                       {selectedReport.severityLevel
                         ? String(selectedReport.severityLevel).replace(/_/g, ' ').toUpperCase()
                         : `${risk}%`}
                     </p>
                     <p className="text-xs text-zinc-400">
-                      Originality Rating: <span className="text-emerald-300 font-semibold">{Math.max(0, 100 - overall)}%</span>
+                      Originality Rating: <span className="text-emerald-300 font-semibold">{Math.max(0, 100 - overall)}%</span> · Sentences: {selectedReport.technicalSummary?.sentences_analyzed ?? selectedReport.totalSentencesAnalyzed ?? matchesList.length}
                     </p>
                   </div>
                 </div>

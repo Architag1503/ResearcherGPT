@@ -1,4 +1,7 @@
 import os
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_TORCH", "1")
+os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -26,6 +29,7 @@ from agents.router import agent_workflow, call_llm, report_progress
 from services.learning_service import generate_learning_node_details, answer_learning_node_question
 from services.formatex_service import FormaTeXService
 from services.token_tracker import set_token_context, reset_token_context
+from detection.integrity_service import get_integrity_service
 
 app = FastAPI(title="ResearcherGPT AI Service", version="1.0.0")
 
@@ -1009,6 +1013,67 @@ def formatex_repair_paper(req: FormaTexRepairPaperRequest):
     except Exception as e:
         print(f"Error in /api/formatex/repair-paper: {e}")
         return {"success": False, "error": str(e)}
+
+
+class IntegritySectionInput(BaseModel):
+    title: str = "Body"
+    content: str = ""
+
+
+class IntegrityLocalSourceInput(BaseModel):
+    source_id: Optional[str] = None
+    title: str = "Local Source"
+    authors: List[str] = []
+    year: Optional[int] = None
+    doi: Optional[str] = ""
+    url: Optional[str] = ""
+    content: str = ""
+    text: Optional[str] = None
+
+
+class IntegrityAnalyzeRequest(BaseModel):
+    title: str = "Untitled"
+    sections: List[IntegritySectionInput] = []
+    references: List[str] = []
+    full_text: Optional[str] = None
+    local_sources: List[IntegrityLocalSourceInput] = []
+    enable_external_lookup: bool = True
+
+
+@app.post("/api/integrity/analyze")
+async def analyze_academic_integrity(req: IntegrityAnalyzeRequest):
+    if not req.sections and not (req.full_text and req.full_text.strip()):
+        raise HTTPException(status_code=400, detail="Either 'sections' or non-empty 'full_text' must be provided.")
+    try:
+        service = get_integrity_service()
+        sections_dict = [{"title": s.title, "content": s.content} for s in req.sections]
+        sources_dict = [
+            {
+                "source_id": s.source_id or s.title,
+                "title": s.title,
+                "authors": s.authors,
+                "year": s.year,
+                "doi": s.doi or "",
+                "url": s.url or "",
+                "text": s.text if s.text is not None else s.content,
+            }
+            for s in req.local_sources
+        ]
+        result = await asyncio.to_thread(
+            service.analyze_document,
+            title=req.title,
+            sections=sections_dict,
+            references=req.references,
+            full_text=req.full_text,
+            local_sources=sources_dict,
+            enable_external_lookup=req.enable_external_lookup,
+        )
+        return {"success": True, "report": result}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"Error in /api/integrity/analyze: {exc}")
+        raise HTTPException(status_code=500, detail=f"Academic integrity analysis failed: {exc}")
 
 
 @app.api_route("/", methods=["GET", "HEAD"])

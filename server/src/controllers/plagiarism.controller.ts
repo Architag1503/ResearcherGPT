@@ -1,9 +1,48 @@
 import { Request, Response } from 'express';
+import axios from 'axios';
 import PlagiarismReport from '../models/PlagiarismReport.js';
 import GeneratedPaper from '../models/GeneratedPaper.js';
 import Paper from '../models/Paper.js';
 import PaperChunk from '../models/PaperChunk.js';
 import { runPlagiarismDetection } from '../utils/plagiarismEngine.js';
+
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+
+async function runPythonIntegrityAnalysis(
+  paperTitle: string,
+  sections: any[],
+  references: string[],
+  localPaperData: { title: string; content: string; doi?: string; url?: string; references?: string[] }[]
+) {
+  try {
+    const res = await axios.post(
+      `${AI_SERVICE_URL}/api/integrity/analyze`,
+      {
+        title: paperTitle,
+        sections: (sections || []).map((s: any) => ({
+          title: String(s?.title || s?.heading || 'Body'),
+          content: String(s?.content || ''),
+        })),
+        references: (references || []).map(String),
+        local_sources: localPaperData.map((lp, idx) => ({
+          source_id: `local_${idx}_${lp.title}`,
+          title: lp.title,
+          doi: lp.doi || '',
+          url: lp.url || '',
+          content: lp.content,
+        })),
+        enable_external_lookup: true,
+      },
+      { timeout: 60000 }
+    );
+    if (res.data?.success && res.data?.report) {
+      return res.data.report;
+    }
+  } catch (err: any) {
+    console.warn(`[plagiarism] Python integrity engine unavailable (${err?.message || err}); using upgraded TS fallback.`);
+  }
+  return null;
+}
 
 /**
  * POST /:projectId/plagiarism-reports/:paperId/run
@@ -61,17 +100,28 @@ export const runPlagiarismCheck = async (req: Request, res: Response) => {
       }
     }
 
-    // 4. Run the detection engine with a 45-second timeout guard
+    // 4. Run upgraded Python Engine A + Engine B with fallback and timeout guard
     try {
-      const detectionPromise = runPlagiarismDetection(
-        generatedPaper.title || 'Untitled',
-        generatedPaper.sections || [],
-        generatedPaper.references || [],
-        localPaperData
-      );
+      const detectionPromise = (async () => {
+        const pyReport = await runPythonIntegrityAnalysis(
+          generatedPaper.title || 'Untitled',
+          generatedPaper.sections || [],
+          generatedPaper.references || [],
+          localPaperData
+        );
+        if (pyReport) {
+          return pyReport;
+        }
+        return runPlagiarismDetection(
+          generatedPaper.title || 'Untitled',
+          generatedPaper.sections || [],
+          generatedPaper.references || [],
+          localPaperData
+        );
+      })();
 
       const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Plagiarism analysis timed out after 45s')), 45000)
+        setTimeout(() => reject(new Error('Academic integrity analysis timed out after 65s')), 65000)
       );
 
       const result = await Promise.race([detectionPromise, timeoutPromise]);
@@ -87,20 +137,23 @@ export const runPlagiarismCheck = async (req: Request, res: Response) => {
       stillExists.overallScore = result.overallScore;
       stillExists.exactMatchScore = result.exactMatchScore;
       stillExists.semanticScore = result.semanticScore;
-      stillExists.citationScore = result.citationScore;
-      stillExists.structureScore = result.structureScore;
-      stillExists.formulaScore = result.formulaScore;
-      stillExists.figureScore = result.figureScore;
-      stillExists.codeScore = result.codeScore;
+      stillExists.citationScore = result.citationScore ?? 0;
+      stillExists.structureScore = result.structureScore ?? 0;
+      stillExists.formulaScore = result.formulaScore ?? 0;
+      stillExists.figureScore = result.figureScore ?? 0;
+      stillExists.codeScore = result.codeScore ?? 0;
 
-      stillExists.exactMatches = result.exactMatches as any;
-      stillExists.semanticMatches = result.semanticMatches as any;
-      stillExists.citationMatches = result.citationMatches as any;
-      stillExists.formulaMatches = result.formulaMatches as any;
-      stillExists.structureMatches = result.structureMatches as any;
-      stillExists.codeMatches = result.codeMatches as any;
+      stillExists.exactMatches = (result.exactMatches || []) as any;
+      stillExists.semanticMatches = (result.semanticMatches || []) as any;
+      stillExists.citationMatches = (result.citationMatches || []) as any;
+      stillExists.formulaMatches = (result.formulaMatches || []) as any;
+      stillExists.structureMatches = (result.structureMatches || []) as any;
+      stillExists.codeMatches = (result.codeMatches || []) as any;
 
       stillExists.aiDetection = result.aiDetection;
+      stillExists.aiAnalysis = result.aiAnalysis;
+      stillExists.plagiarismAnalysis = result.plagiarismAnalysis;
+      stillExists.technicalSummary = result.technicalSummary;
       stillExists.sectionScores = result.sectionScores;
       stillExists.topSources = result.topSources;
 
