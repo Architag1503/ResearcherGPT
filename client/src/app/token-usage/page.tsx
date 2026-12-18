@@ -29,6 +29,7 @@ import {
   fetchTokenUsage,
   updateInitialTokens,
   resetTokenUsage,
+  syncLiveQuotas,
 } from '../../utils/apiKeys';
 
 const PROVIDER_THEME: Record<
@@ -107,7 +108,7 @@ export default function TokenUsagePage() {
       loadUsage(true);
     };
     window.addEventListener('token-usage-updated', handleRefreshEvent);
-    const interval = setInterval(() => loadUsage(true), 8000);
+    const interval = setInterval(() => loadUsage(true), 3000);
 
     return () => {
       window.removeEventListener('token-usage-updated', handleRefreshEvent);
@@ -147,6 +148,21 @@ export default function TokenUsagePage() {
     }
   };
 
+  const handleSyncLive = async () => {
+    setRefreshing(true);
+    try {
+      const updated = await syncLiveQuotas();
+      if (updated?.success) {
+        setData(updated);
+        setErrorMsg('');
+      }
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.error || 'Failed to sync live quota headers from provider APIs.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const summary = data?.summary;
   const providers = data?.providers || [];
   const history = data?.history || [];
@@ -160,6 +176,16 @@ export default function TokenUsagePage() {
         icon={<Gauge className="w-5 h-5 text-emerald-400" />}
         actions={
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSyncLive}
+              disabled={refreshing}
+              className="px-3.5 h-9 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition-colors"
+              title="Query live provider rate-limit headers from your entered keys"
+            >
+              <Activity className={`w-3.5 h-3.5 ${refreshing ? 'animate-pulse' : ''}`} />
+              <span>Sync Live Quotas</span>
+            </button>
             <button
               type="button"
               onClick={() => handleResetUsed()}
@@ -344,7 +370,9 @@ export default function TokenUsagePage() {
                           </button>
                         </div>
                       ) : (
-                        <div className="text-sm font-bold text-zinc-200 font-mono mt-0.5">{fmtNum(p.initialTokens)}</div>
+                        <div className="text-sm font-bold text-zinc-200 font-mono mt-0.5">
+                          {p.initialTokens > 0 ? fmtNum(p.initialTokens) : 'Prepaid / Sync'}
+                        </div>
                       )}
                     </div>
 
@@ -364,10 +392,24 @@ export default function TokenUsagePage() {
                             : 'text-emerald-400'
                         }`}
                       >
-                        {fmtNum(p.remainingTokens)}
+                        {p.initialTokens > 0 || (p.liveRemainingTokens !== null && p.liveRemainingTokens !== undefined)
+                          ? fmtNum(p.remainingTokens)
+                          : 'Set / Sync'}
                       </div>
                     </div>
                   </div>
+
+                  {/* Live Provider Quota Metadata */}
+                  {(p.quotaSource || p.liveLimitTokens) && (
+                    <div className="text-[10px] text-zinc-400 bg-zinc-900/40 px-2.5 py-1.5 rounded-lg border border-zinc-800/60 flex flex-wrap items-center justify-between gap-1">
+                      <span className="truncate" title={p.quotaSource}>{p.quotaSource}</span>
+                      {p.liveRemainingTokens !== null && p.liveRemainingTokens !== undefined && (
+                        <span className="font-mono text-emerald-300 shrink-0">
+                          Header rem: {fmtNum(p.liveRemainingTokens)}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Progress Bar */}
                   <div className="space-y-1.5">

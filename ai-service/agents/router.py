@@ -145,7 +145,15 @@ def call_openai_direct(model_name: str, temp: float, system_prompt: str, user_pr
         p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
         c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
         t_tok = usage.get("total_tokens") or (p_tok + c_tok)
-        report_token_usage("openai", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=t_tok)
+        report_token_usage(
+            "openai",
+            model=model_name,
+            prompt_tokens=p_tok,
+            completion_tokens=c_tok,
+            total_tokens=t_tok,
+            quota_limit=res.headers.get("x-ratelimit-limit-tokens"),
+            quota_remaining=res.headers.get("x-ratelimit-remaining-tokens"),
+        )
         return content
 
     return _call_with_retry(_do_openai_call, max_retries=2, base_delay=4.0)
@@ -180,7 +188,15 @@ def call_anthropic_direct(model_name: str, temp: float, system_prompt: str, user
         usage = res_json.get("usage") or {}
         p_tok = usage.get("input_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
         c_tok = usage.get("output_tokens") or estimate_tokens_from_text(content)
-        report_token_usage("anthropic", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=p_tok + c_tok)
+        report_token_usage(
+            "anthropic",
+            model=model_name,
+            prompt_tokens=p_tok,
+            completion_tokens=c_tok,
+            total_tokens=p_tok + c_tok,
+            quota_limit=res.headers.get("anthropic-ratelimit-tokens-limit"),
+            quota_remaining=res.headers.get("anthropic-ratelimit-tokens-remaining"),
+        )
         return content
     return _call_with_retry(_do_anthropic_call, max_retries=2, base_delay=4.0)
 
@@ -215,7 +231,15 @@ def call_groq_direct(model_name: str, temp: float, system_prompt: str, user_prom
         p_tok = usage.get("prompt_tokens") or estimate_tokens_from_text(f"{system_prompt}\n{user_prompt}")
         c_tok = usage.get("completion_tokens") or estimate_tokens_from_text(content)
         t_tok = usage.get("total_tokens") or (p_tok + c_tok)
-        report_token_usage("groq", model=model_name, prompt_tokens=p_tok, completion_tokens=c_tok, total_tokens=t_tok)
+        report_token_usage(
+            "groq",
+            model=model_name,
+            prompt_tokens=p_tok,
+            completion_tokens=c_tok,
+            total_tokens=t_tok,
+            quota_limit=res.headers.get("x-ratelimit-limit-tokens"),
+            quota_remaining=res.headers.get("x-ratelimit-remaining-tokens"),
+        )
         return content
     return _call_with_retry(_do_groq, max_retries=2, base_delay=4.0)
 

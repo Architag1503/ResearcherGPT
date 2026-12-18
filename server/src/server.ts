@@ -13,6 +13,30 @@ import masterRouter from './routes/index.js';
 // Load env FIRST before anything else
 dotenv.config();
 
+// Never allow server-side personal LLM/AI API keys from .env to remain in process.env;
+// all AI features must strictly use the keys entered by the active user.
+const PERSONAL_AI_ENV_KEYS = [
+  'GEMINI_API_KEY',
+  'OPENAI_API_KEY',
+  'ANTHROPIC_API_KEY',
+  'GROQ_API_KEY',
+  'QWEN_API_KEY',
+  'DASHSCOPE_API_KEY',
+  'NAPKIN_API_KEY',
+  'FORMATEX_API_KEY',
+  'SAMBANOVA_API_KEY',
+  'OPENROUTER_API_KEY',
+  'COHERE_API_KEY',
+  'MISTRAL_API_KEY',
+  'CEREBRAS_API_KEY',
+  'DEEPSEEK_API_KEY',
+  'KIMI_API_KEY',
+  'SENSENOVA_API_KEY',
+];
+for (const envKey of PERSONAL_AI_ENV_KEYS) {
+  delete process.env[envKey];
+}
+
 // Conditionally start background job workers (requires Redis >= 5)
 if (process.env.DISABLE_QUEUE !== 'true') {
   Promise.all([

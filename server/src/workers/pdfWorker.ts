@@ -43,7 +43,7 @@ try {
   pdfWorker = new Worker(
     'pdf-processing',
     async (job: Job) => {
-      const { paperId, projectId, storageUrl, checksum, reusePaperId, userGeminiKey, userApiKeys } = job.data;
+      const { paperId, projectId, storageUrl, checksum, reusePaperId, userId, userGeminiKey, userApiKeys } = job.data;
       console.log(`[pdfWorker] Processing paper ${paperId} (project: ${projectId})`);
 
       // Track retry count
@@ -81,6 +81,7 @@ try {
             reuse_paper_id: reusePaperId,
             storage_url: storageUrl,
             file_path: '',
+            user_id: userId || '',
             user_gemini_key: userGeminiKey || userApiKeys?.gemini || null,
             user_api_keys: userApiKeys || (userGeminiKey ? { gemini: userGeminiKey } : null),
           });
@@ -145,6 +146,7 @@ try {
                   storage_url: aiServiceStorageUrl,
                   file_path: localFilePath,
                   // Forward strictly the user's own keys so OCR/embeddings use per-user keys
+                  user_id: userId || '',
                   user_gemini_key: userGeminiKey || userApiKeys?.gemini || null,
                   user_api_keys: userApiKeys || (userGeminiKey ? { gemini: userGeminiKey } : null),
                 }, {

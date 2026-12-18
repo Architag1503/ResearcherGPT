@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useAuth, useUser } from '@clerk/nextjs';
 import axios from 'axios';
 import { 
   Send, 
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import TipTapEditor from './TipTapEditor';
 import { getApiUrl } from '../utils/apiUrl';
+import { getLocalApiKeys, triggerTokenExhaustedModal, triggerTokenUsageRefresh } from '../utils/apiKeys';
 
 const API_URL = getApiUrl();
 
@@ -46,6 +48,8 @@ interface PaperSection {
 }
 
 export default function ChatWindow({ projectId }: ChatWindowProps) {
+  const { userId, getToken, isSignedIn } = useAuth();
+  const { user } = useUser();
   // Chat & History states
   const [sessions, setSessions] = useState<any[]>([]);
   const [activeSession, setActiveSession] = useState<string>('');
@@ -399,13 +403,37 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
     setMessages((prev) => [...prev, tempUserMsg]);
 
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (userId) headers['X-User-Id'] = userId;
+      if (user?.primaryEmailAddress?.emailAddress) {
+        headers['X-User-Email'] = user.primaryEmailAddress.emailAddress;
+      }
+      if (isSignedIn) {
+        const token = await getToken();
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      }
+      const localKeys = getLocalApiKeys();
+      if (localKeys.groqApiKey) headers['x-groq-api-key'] = localKeys.groqApiKey;
+      if (localKeys.geminiApiKey) headers['x-gemini-api-key'] = localKeys.geminiApiKey;
+      if (localKeys.openaiApiKey) headers['x-openai-api-key'] = localKeys.openaiApiKey;
+      if (localKeys.anthropicApiKey) headers['x-anthropic-api-key'] = localKeys.anthropicApiKey;
+      if (localKeys.qwenApiKey) headers['x-qwen-api-key'] = localKeys.qwenApiKey;
+
       const response = await fetch(`${API_URL}/api/chat/sessions/${activeSession}/messages`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({ content: queryText }),
       });
+
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => ({}));
+        if (response.status === 402 || errPayload.error === 'API_KEY_REQUIRED' || errPayload.error === 'TOKEN_LIMIT_EXCEEDED') {
+          triggerTokenExhaustedModal(errPayload.provider || 'LLM Provider', errPayload.message);
+        }
+        throw new Error(errPayload.message || `Request failed (${response.status})`);
+      }
 
       if (!response.body) {
         throw new Error('ReadableStream not supported by gateway.');
@@ -430,8 +458,15 @@ export default function ChatWindow({ projectId }: ChatWindowProps) {
                 if (parsed.type === 'token') {
                   accumulatedText += parsed.token;
                   setStreamingMessage(accumulatedText);
+                } else if (parsed.type === 'error') {
+                  if (parsed.error === 'API_KEY_REQUIRED' || parsed.error === 'TOKEN_LIMIT_EXCEEDED') {
+                    triggerTokenExhaustedModal(parsed.provider || 'LLM Provider', parsed.message);
+                  }
+                  accumulatedText += `\n${parsed.message || parsed.error}`;
+                  setStreamingMessage(accumulatedText);
                 } else if (parsed.type === 'done') {
                   finalMessageObj = parsed.message;
+                  triggerTokenUsageRefresh();
                 }
               } catch {
                 // If simple text payload fallback

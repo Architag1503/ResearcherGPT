@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import axios from 'axios';
 import UserApiKey from '../models/UserApiKey.js';
 import UserTokenQuota, {
   ApiProviderKey,
@@ -8,7 +9,14 @@ import UserTokenQuota, {
 } from '../models/UserTokenQuota.js';
 import { getUserApiKeys } from '../utils/userKeys.js';
 
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 const ALL_PROVIDERS: ApiProviderKey[] = ['groq', 'gemini', 'openai', 'anthropic', 'qwen'];
+const LEGACY_PLACEHOLDER_INITIALS: Partial<Record<ApiProviderKey, number>> = {
+  groq: 500000,
+  gemini: 1000000,
+  openai: 250000,
+  anthropic: 250000,
+};
 
 const normalizeProviderName = (raw?: string): ApiProviderKey => {
   const lower = (raw || 'groq').toLowerCase();
@@ -33,6 +41,9 @@ export const ensureUserTokenQuotaDoc = async (userId: string): Promise<IUserToke
         usedTokens: 0,
         promptTokens: 0,
         completionTokens: 0,
+        isCustomInitial: false,
+        quotaSource: DEFAULT_PROVIDER_QUOTAS[p].quotaSource,
+        quotaWindow: DEFAULT_PROVIDER_QUOTAS[p].quotaWindow,
         lastOperation: '',
         lastModel: DEFAULT_PROVIDER_QUOTAS[p].model,
         lastStatus: 'completed',
@@ -46,19 +57,31 @@ export const ensureUserTokenQuotaDoc = async (userId: string): Promise<IUserToke
 
   let dirty = false;
   for (const p of ALL_PROVIDERS) {
-    if (!doc.providers.some((entry) => entry.provider === p)) {
+    const existing = doc.providers.find((entry) => entry.provider === p);
+    if (!existing) {
       doc.providers.push({
         provider: p,
         initialTokens: DEFAULT_PROVIDER_QUOTAS[p].initialTokens,
         usedTokens: 0,
         promptTokens: 0,
         completionTokens: 0,
+        isCustomInitial: false,
+        quotaSource: DEFAULT_PROVIDER_QUOTAS[p].quotaSource,
+        quotaWindow: DEFAULT_PROVIDER_QUOTAS[p].quotaWindow,
         lastOperation: '',
         lastModel: DEFAULT_PROVIDER_QUOTAS[p].model,
         lastStatus: 'completed',
         updatedAt: new Date(),
       });
       dirty = true;
+    } else if (!existing.isCustomInitial) {
+      const legacyVal = LEGACY_PLACEHOLDER_INITIALS[p];
+      if ((legacyVal !== undefined && existing.initialTokens === legacyVal) || !existing.quotaSource) {
+        existing.initialTokens = DEFAULT_PROVIDER_QUOTAS[p].initialTokens;
+        existing.quotaSource = DEFAULT_PROVIDER_QUOTAS[p].quotaSource;
+        existing.quotaWindow = DEFAULT_PROVIDER_QUOTAS[p].quotaWindow;
+        dirty = true;
+      }
     }
   }
   if (dirty) {
@@ -78,6 +101,8 @@ export const recordTokenUsageAtomic = async (params: {
   promptTokens?: number;
   completionTokens?: number;
   totalTokens?: number;
+  quotaLimit?: number;
+  quotaRemaining?: number;
   status?: 'completed' | 'exhausted' | 'error';
   projectId?: string;
 }) => {
@@ -89,9 +114,32 @@ export const recordTokenUsageAtomic = async (params: {
   const status = params.status || 'completed';
   const model = params.model || DEFAULT_PROVIDER_QUOTAS[providerKey].model;
 
-  await ensureUserTokenQuotaDoc(effectiveUserId);
+  const doc = await ensureUserTokenQuotaDoc(effectiveUserId);
+  const existingEntry = doc.providers.find((e) => e.provider === providerKey);
 
   const now = new Date();
+  const setFields: Record<string, any> = {
+    'providers.$.lastOperation': params.operation || 'AI Operation',
+    'providers.$.lastModel': model,
+    'providers.$.lastStatus': status,
+    'providers.$.updatedAt': now,
+  };
+
+  const liveLimit = Number(params.quotaLimit);
+  const liveRemaining = Number(params.quotaRemaining);
+  if (Number.isFinite(liveLimit) && liveLimit > 0) {
+    setFields['providers.$.liveLimitTokens'] = Math.round(liveLimit);
+    setFields['providers.$.lastSyncedAt'] = now;
+    if (!existingEntry?.isCustomInitial) {
+      setFields['providers.$.initialTokens'] = Math.round(liveLimit);
+      setFields['providers.$.quotaSource'] = 'Live API Response Header';
+    }
+  }
+  if (Number.isFinite(liveRemaining) && liveRemaining >= 0) {
+    setFields['providers.$.liveRemainingTokens'] = Math.round(liveRemaining);
+    setFields['providers.$.lastSyncedAt'] = now;
+  }
+
   await UserTokenQuota.updateOne(
     { userId: effectiveUserId, 'providers.provider': providerKey },
     {
@@ -100,12 +148,7 @@ export const recordTokenUsageAtomic = async (params: {
         'providers.$.promptTokens': promptTok,
         'providers.$.completionTokens': compTok,
       },
-      $set: {
-        'providers.$.lastOperation': params.operation || 'AI Operation',
-        'providers.$.lastModel': model,
-        'providers.$.lastStatus': status,
-        'providers.$.updatedAt': now,
-      },
+      $set: setFields,
       $push: {
         operationHistory: {
           $each: [
@@ -155,16 +198,19 @@ export const getTokenUsageHandler = async (req: Request, res: Response) => {
       const meta = DEFAULT_PROVIDER_QUOTAS[p];
       const initialTokens = entry?.initialTokens ?? meta.initialTokens;
       const usedTokens = entry?.usedTokens ?? 0;
-      const remainingTokens = Math.max(0, initialTokens - usedTokens);
+      const hasLiveRem = typeof entry?.liveRemainingTokens === 'number' && Number.isFinite(entry.liveRemainingTokens);
+      const remainingTokens = initialTokens > 0
+        ? Math.max(0, initialTokens - usedTokens)
+        : (hasLiveRem ? Math.max(0, entry.liveRemainingTokens!) : 0);
       const percentUsed = initialTokens > 0 ? Math.min(100, Number(((usedTokens / initialTokens) * 100).toFixed(1))) : 0;
-      const remainingPercent = Math.max(0, Number((100 - percentUsed).toFixed(1)));
+      const remainingPercent = initialTokens > 0 ? Math.max(0, Number((100 - percentUsed).toFixed(1))) : 100;
 
       let healthStatus: 'ready' | 'low' | 'exhausted' | 'unconfigured' = 'ready';
       if (!keyConfiguredMap[p]) {
         healthStatus = 'unconfigured';
-      } else if (remainingTokens <= 0 || entry?.lastStatus === 'exhausted') {
+      } else if (entry?.lastStatus === 'exhausted' || (initialTokens > 0 && remainingTokens <= 0)) {
         healthStatus = 'exhausted';
-      } else if (remainingPercent <= 20) {
+      } else if (initialTokens > 0 && remainingPercent <= 20) {
         healthStatus = 'low';
       }
 
@@ -180,6 +226,11 @@ export const getTokenUsageHandler = async (req: Request, res: Response) => {
         remainingTokens,
         percentUsed,
         remainingPercent,
+        quotaSource: entry?.quotaSource || meta.quotaSource,
+        quotaWindow: entry?.quotaWindow || meta.quotaWindow,
+        liveLimitTokens: entry?.liveLimitTokens ?? null,
+        liveRemainingTokens: entry?.liveRemainingTokens ?? null,
+        lastSyncedAt: entry?.lastSyncedAt || null,
         healthStatus,
         lastOperation: entry?.lastOperation || 'No operations executed yet',
         lastModel: entry?.lastModel || meta.model,
@@ -253,6 +304,8 @@ export const updateInitialTokensHandler = async (req: Request, res: Response) =>
 
     if (typeof initialTokens === 'number' && !Number.isNaN(initialTokens) && initialTokens >= 0) {
       setFields['providers.$.initialTokens'] = Math.round(initialTokens);
+      setFields['providers.$.isCustomInitial'] = true;
+      setFields['providers.$.quotaSource'] = 'User Custom Billing Budget';
     }
 
     if (resetUsed === true) {
@@ -277,7 +330,18 @@ export const updateInitialTokensHandler = async (req: Request, res: Response) =>
 export const recordTokenUsageHandler = async (req: Request, res: Response) => {
   try {
     const userId = req.body?.userId || (req as any).user?.id || 'mock_user_id';
-    const { provider, model, operation, promptTokens, completionTokens, totalTokens, status, projectId } = req.body;
+    const {
+      provider,
+      model,
+      operation,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      quotaLimit,
+      quotaRemaining,
+      status,
+      projectId,
+    } = req.body;
 
     await recordTokenUsageAtomic({
       userId,
@@ -287,11 +351,56 @@ export const recordTokenUsageHandler = async (req: Request, res: Response) => {
       promptTokens,
       completionTokens,
       totalTokens,
+      quotaLimit,
+      quotaRemaining,
       status: status || 'completed',
       projectId,
     });
 
     return res.status(200).json({ success: true });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/**
+ * POST /api/user/token-usage/sync
+ * Probes live rate-limit headers from the user's entered API keys without exposing personal keys.
+ */
+export const syncLiveQuotasHandler = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id || req.body?.userId || 'mock_user_id';
+    const userKeys = await getUserApiKeys(userId, req);
+    await ensureUserTokenQuotaDoc(userId);
+
+    const probeRes = await axios.post(
+      `${AI_SERVICE_URL}/api/user/probe-quotas`,
+      { user_api_keys: userKeys },
+      { timeout: 15000 }
+    );
+
+    const probes = probeRes.data?.quotas || {};
+    const now = new Date();
+    for (const p of ALL_PROVIDERS) {
+      const info = probes[p];
+      if (!info || !info.ok) continue;
+      const setFields: Record<string, any> = {
+        'providers.$.lastSyncedAt': now,
+        'providers.$.updatedAt': now,
+      };
+      if (typeof info.limit_tokens === 'number' && info.limit_tokens > 0) {
+        setFields['providers.$.liveLimitTokens'] = Math.round(info.limit_tokens);
+        setFields['providers.$.initialTokens'] = Math.round(info.limit_tokens);
+        setFields['providers.$.isCustomInitial'] = false;
+        setFields['providers.$.quotaSource'] = info.source || 'Live API Rate-Limit Header';
+      }
+      if (typeof info.remaining_tokens === 'number' && info.remaining_tokens >= 0) {
+        setFields['providers.$.liveRemainingTokens'] = Math.round(info.remaining_tokens);
+      }
+      await UserTokenQuota.updateOne({ userId, 'providers.provider': p }, { $set: setFields });
+    }
+
+    return getTokenUsageHandler(req, res);
   } catch (error: any) {
     return res.status(500).json({ success: false, error: error.message });
   }

@@ -375,6 +375,7 @@ export const updateAgentRunStep = async (req: Request, res: Response) => {
               gemini: dbKeys.geminiApiKey?.trim(),
               openai: dbKeys.openaiApiKey?.trim(),
               anthropic: dbKeys.anthropicApiKey?.trim(),
+              qwen: dbKeys.qwenApiKey?.trim(),
             };
           }
         }

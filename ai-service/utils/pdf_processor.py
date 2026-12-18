@@ -146,8 +146,23 @@ def ocr_page_multimodal(
             }
             res = requests.post("https://api.anthropic.com/v1/messages", headers=headers, json=payload, timeout=30)
             if res.status_code == 200:
-                text = res.json()["content"][0]["text"].strip()
+                res_json = res.json()
+                text = res_json["content"][0]["text"].strip()
                 if text:
+                    from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                    usage = res_json.get("usage") or {}
+                    p_tok = usage.get("input_tokens") or 512
+                    c_tok = usage.get("output_tokens") or estimate_tokens_from_text(text)
+                    report_token_usage(
+                        "anthropic",
+                        model="claude-3-5-haiku-latest",
+                        prompt_tokens=p_tok,
+                        completion_tokens=c_tok,
+                        total_tokens=p_tok + c_tok,
+                        quota_limit=res.headers.get("anthropic-ratelimit-tokens-limit"),
+                        quota_remaining=res.headers.get("anthropic-ratelimit-tokens-remaining"),
+                        operation="PDF Vision OCR",
+                    )
                     return text
         except Exception as e:
             print(f"[pdf_processor] User Anthropic Vision OCR fallback error: {e}")

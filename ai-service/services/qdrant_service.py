@@ -8,6 +8,20 @@ if _root_env.exists():
 else:
     load_dotenv()
 
+for _personal_ai_env in (
+    "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GROQ_API_KEY",
+    "QWEN_API_KEY",
+    "DASHSCOPE_API_KEY",
+    "NAPKIN_API_KEY",
+    "FORMATEX_API_KEY",
+    "COHERE_API_KEY",
+    "MISTRAL_API_KEY",
+):
+    os.environ.pop(_personal_ai_env, None)
+
 import uuid
 import numpy as np
 import requests
@@ -80,6 +94,12 @@ def get_gemini_embedding_single(text: str, api_key: Optional[str] = None) -> Lis
     if res.status_code != 200:
         raise Exception(f"Gemini Embeddings API returned status {res.status_code}: {res.text}")
     res_data = res.json()
+    try:
+        from services.token_tracker import report_token_usage, estimate_tokens_from_text
+        p_tok = estimate_tokens_from_text(text)
+        report_token_usage("gemini", model="gemini-embedding-001", prompt_tokens=p_tok, completion_tokens=0, total_tokens=p_tok, operation="Gemini Vector Embedding")
+    except Exception:
+        pass
     return res_data.get("embedding", {}).get("values", [])
 
 def get_gemini_embeddings_batch(texts: List[str], api_key: Optional[str] = None) -> List[List[float]]:
@@ -136,6 +156,12 @@ def get_gemini_embeddings_batch(texts: List[str], api_key: Optional[str] = None)
                 return []
         
         if res_data:
+            try:
+                from services.token_tracker import report_token_usage, estimate_tokens_from_text
+                p_tok = sum(estimate_tokens_from_text(t) for t in chunk_batch)
+                report_token_usage("gemini", model="gemini-embedding-001", prompt_tokens=p_tok, completion_tokens=0, total_tokens=p_tok, operation="Gemini Batch Embedding")
+            except Exception:
+                pass
             for emb in res_data.get("embeddings", []):
                 all_embeddings.append(emb.get("values", []))
         else:

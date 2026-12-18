@@ -489,6 +489,9 @@ class Phase1RegressionTests(unittest.TestCase):
         from services import napkin_service, qwen_image_service, visual_generator, formatex_service, academic_service
         import main
 
+        for leaked_key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "QWEN_API_KEY", "DASHSCOPE_API_KEY", "NAPKIN_API_KEY", "FORMATEX_API_KEY"):
+            self.assertNotIn(leaked_key, os.environ, f"Personal .env key {leaked_key} must be scrubbed from os.environ after startup")
+
         for mod in (napkin_service, qwen_image_service, formatex_service, academic_service, visual_generator):
             src = Path(mod.__file__).read_text(encoding="utf-8")
             self.assertNotIn("sk-", src, f"Hardcoded sk- token found in {mod.__name__}")
@@ -553,6 +556,26 @@ class Phase1RegressionTests(unittest.TestCase):
             r_vis = client.post("/api/visuals/generate", json={"prompt": "Diagram", "user_api_keys": {}})
             self.assertFalse(r_vis.json().get("success"))
             self.assertIn("API_KEY_REQUIRED", r_vis.json().get("error", ""))
+
+            class _MockPaperRes:
+                status_code = 200
+                def json(self_inner):
+                    return {"title": "Study X", "authors": ["Author A"], "year": 2024, "abstract": "Method: GNN. Results: 92%."}
+
+            with patch("main.requests.get", return_value=_MockPaperRes()), \
+                 patch("main.call_llm", side_effect=AssertionError("Comparison matrix must not call LLM without user keys")):
+                r_cmp = client.post("/api/comparison/matrix", json={"project_id": "p1", "paper_ids": ["id1"], "user_api_keys": {}})
+                self.assertEqual(r_cmp.status_code, 200)
+                self.assertEqual(len(r_cmp.json().get("rows", [])), 1)
+
+            # Verify live quota probe uses strictly passed user keys (ignores env) and sets real published baselines
+            r_probe = client.post("/api/user/probe-quotas", json={"user_api_keys": {"gemini": "fake_user_gem_key", "qwen": "fake_user_qwen_key"}})
+            self.assertEqual(r_probe.status_code, 200)
+            q_map = r_probe.json().get("quotas", {})
+            self.assertEqual(q_map.get("gemini", {}).get("limit_tokens"), 250000)
+            self.assertEqual(q_map.get("qwen", {}).get("limit_tokens"), 1000000)
+            self.assertNotIn("openai", q_map)
+            self.assertNotIn("groq", q_map)
         finally:
             for k, old in prev.items():
                 if old is None:

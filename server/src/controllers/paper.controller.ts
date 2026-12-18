@@ -219,6 +219,7 @@ export const uploadPaper = async (req: Request, res: Response) => {
         reusePaperId: existingPaper ? existingPaper._id : undefined,
         processingVersion: '1.0.0',
         // Forward strictly the user's own API keys so OCR/embeddings/graph use per-user keys
+        userId,
         userGeminiKey: userGeminiKey || null,
         userApiKeys: userKeys,
       });
@@ -431,6 +432,7 @@ export const retryPaperProcessing = async (req: Request, res: Response) => {
         storageUrl: paper.storageUrl,
         checksum: paper.checksum,
         processingVersion: '1.0.0',
+        userId,
         userGeminiKey: userKeys.gemini || null,
         userApiKeys: userKeys,
       });

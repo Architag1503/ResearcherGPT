@@ -12,6 +12,28 @@ if _root_env.exists():
 else:
     load_dotenv()
 
+# Never keep personal AI API keys from .env in process environment;
+# every AI feature must run strictly with user-provided keys.
+for _personal_ai_env in (
+    "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GROQ_API_KEY",
+    "QWEN_API_KEY",
+    "DASHSCOPE_API_KEY",
+    "NAPKIN_API_KEY",
+    "FORMATEX_API_KEY",
+    "SAMBANOVA_API_KEY",
+    "OPENROUTER_API_KEY",
+    "COHERE_API_KEY",
+    "MISTRAL_API_KEY",
+    "CEREBRAS_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "KIMI_API_KEY",
+    "SENSENOVA_API_KEY",
+):
+    os.environ.pop(_personal_ai_env, None)
+
 import json
 import asyncio
 from typing import Dict, Any, List, Optional
@@ -28,7 +50,7 @@ from rag.hybrid_retriever import retrieve_hybrid
 from agents.router import agent_workflow, call_llm, report_progress
 from services.learning_service import generate_learning_node_details, answer_learning_node_question
 from services.formatex_service import FormaTeXService
-from services.token_tracker import set_token_context, reset_token_context
+from services.token_tracker import set_token_context, reset_token_context, flush_token_reports
 from detection.integrity_service import get_integrity_service
 
 app = FastAPI(title="ResearcherGPT AI Service", version="1.0.0")
@@ -221,6 +243,8 @@ def process_pdf(req: ProcessPDFRequest):
 
         import gc
         gc.collect()
+        flush_token_reports(1.0)
+        reset_token_context(ctx_tok)
 
         return {
             "success": True,
@@ -550,6 +574,9 @@ def get_comparison_matrix(req: ComparisonRequest):
 
         # First check if all papers already carry rich structured metadata from AgentRun
         structured_rows = [_extract_structured_paper_row(p) for p in papers_info]
+
+        if not _has_user_ai_key(req.user_api_keys):
+            return {"columns": columns, "rows": structured_rows}
 
         from agents.router import parse_json_list_of_dicts
         system = (
@@ -1074,6 +1101,105 @@ async def analyze_academic_integrity(req: IntegrityAnalyzeRequest):
     except Exception as exc:
         print(f"Error in /api/integrity/analyze: {exc}")
         raise HTTPException(status_code=500, detail=f"Academic integrity analysis failed: {exc}")
+
+
+class ProbeQuotasRequest(BaseModel):
+    user_api_keys: Optional[Dict[str, Any]] = None
+
+
+@app.post("/api/user/probe-quotas")
+def probe_live_provider_quotas(req: ProbeQuotasRequest):
+    """
+    Fetches live token rate-limit headers from the user's configured API keys
+    (Groq, OpenAI, Anthropic) and reports published free-tier baselines for
+    Gemini (250,000 TPM) & Qwen (1,000,000 Free Grant) without reading .env keys.
+    """
+    from agents.router import _extract_user_key
+
+    keys = req.user_api_keys or {}
+    quotas: Dict[str, Any] = {}
+
+    def _safe_int(val):
+        try:
+            return int(float(val)) if val is not None else None
+        except Exception:
+            return None
+
+    groq_key = _extract_user_key(keys, "groq", "groqApiKey", "GROQ_API_KEY")
+    if groq_key:
+        try:
+            r = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": "ok"}], "max_tokens": 1},
+                timeout=10,
+            )
+            quotas["groq"] = {
+                "ok": r.status_code in (200, 429),
+                "limit_tokens": _safe_int(r.headers.get("x-ratelimit-limit-tokens")),
+                "remaining_tokens": _safe_int(r.headers.get("x-ratelimit-remaining-tokens")),
+                "source": "Live Groq Rate-Limit Header",
+            }
+        except Exception:
+            quotas["groq"] = {"ok": False}
+
+    openai_key = _extract_user_key(keys, "openai", "openaiApiKey", "OPENAI_API_KEY")
+    if openai_key:
+        try:
+            r = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                json={"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "ok"}], "max_tokens": 1},
+                timeout=10,
+            )
+            quotas["openai"] = {
+                "ok": r.status_code in (200, 429),
+                "limit_tokens": _safe_int(r.headers.get("x-ratelimit-limit-tokens")),
+                "remaining_tokens": _safe_int(r.headers.get("x-ratelimit-remaining-tokens")),
+                "source": "Live OpenAI Rate-Limit Header",
+            }
+        except Exception:
+            quotas["openai"] = {"ok": False}
+
+    anthropic_key = _extract_user_key(keys, "anthropic", "anthropicApiKey", "ANTHROPIC_API_KEY")
+    if anthropic_key:
+        try:
+            r = requests.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": anthropic_key,
+                    "anthropic-version": "2023-06-01",
+                    "Content-Type": "application/json",
+                },
+                json={"model": "claude-3-5-haiku-latest", "messages": [{"role": "user", "content": "ok"}], "max_tokens": 1},
+                timeout=10,
+            )
+            quotas["anthropic"] = {
+                "ok": r.status_code in (200, 429),
+                "limit_tokens": _safe_int(r.headers.get("anthropic-ratelimit-tokens-limit")),
+                "remaining_tokens": _safe_int(r.headers.get("anthropic-ratelimit-tokens-remaining")),
+                "source": "Live Anthropic Rate-Limit Header",
+            }
+        except Exception:
+            quotas["anthropic"] = {"ok": False}
+
+    gemini_key = _extract_user_key(keys, "gemini", "geminiApiKey", "GEMINI_API_KEY")
+    if gemini_key:
+        quotas["gemini"] = {
+            "ok": True,
+            "limit_tokens": 250000,
+            "source": "Google AI Studio Free Tier (250,000 TPM rate window)",
+        }
+
+    qwen_key = _extract_user_key(keys, "qwen", "qwenApiKey", "dashscope", "dashscopeApiKey", "QWEN_API_KEY", "DASHSCOPE_API_KEY")
+    if qwen_key:
+        quotas["qwen"] = {
+            "ok": True,
+            "limit_tokens": 1000000,
+            "source": "Alibaba Cloud Model Studio Free Quota (1,000,000 / model)",
+        }
+
+    return {"success": True, "quotas": quotas}
 
 
 @app.api_route("/", methods=["GET", "HEAD"])

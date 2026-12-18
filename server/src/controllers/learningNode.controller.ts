@@ -346,6 +346,7 @@ export const getGraphNodeLearningDetails = async (req: Request, res: Response) =
           context_papers: contextPapers,
           connected_nodes: finalConnectedNodes,
           connected_links: finalDirectLinks.map((l) => ({ source: l.source, target: l.target, label: l.label })),
+          user_id: userId,
           user_api_keys: userKeys,
         }, { timeout: 15000 });
 

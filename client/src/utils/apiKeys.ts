@@ -23,6 +23,11 @@ export interface ProviderTokenStats {
   remainingTokens: number;
   percentUsed: number;
   remainingPercent: number;
+  quotaSource?: string;
+  quotaWindow?: 'daily' | 'minute' | 'account_grant' | 'prepaid';
+  liveLimitTokens?: number | null;
+  liveRemainingTokens?: number | null;
+  lastSyncedAt?: string | null;
   healthStatus: 'ready' | 'low' | 'exhausted' | 'unconfigured';
   lastOperation: string;
   lastModel: string;
@@ -164,6 +169,13 @@ export const updateInitialTokens = async (
 export const resetTokenUsage = async (provider?: ApiProviderKey): Promise<TokenUsageResponse> => {
   const apiBase = getApiUrl();
   const res = await axios.post(`${apiBase}/api/user/token-usage/reset`, { provider });
+  triggerTokenUsageRefresh();
+  return res.data;
+};
+
+export const syncLiveQuotas = async (): Promise<TokenUsageResponse> => {
+  const apiBase = getApiUrl();
+  const res = await axios.post(`${apiBase}/api/user/token-usage/sync`, {});
   triggerTokenUsageRefresh();
   return res.data;
 };
