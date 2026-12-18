@@ -1557,13 +1557,104 @@ def _enhance_sections_content(sections: list) -> list:
             f'</div>\n'
         )
 
+    def _clean_cell_markdown(table_html: str) -> str:
+        def repl_cell(cm):
+            tag_open, inner, tag_close = cm.group(1), cm.group(2), cm.group(3)
+            inner = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', inner)
+            inner = re.sub(r'(?<!\*)\*([^*]+)\*(?!\*)', r'<em>\1</em>', inner)
+            return f"{tag_open}{inner}{tag_close}"
+        return re.sub(r'(<t[dh][^>]*>)([\s\S]*?)(<\/t[dh]>)', repl_cell, table_html, flags=re.IGNORECASE)
+
+    def _clean_ieee_reference_line(line: str) -> str:
+        # Remove internal Cloudflare R2 storage URLs from bibliography lines
+        cleaned = re.sub(r'https?://[^\s\)]*r2\.cloudflarestorage\.com[^\s\)]*', '', line).strip()
+        cleaned = re.sub(r'\s{2,}', ' ', cleaned).strip()
+        # Convert "[N] Authors (YYYY). Title. Venue." into IEEE style "[N] Authors, "Title," Venue, YYYY."
+        m = re.match(
+            r'^(\[\d+\])\s+([^(]+?)\s*\((\d{4})\)\.\s+(.+?)\.\s*(.*?)\s*$',
+            cleaned
+        )
+        if m:
+            num, authors, year, paper_title, venue = m.groups()
+            authors = authors.strip().rstrip('.,')
+            paper_title = paper_title.strip().strip('"').rstrip('.')
+            venue = re.sub(r'^\*(.*)\*$', r'\1', venue.strip()).rstrip('.')
+            if not venue or venue.lower() in ('academic publishing', 'academic proceedings'):
+                return f'{num} {authors}, "{paper_title}," {year}.'
+            return f'{num} {authors}, "{paper_title}," {venue}, {year}.'
+        return cleaned
+
+    def _wrap_bare_ascii_diagrams(text: str, section_title: str) -> str:
+        box_chars = ("┌", "─", "┐", "│", "└", "┘", "├", "┤", "┬", "┴", "┼")
+        lines = text.split('\n')
+        out_lines = []
+        ascii_buf = []
+        in_protected = False
+
+        def flush_ascii():
+            nonlocal ascii_buf
+            if len(ascii_buf) >= 3:
+                import html as html_lib
+                cap = f"{section_title or 'System Architecture'} Workflow Schematic"
+                if out_lines and out_lines[-1].strip().endswith(':') and len(out_lines[-1].strip()) < 80:
+                    cap = out_lines.pop().strip().rstrip(':').strip()
+                fnum = figure_counter[0]
+                figure_counter[0] += 1
+                raw_diagram = "\n".join(ascii_buf).rstrip()
+                escaped_diagram = html_lib.escape(raw_diagram)
+                out_lines.append(
+                    f'\n<figure class="diagram-container ascii-diagram-figure" data-visual-type="diagram" '
+                    f'style="text-align:center;margin:10pt auto 12pt auto;width:100%;">'
+                    f'<pre class="ascii-diagram-box" style="text-align:left;font-family:\'Courier New\',Courier,monospace;'
+                    f'font-size:6.2pt;line-height:1.15;white-space:pre;overflow-x:auto;padding:8pt;'
+                    f'border:1px solid #d4d4d8;background:#fafafa;color:#111;margin:0 auto;">{escaped_diagram}</pre>'
+                    f'<figcaption class="figure-caption" style="font-size:8pt;color:#000;margin-top:5pt;text-align:justify;line-height:1.25;">'
+                    f'<strong>Fig. {fnum}.</strong> {cap}.</figcaption>'
+                    f'</figure>\n'
+                )
+                ascii_buf = []
+            elif ascii_buf:
+                out_lines.extend(ascii_buf)
+                ascii_buf = []
+
+        for ln in lines:
+            lower_ln = ln.lower()
+            if '<pre' in lower_ln or '<figure' in lower_ln or ln.strip().startswith('```'):
+                if ascii_buf:
+                    flush_ascii()
+                in_protected = True
+            if in_protected:
+                out_lines.append(ln)
+                if '</pre>' in lower_ln or '</figure>' in lower_ln or (ln.strip() == '```' and '<pre' not in lower_ln):
+                    in_protected = False
+                continue
+            if any(c in ln for c in box_chars):
+                ascii_buf.append(ln)
+            else:
+                if ascii_buf:
+                    flush_ascii()
+                out_lines.append(ln)
+        if ascii_buf:
+            flush_ascii()
+        return "\n".join(out_lines)
+
     enhanced = []
     for s in sections:
+        s = dict(s)
+        if s.get("title"):
+            s["title"] = re.sub(r'[ \t]*\t+[ \t]*', ' ', str(s["title"])).strip()
+        if s.get("heading"):
+            s["heading"] = re.sub(r'[ \t]*\t+[ \t]*', ' ', str(s["heading"])).strip()
         content = s.get("content", "")
         sec_clean_title = re.sub(r'^(?:\d+\.|[IVXLCDM]+\.)\s*', '', s.get("title", "")).strip()
         if not content:
             enhanced.append(s)
             continue
+
+        # 0. Clean literal tab artifacts and leaked "Optimizing Research:" title prefixes
+        content = re.sub(r'\t+', ' ', str(content))
+        if sec_clean_title.lower() == "title":
+            content = re.sub(r'^(?:Optimizing Research:\s*)+', '', content.strip(), flags=re.IGNORECASE)
 
         # 1. Upgrade raw markdown tables (capturing an optional preceding Table caption line)
         content = re.sub(
@@ -1580,7 +1671,7 @@ def _enhance_sections_content(sections: list) -> list:
                 existing_cap = (match.group(1) or "").strip()
                 table_body = match.group(2)
                 if 'class="ieee-table-container"' in whole_match or 'data-span-mode' in whole_match:
-                    return whole_match
+                    return _clean_cell_markdown(whole_match)
                 rows = re.findall(r'<tr[^>]*>([\s\S]*?)<\/tr>', table_body, re.IGNORECASE)
                 clean_head = ""
                 clean_body_rows = []
@@ -1611,7 +1702,7 @@ def _enhance_sections_content(sections: list) -> list:
                 cap_plain = re.sub(r'<[^>]*>', ' ', existing_cap).strip()
                 if not cap_plain or "ACADEMIC EXPERIMENTAL EVALUATION" in cap_plain.upper():
                     cap_plain = f"{sec_clean_title or 'EXPERIMENTAL'} EVALUATION SUMMARY"
-                return _render_ieee_table_html(roman_num, cap_plain, col_count, clean_head, "<tbody>" + "".join(clean_body_rows) + "</tbody>")
+                return _clean_cell_markdown(_render_ieee_table_html(roman_num, cap_plain, col_count, clean_head, "<tbody>" + "".join(clean_body_rows) + "</tbody>"))
 
             content = re.sub(
                 r'(<div[^>]*class=["\']table-caption["\'][^>]*>[\s\S]*?<\/div>\s*)?<table[^>]*>([\s\S]*?)<\/table>',
@@ -1658,20 +1749,30 @@ def _enhance_sections_content(sections: list) -> list:
                 flags=re.IGNORECASE
             )
 
-        # 3. Convert any surviving ```mermaid``` code blocks to a styled placeholder  
+        # 3. Convert any surviving ```mermaid``` code blocks to a styled placeholder with <code class="mermaid">
         def mermaid_fallback(m):
             code = m.group(1).strip()
             fnum = figure_counter[0]
             figure_counter[0] += 1
             return (
-                f'\n<div class="diagram-container" style="text-align:center;margin:12pt auto;padding:12px;'
+                f'\n<figure class="diagram-container" style="text-align:center;margin:10pt auto 12pt auto;padding:8pt;'
                 f'border:1px solid #d4d4d8;background:#fafafa;">'
-                f'<pre style="text-align:left;font-size:7.5pt;color:#333;overflow:auto;">{code}</pre>'
+                f'<pre style="text-align:left;font-size:7pt;color:#333;overflow:auto;margin:0;"><code class="mermaid">{code}</code></pre>'
                 f'<figcaption class="figure-caption" style="font-size:8pt;color:#000;margin-top:5pt;text-align:justify;line-height:1.25;">'
                 f'<strong>Fig. {fnum}.</strong> System architecture workflow diagram.</figcaption>'
-                f'</div>\n'
+                f'</figure>\n'
             )
         content = re.sub(r'```mermaid\n([\s\S]*?)\n```', mermaid_fallback, content)
+
+        # 3b. Wrap bare Unicode ASCII box-drawing diagrams into framed <figure><pre class="ascii-diagram-box">
+        if any(c in content for c in ("┌", "─", "┐", "│", "└", "┘")):
+            content = _wrap_bare_ascii_diagrams(content, sec_clean_title)
+
+        # 3c. Normalize References / Bibliography section formatting
+        if sec_clean_title.lower() in ("references", "bibliography"):
+            ref_blob = re.sub(r'\s+(?=\[\d+\]\s)', '\n', content.strip())
+            ref_lines = [_clean_ieee_reference_line(ln) for ln in ref_blob.splitlines() if ln.strip()]
+            content = "\n".join(ref_lines)
 
         # 4. Repair equations (sequentially number KaTeX math blocks with \tag{N})
         if "$$" in content:
@@ -1961,8 +2062,12 @@ def qa_node(state: AgentWorkflowState) -> AgentWorkflowState:
         citations=state.get("citations", []),
     )
 
+    import re as _re
+    clean_paper_title = _re.sub(r'\s+', ' ', str(state.get('query') or 'Research Manuscript')).strip()
+    clean_paper_title = _re.sub(r'^(?:Optimizing Research:\s*)+', '', clean_paper_title, flags=_re.IGNORECASE).strip()
+
     state["final_output"] = {
-        "title": f"Optimizing Research: {state['query']}",
+        "title": clean_paper_title,
         "sections": state["paper_sections"],
         "citations": state["citations"],
         "research_gaps": state["research_gaps"],

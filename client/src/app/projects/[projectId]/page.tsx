@@ -376,6 +376,9 @@ const parseMarkdownToHTML = (markdown: string): string => {
     return processedLines.join('\n');
   };
 
+  // Normalize tab indentation artifacts before HTML/Markdown parsing
+  html = html.replace(/\t+/g, ' ');
+
   // If the content is already HTML, normalize markdown inline emphasis, tables, and <p>...<br>...</p> splits
   if (/<p>|<table|<ul>|<li>|<strong>|<em>|<code>|<figure|<div|<img/i.test(html)) {
     html = convertMarkdownTablesToIEEE(html);
@@ -401,6 +404,52 @@ const parseMarkdownToHTML = (markdown: string): string => {
     shielded.push(`<pre><code class="language-${lang}">${cleanCode}</code></pre>`);
     return placeholder;
   });
+
+  // 1b. Shield bare Unicode ASCII box-drawing architecture diagrams so paragraph wrapping does not collapse them
+  {
+    const boxCharRe = /[┌─┐│└┘├┤┬┴┼]/;
+    const rawLines = html.split('\n');
+    const rebuiltLines: string[] = [];
+    let asciiBuf: string[] = [];
+    const flushAsciiBuf = () => {
+      if (asciiBuf.length >= 3) {
+        let figCap = 'System Architecture Workflow Diagram';
+        if (rebuiltLines.length > 0) {
+          const prevLine = rebuiltLines[rebuiltLines.length - 1].trim();
+          if (prevLine.endsWith(':') && prevLine.length < 80) {
+            rebuiltLines.pop();
+            figCap = prevLine.replace(/:+$/, '').trim() || figCap;
+          }
+        }
+        const escapedAscii = asciiBuf
+          .join('\n')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        const placeholder = `<!-- SHIELDCODE${shielded.length} -->`;
+        shielded.push(
+          `<figure class="diagram-container ascii-diagram-figure" style="text-align:center;margin:10pt auto 12pt auto;width:100%;">` +
+          `<pre class="ascii-diagram-box">${escapedAscii}</pre>` +
+          `<figcaption class="figure-caption"><strong>Fig.</strong> ${figCap}.</figcaption>` +
+          `</figure>`
+        );
+        rebuiltLines.push(placeholder);
+      } else if (asciiBuf.length > 0) {
+        rebuiltLines.push(...asciiBuf);
+      }
+      asciiBuf = [];
+    };
+    for (const ln of rawLines) {
+      if (boxCharRe.test(ln) && !ln.trim().startsWith('<!-- SHIELD')) {
+        asciiBuf.push(ln);
+      } else {
+        if (asciiBuf.length > 0) flushAsciiBuf();
+        rebuiltLines.push(ln);
+      }
+    }
+    if (asciiBuf.length > 0) flushAsciiBuf();
+    html = rebuiltLines.join('\n');
+  }
 
   // 2. Shield math blocks:
   // Double dollar blocks ($$ ... $$)
@@ -491,6 +540,19 @@ const parseMarkdownToHTML = (markdown: string): string => {
   
   html = processedListLines.join('\n');
 
+  // 7b. Split line-separated IEEE bibliography entries "[1] ... \n[2] ..." cleanly
+  html = html
+    .split('\n')
+    .map(line => {
+      const t = line.trim();
+      if (/^\[\d+\]\s+/.test(t) && t.length > 20) {
+        const cleanedRef = t.replace(/https?:\/\/[^\s)]*r2\.cloudflarestorage\.com[^\s)]*/gi, '').replace(/\s{2,}/g, ' ').trim();
+        return `<div class="bibliography-entry">${cleanedRef}</div>`;
+      }
+      return line;
+    })
+    .join('\n');
+
   // 8. Convert remaining paragraphs (double newlines) to <p> tags
   const paragraphs = html.split(/\n\n+/);
   html = paragraphs.map(p => {
@@ -499,6 +561,8 @@ const parseMarkdownToHTML = (markdown: string): string => {
     if (trimmed.startsWith('<!-- SHIELDCODE') || 
         trimmed.startsWith('<!-- SHIELDMATHBLOCK') ||
         trimmed.startsWith('<pre') || 
+        trimmed.startsWith('<figure') || 
+        trimmed.startsWith('<div') || 
         trimmed.startsWith('<table') || 
         trimmed.startsWith('<ul') || 
         trimmed.startsWith('<h1') || 
@@ -964,16 +1028,6 @@ const resolveAndFormatCitations = (html: string, databaseCitations: any[]): stri
     return `[1]`;
   });
 
-  let bibliographyHTML = '';
-  if (mappedCitations.length > 0) {
-    bibliographyHTML = `<div class="references-section" style="margin-top: 24pt; border-top: 1px solid #000; padding-top: 12pt; color: #000;">`;
-    bibliographyHTML += `<h2 class="unnumbered-heading" style="text-align: center; text-transform: uppercase; font-size: 10pt; font-weight: bold; margin-bottom: 12pt; color: #000;">References</h2>`;
-    mappedCitations.forEach((c, idx) => {
-      bibliographyHTML += formatIEEEBibliographyEntry(c, idx + 1);
-    });
-    bibliographyHTML += `</div>`;
-  }
-
   const parser = new DOMParser();
   const doc = parser.parseFromString(updatedHtml, 'text/html');
   const headings = Array.from(doc.querySelectorAll('h1, h2, h3'));
@@ -986,18 +1040,63 @@ const resolveAndFormatCitations = (html: string, databaseCitations: any[]): stri
     }
   }
 
+  let bibliographyHTML = '';
+  if (mappedCitations.length > 0) {
+    bibliographyHTML = `<div class="references-section" style="margin-top: 24pt; border-top: 1px solid #000; padding-top: 12pt; color: #000;">`;
+    bibliographyHTML += `<h2 class="unnumbered-heading" style="text-align: center; text-transform: uppercase; font-size: 10pt; font-weight: bold; margin-bottom: 12pt; color: #000;">References</h2>`;
+    mappedCitations.forEach((c, idx) => {
+      bibliographyHTML += formatIEEEBibliographyEntry(c, idx + 1);
+    });
+    bibliographyHTML += `</div>`;
+
+    if (refHeading) {
+      let sibling = refHeading.nextElementSibling;
+      while (sibling) {
+        const next = sibling.nextElementSibling;
+        sibling.remove();
+        sibling = next;
+      }
+      refHeading.remove();
+    }
+    updatedHtml = doc.body.innerHTML + '\n' + bibliographyHTML;
+    return updatedHtml;
+  }
+
+  // Preserve & format existing bibliography entries in the paper when database citations are empty
   if (refHeading) {
+    const existingEntries: string[] = [];
     let sibling = refHeading.nextElementSibling;
     while (sibling) {
+      const rawText = (sibling.textContent || '')
+        .replace(/https?:\/\/[^\s)]*r2\.cloudflarestorage\.com[^\s)]*/gi, '')
+        .replace(/\t+/g, ' ')
+        .trim();
+      if (rawText) {
+        const splitItems = rawText
+          .split(/\s+(?=\[\d+\]\s)/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+        existingEntries.push(...splitItems);
+      }
       const next = sibling.nextElementSibling;
       sibling.remove();
       sibling = next;
     }
     refHeading.remove();
+
+    if (existingEntries.length > 0) {
+      bibliographyHTML = `<div class="references-section" style="margin-top: 16pt; border-top: 1px solid #000; padding-top: 10pt; color: #000;">`;
+      bibliographyHTML += `<h2 class="unnumbered-heading" style="text-align: center; text-transform: uppercase; font-size: 10pt; font-weight: bold; margin-bottom: 10pt; color: #000;">References</h2>`;
+      existingEntries.forEach((entry, idx) => {
+        const numbered = /^\[\d+\]/.test(entry) ? entry : `[${idx + 1}] ${entry}`;
+        bibliographyHTML += `<div class="bibliography-entry">${numbered}</div>`;
+      });
+      bibliographyHTML += `</div>`;
+      return doc.body.innerHTML + '\n' + bibliographyHTML;
+    }
   }
 
-  updatedHtml = doc.body.innerHTML + '\n' + bibliographyHTML;
-  return updatedHtml;
+  return doc.body.innerHTML;
 };
 
 const formatAcademicVisualCaptions = (rawHtml: string): string => {
@@ -2529,6 +2628,162 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
     }
   };
 
+  const buildPdfExportPayload = (sourceHtml: string, fallbackTitle?: string, fallbackRefs?: any[]) => {
+    const cleanTitleStr = (raw: string) =>
+      String(raw || '')
+        .replace(/\t+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^(?:Optimizing Research:\s*)+/i, '')
+        .trim();
+
+    const structuredSections: { title: string; content: string }[] = [];
+    const rawDom = new DOMParser().parseFromString(sourceHtml || '', 'text/html');
+    let rawSecTitle = '';
+    let rawSecBuf = '';
+    let structuredTitle = cleanTitleStr(fallbackTitle || editingPaperTitle || project?.name || 'Academic Synthesis Paper');
+
+    Array.from(rawDom.body.children).forEach((el: any) => {
+      if (el.tagName === 'H1' || el.tagName === 'H2') {
+        if (rawSecTitle) {
+          if (rawSecTitle.toLowerCase().includes('title')) {
+            const candidate = cleanTitleStr(rawSecBuf.replace(/<[^>]*>/g, ''));
+            if (candidate && !/^a stateful multi-agent framework/i.test(candidate)) {
+              structuredTitle = candidate;
+            }
+          } else {
+            structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
+          }
+        }
+        rawSecTitle = el.textContent?.trim() || '';
+        rawSecBuf = '';
+      } else {
+        if (!rawSecTitle) rawSecTitle = 'Abstract';
+        rawSecBuf += el.outerHTML;
+      }
+    });
+    if (rawSecTitle) {
+      structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
+    }
+
+    const activeSavedRefs = savedPapers.find((p: any) => p._id === editingPaperId)?.references || [];
+    const refPool = (fallbackRefs && fallbackRefs.length > 0)
+      ? fallbackRefs
+      : (citations && citations.length > 0 ? citations : activeSavedRefs);
+    let cleanRefs = (refPool || [])
+      .map((c: any) => (typeof c === 'string' ? c : (c.ieee || c.apa || c.title || '')))
+      .map((r: string) => r.replace(/https?:\/\/[^\s)]*r2\.cloudflarestorage\.com[^\s)]*/gi, '').replace(/\t+/g, ' ').trim())
+      .filter(Boolean);
+
+    if (cleanRefs.length === 0) {
+      const bibEls = Array.from(rawDom.querySelectorAll('.bibliography-entry'));
+      cleanRefs = bibEls.map((b: any) => (b.textContent || '').trim()).filter(Boolean);
+    }
+
+    return {
+      cleanTitle: structuredTitle || 'Academic Synthesis Paper',
+      structuredManuscript: structuredSections.length > 0
+        ? {
+            title: structuredTitle || 'Academic Synthesis Paper',
+            sections: structuredSections,
+            references: cleanRefs,
+          }
+        : undefined,
+    };
+  };
+
+  const handleDownloadPaperPDF = async (paper?: any) => {
+    if (isExportingPDF) return;
+    setIsExportingPDF(true);
+    try {
+      let targetHtml = editorDoc;
+      let targetTitle = editingPaperTitle || project?.name || 'Academic_Synthesis_Paper';
+      let targetRefs: any[] | undefined = undefined;
+
+      if (paper) {
+        targetTitle = paper.title || targetTitle;
+        targetRefs = paper.references;
+        if (paper.sections && Array.isArray(paper.sections)) {
+          targetHtml = paper.sections.map((s: any) => {
+            const cleanHeading = (s.heading || s.title || '').replace(/^#+\s*/, '').trim();
+            return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content || '')}`;
+          }).join('\n');
+          const hasRefSec = paper.sections.some((s: any) => /references|bibliography/i.test(s.title || s.heading || ''));
+          if (!hasRefSec && Array.isArray(paper.references) && paper.references.length > 0) {
+            targetHtml += `\n<h2>References</h2>\n${paper.references.map((r: string, i: number) => `<div class="bibliography-entry">[${i + 1}] ${r}</div>`).join('\n')}`;
+          }
+        } else if (paper.content) {
+          targetHtml = paper.content;
+        }
+      }
+
+      const { cleanTitle, structuredManuscript } = buildPdfExportPayload(targetHtml, targetTitle, targetRefs);
+      const safeHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${cleanTitle}</title></head><body><h1>${cleanTitle}</h1>${targetHtml}</body></html>`;
+
+      const response = await axios.post(
+        `${API_URL}/api/projects/${projectId}/export-pdf`,
+        {
+          htmlContent: safeHtml,
+          format: selectedFormat,
+          publicationType: selectedFormat === 'IEEE' ? ieeeProfile : undefined,
+          structuredManuscript,
+        },
+        { responseType: 'blob' }
+      );
+
+      const contentType = String(response.headers?.['content-type'] || '');
+      const rawBlob: Blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: 'application/pdf' });
+      if (contentType.includes('application/json')) {
+        const errText = await rawBlob.text();
+        const errJson = JSON.parse(errText);
+        if (errJson?.validationReport) setIeeeValidationReport(errJson.validationReport);
+        alert(`PDF export error: ${errJson?.error || 'Could not generate PDF.'}`);
+        return;
+      }
+      if (!rawBlob || rawBlob.size === 0) {
+        alert('Received an empty PDF file from the server. Please try again.');
+        return;
+      }
+
+      const valStatus = response.headers?.['x-ieee-validation-status'];
+      const valProfile = response.headers?.['x-ieee-profile'];
+      const valCompiler = response.headers?.['x-ieee-compiler'];
+      if (valStatus) {
+        setIeeeValidationReport((prev: any) => ({
+          ...(prev || {}),
+          overall_status: valStatus,
+          profile_id: valProfile || ieeeProfile,
+          compiler_engine: valCompiler || 'pdflatex',
+        }));
+      }
+
+      const blob = new Blob([rawBlob], { type: 'application/pdf' });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.style.display = 'none';
+      link.href = downloadUrl;
+      const safeFileBase = (cleanTitle || 'research_paper').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'research_paper';
+      link.download = `${safeFileBase.slice(0, 72)}_${selectedFormat === 'IEEE' ? ieeeProfile : selectedFormat.toLowerCase()}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
+    } catch (err: any) {
+      console.error('Failed to download paper PDF:', err);
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const parsed = JSON.parse(text);
+          if (parsed?.validationReport) setIeeeValidationReport(parsed.validationReport);
+          alert(`PDF export error: ${parsed?.error || 'Validation failed'}`);
+          return;
+        } catch {}
+      }
+      alert('Failed to generate PDF. Please check your connection and try again.');
+    } finally {
+      setIsExportingPDF(false);
+    }
+  };
+
   const handleExportPDF = async () => {
     if (isExportingPDF) return;
     setIsExportingPDF(true);
@@ -3084,7 +3339,11 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         }
       });
       
-      let title = project?.name || 'Academic Synthesis Paper';
+      let title = (editingPaperTitle || project?.name || 'Academic Synthesis Paper')
+        .replace(/\t+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^(?:Optimizing Research:\s*)+/i, '')
+        .trim();
       let abstractContent = '';
       let keywordsContent = '';
       let sectionsHTML = '';
@@ -3112,7 +3371,15 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         if (child.tagName === 'H2' || child.tagName === 'H1') {
           if (currentSecTitle) {
             if (currentSecTitle.toLowerCase().includes('title')) {
-              title = currentSecContent.replace(/<[^>]*>/g, '').trim();
+              const parsedSecTitle = currentSecContent
+                .replace(/<[^>]*>/g, '')
+                .replace(/\t+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .replace(/^(?:Optimizing Research:\s*)+/i, '')
+                .trim();
+              if (parsedSecTitle && !(editingPaperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
+                title = parsedSecTitle;
+              }
             } else if (currentSecTitle.toLowerCase().includes('abstract')) {
               abstractContent = currentSecContent;
             } else if (currentSecTitle.toLowerCase().includes('keyword')) {
@@ -3141,7 +3408,15 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
       if (currentSecTitle) {
         if (currentSecTitle.toLowerCase().includes('title')) {
-          title = currentSecContent.replace(/<[^>]*>/g, '').trim();
+          const parsedSecTitle = currentSecContent
+            .replace(/<[^>]*>/g, '')
+            .replace(/\t+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .replace(/^(?:Optimizing Research:\s*)+/i, '')
+            .trim();
+          if (parsedSecTitle && !(editingPaperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
+            title = parsedSecTitle;
+          }
         } else if (currentSecTitle.toLowerCase().includes('abstract')) {
           abstractContent = currentSecContent;
         } else if (currentSecTitle.toLowerCase().includes('keyword')) {
@@ -3253,37 +3528,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       `;
 
       // Extract structured PaperContent sections cleanly before KaTeX span expansion
-      const structuredSections: { title: string; content: string }[] = [];
-      const rawDom = new DOMParser().parseFromString(editorDoc || '', 'text/html');
-      let rawSecTitle = '';
-      let rawSecBuf = '';
-      let structuredTitle = title;
-      Array.from(rawDom.body.children).forEach((el: any) => {
-        if (el.tagName === 'H1' || el.tagName === 'H2') {
-          if (rawSecTitle) {
-            if (rawSecTitle.toLowerCase().includes('title')) {
-              structuredTitle = el.previousElementSibling ? (rawSecBuf.replace(/<[^>]*>/g, '').trim() || structuredTitle) : structuredTitle;
-            } else {
-              structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
-            }
-          }
-          rawSecTitle = el.textContent?.trim() || '';
-          rawSecBuf = '';
-        } else {
-          if (!rawSecTitle) rawSecTitle = 'Abstract';
-          rawSecBuf += el.outerHTML;
-        }
-      });
-      if (rawSecTitle) {
-        structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
-      }
-      const structuredManuscript = structuredSections.length > 0
-        ? {
-            title: structuredTitle,
-            sections: structuredSections,
-            references: (citations || []).map((c: any) => c.ieee || c.apa || c.title || ''),
-          }
-        : undefined;
+      const { cleanTitle: cleanedStructuredTitle, structuredManuscript } = buildPdfExportPayload(editorDoc, title);
 
       const response = await axios.post(
         `${API_URL}/api/projects/${projectId}/export-pdf`,
@@ -3296,6 +3541,20 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         { responseType: 'blob' }
       );
 
+      const contentType = String(response.headers?.['content-type'] || '');
+      const rawBlob: Blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: 'application/pdf' });
+      if (contentType.includes('application/json')) {
+        const text = await rawBlob.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.validationReport) setIeeeValidationReport(parsed.validationReport);
+        alert(`IEEE PDF validation error: ${parsed?.error || 'Validation failed'}`);
+        return;
+      }
+      if (!rawBlob || rawBlob.size === 0) {
+        alert('Received an empty PDF file from the server. Please try again.');
+        return;
+      }
+
       const valStatus = response.headers?.['x-ieee-validation-status'];
       const valProfile = response.headers?.['x-ieee-profile'];
       const valCompiler = response.headers?.['x-ieee-compiler'];
@@ -3304,19 +3563,21 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
           ...(prev || {}),
           overall_status: valStatus,
           profile_id: valProfile || ieeeProfile,
-          compiler_engine: valCompiler || 'tectonic',
+          compiler_engine: valCompiler || 'pdflatex',
         }));
       }
 
-      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const blob = new Blob([rawBlob], { type: 'application/pdf' });
       const downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
+      link.style.display = 'none';
       link.href = downloadUrl;
-      link.download = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${selectedFormat === 'IEEE' ? ieeeProfile : 'manuscript'}.pdf`;
+      const safeFileBase = (cleanedStructuredTitle || title || 'research_paper').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'research_paper';
+      link.download = `${safeFileBase.slice(0, 72)}_${selectedFormat === 'IEEE' ? ieeeProfile : 'manuscript'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(downloadUrl);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
     } catch (err: any) {
       console.error('Failed to export PDF:', err);
       if (err?.response?.data instanceof Blob) {
@@ -5995,15 +6256,26 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         </button>
                         <button
                           onClick={() => {
-                            const text = paper.sections?.map((s: any) => {
-                              const cleanHeading = (s.heading || '').replace(/^#+\s*/, '').trim();
-                              return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content)}`;
+                            let text = paper.sections?.map((s: any) => {
+                              const cleanHeading = (s.heading || s.title || '').replace(/^#+\s*/, '').trim();
+                              return `<h2>${cleanHeading}</h2>${parseMarkdownToHTML(s.content || '')}`;
                             }).join('\n') || '';
+                            const hasRefSec = (paper.sections || []).some((s: any) => /references|bibliography/i.test(s.title || s.heading || ''));
+                            if (!hasRefSec && Array.isArray(paper.references) && paper.references.length > 0) {
+                              text += `\n<h2>References</h2>\n${paper.references.map((r: string, i: number) => `<div class="bibliography-entry">[${i + 1}] ${r}</div>`).join('\n')}`;
+                            }
                             setPreviewPaperModal({ ...paper, content: text });
                           }}
                           className="px-2.5 py-1.5 rounded-lg bg-emerald-600/10 hover:bg-emerald-600/20 border border-emerald-500/20 text-emerald-400 text-xs font-semibold transition-colors"
                         >
                           Preview
+                        </button>
+                        <button
+                          onClick={() => handleDownloadPaperPDF(paper)}
+                          disabled={isExportingPDF}
+                          className="px-2.5 py-1.5 rounded-lg bg-amber-600/15 hover:bg-amber-600/25 border border-amber-500/25 text-amber-300 text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
+                        >
+                          <Download className="w-3 h-3" /> PDF
                         </button>
                         <button
                           onClick={() => handleDeleteSavedPaper(paper._id)}
@@ -6812,6 +7084,10 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                     format={selectedFormat} 
                     project={project} 
                     citations={citations} 
+                    projectId={projectId}
+                    ieeeProfile={ieeeProfile}
+                    paperTitle={editingPaperTitle}
+                    paperReferences={savedPapers.find((p: any) => p._id === editingPaperId)?.references}
                   />
                 ) : (
                   <>
@@ -6885,12 +7161,12 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
       {/* Saved Paper Modal Previewer */}
       {previewPaperModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 md:p-10">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-4xl h-[85vh] flex flex-col justify-between overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 md:p-8">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-5xl h-[90vh] flex flex-col justify-between overflow-hidden shadow-2xl">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-zinc-800 bg-zinc-900/80">
               <h3 className="font-bold text-zinc-100 truncate text-sm">
-                Preview: {previewPaperModal.title || 'Untitled Research Paper'}
+                Preview: {(previewPaperModal.title || 'Untitled Research Paper').replace(/\t+/g, ' ').replace(/^(?:Optimizing Research:\s*)+/i, '')}
               </h3>
               <button 
                 onClick={() => setPreviewPaperModal(null)}
@@ -6901,19 +7177,23 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             </div>
 
             {/* Document Content Box */}
-            <div className="flex-grow overflow-y-auto p-6 bg-zinc-950/60">
-              <div className="max-w-[750px] mx-auto">
+            <div className="flex-grow overflow-y-auto p-4 bg-zinc-950/60">
+              <div className="max-w-4xl w-full mx-auto">
                 <LivePreview 
                   htmlContent={previewPaperModal.content} 
                   format={selectedFormat} 
                   project={project} 
                   citations={citations} 
+                  projectId={projectId}
+                  ieeeProfile={ieeeProfile}
+                  paperTitle={previewPaperModal.title}
+                  paperReferences={previewPaperModal.references}
                 />
               </div>
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-zinc-800 bg-zinc-900 flex justify-between items-center">
+            <div className="p-4 border-t border-zinc-800 bg-zinc-900 flex flex-wrap gap-3 justify-between items-center">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-zinc-400 font-medium">Template:</span>
                 <select
@@ -6940,6 +7220,13 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 )}
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleDownloadPaperPDF(previewPaperModal)}
+                  disabled={isExportingPDF}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" /> {isExportingPDF ? 'Compiling...' : 'Download PDF'}
+                </button>
                 <button 
                   onClick={() => {
                     handleLoadPaperForEdit(previewPaperModal);
@@ -7502,6 +7789,19 @@ const getFormatCSS = (format: string) => {
       .preview-paper .diagram-container, .preview-paper .table-caption, .preview-paper .figure-caption {
         break-inside: avoid;
       }
+      .preview-paper pre.ascii-diagram-box {
+        font-family: 'Courier New', Courier, monospace !important;
+        font-size: 6pt !important;
+        line-height: 1.15 !important;
+        white-space: pre !important;
+        overflow-x: auto !important;
+        text-align: left !important;
+        background: #fafafa !important;
+        color: #111 !important;
+        border: 1px solid #d4d4d8 !important;
+        padding: 6pt !important;
+        margin: 4pt auto !important;
+      }
     `;
 
   }
@@ -7745,10 +8045,143 @@ const getFormatCSS = (format: string) => {
   return getRawFormatCSS(format) + '\n' + commonVisualStyles;
 };
 
-function LivePreview({ htmlContent, format, project, citations }: { htmlContent: string; format: string; project: any; citations: any[] }) {
+function LivePreview({
+  htmlContent,
+  format,
+  project,
+  citations,
+  projectId,
+  ieeeProfile = 'ieee_conference',
+  paperTitle,
+  paperReferences,
+}: {
+  htmlContent: string;
+  format: string;
+  project: any;
+  citations: any[];
+  projectId?: string;
+  ieeeProfile?: string;
+  paperTitle?: string;
+  paperReferences?: any[];
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const formattedHtml = formatPaperHTML(htmlContent, format, citations || []);
+  const effectiveCitations = (citations && citations.length > 0)
+    ? citations
+    : (paperReferences || []).map((r: any, idx: number) =>
+        typeof r === 'string' ? { key: String(idx + 1), ieee: r, apa: r } : r
+      );
+  const formattedHtml = formatPaperHTML(htmlContent, format, effectiveCitations);
   const cleanedHtmlContent = cleanMathHTML(formattedHtml);
+
+  const [viewMode, setViewMode] = useState<'pdf' | 'html'>(format === 'IEEE' && projectId ? 'pdf' : 'html');
+  const [compiledPdfUrl, setCompiledPdfUrl] = useState<string | null>(null);
+  const [isCompilingPdf, setIsCompilingPdf] = useState<boolean>(false);
+  const [pdfCompileError, setPdfCompileError] = useState<string | null>(null);
+  const [pdfMeta, setPdfMeta] = useState<{ status?: string; compiler?: string; profile?: string } | null>(null);
+  const [compileNonce, setCompileNonce] = useState<number>(0);
+
+  useEffect(() => {
+    if (format !== 'IEEE' && viewMode === 'pdf') {
+      setViewMode('html');
+    }
+  }, [format, viewMode]);
+
+  useEffect(() => {
+    if (viewMode !== 'pdf' || format !== 'IEEE' || !projectId || !htmlContent?.trim()) {
+      return;
+    }
+
+    let cancelled = false;
+    let activeObjectUrl: string | null = null;
+    const timer = setTimeout(async () => {
+      setIsCompilingPdf(true);
+      setPdfCompileError(null);
+      try {
+        const cleanStr = (s: string) =>
+          String(s || '')
+            .replace(/\t+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .replace(/^(?:Optimizing Research:\s*)+/i, '')
+            .trim();
+        const rawDom = new DOMParser().parseFromString(htmlContent || '', 'text/html');
+        const sections: { title: string; content: string }[] = [];
+        let curTitle = '';
+        let curBuf = '';
+        let derivedTitle = cleanStr(paperTitle || project?.name || 'Academic Synthesis Paper');
+
+        Array.from(rawDom.body.children).forEach((el: any) => {
+          if (el.tagName === 'H1' || el.tagName === 'H2') {
+            if (curTitle) {
+              if (curTitle.toLowerCase().includes('title')) {
+                const cand = cleanStr(curBuf.replace(/<[^>]*>/g, ''));
+                if (cand && !/^a stateful multi-agent framework/i.test(cand)) derivedTitle = cand;
+              } else {
+                sections.push({ title: curTitle, content: curBuf });
+              }
+            }
+            curTitle = el.textContent?.trim() || '';
+            curBuf = '';
+          } else {
+            if (!curTitle) curTitle = 'Abstract';
+            curBuf += el.outerHTML;
+          }
+        });
+        if (curTitle) sections.push({ title: curTitle, content: curBuf });
+
+        const refs = (paperReferences && paperReferences.length > 0 ? paperReferences : citations || [])
+          .map((r: any) => (typeof r === 'string' ? r : (r.ieee || r.apa || r.title || '')))
+          .map((r: string) => r.replace(/https?:\/\/[^\s)]*r2\.cloudflarestorage\.com[^\s)]*/gi, '').replace(/\t+/g, ' ').trim())
+          .filter(Boolean);
+
+        const res = await axios.post(
+          `${API_URL}/api/projects/${projectId}/export-pdf`,
+          {
+            htmlContent: `<h1>${derivedTitle}</h1>${htmlContent}`,
+            format: 'IEEE',
+            publicationType: ieeeProfile,
+            structuredManuscript: sections.length > 0 ? { title: derivedTitle, sections, references: refs } : undefined,
+          },
+          { responseType: 'blob' }
+        );
+
+        const ct = String(res.headers?.['content-type'] || '');
+        const blob: Blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/pdf' });
+        if (ct.includes('application/json') || blob.size === 0) {
+          throw new Error('LaTeX PDF compiler returned an invalid response.');
+        }
+
+        if (cancelled) return;
+        activeObjectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+        setCompiledPdfUrl(prev => {
+          if (prev) URL.revokeObjectURL(prev);
+          return activeObjectUrl;
+        });
+        setPdfMeta({
+          status: res.headers?.['x-ieee-validation-status'],
+          compiler: res.headers?.['x-ieee-compiler'],
+          profile: res.headers?.['x-ieee-profile'] || ieeeProfile,
+        });
+      } catch (err: any) {
+        if (!cancelled) {
+          console.error('[LivePreview] Compiled IEEE PDF preview failed:', err);
+          setPdfCompileError(err?.message || 'Unable to compile IEEE PDF preview right now.');
+        }
+      } finally {
+        if (!cancelled) setIsCompilingPdf(false);
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [viewMode, format, projectId, ieeeProfile, htmlContent, paperTitle, compileNonce]);
+
+  useEffect(() => {
+    return () => {
+      if (compiledPdfUrl) URL.revokeObjectURL(compiledPdfUrl);
+    };
+  }, [compiledPdfUrl]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -8172,7 +8605,11 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
     }
   });
   
-  let title = project?.name || 'Academic Synthesis Paper';
+  let title = (paperTitle || project?.name || 'Academic Synthesis Paper')
+    .replace(/\t+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:Optimizing Research:\s*)+/i, '')
+    .trim();
   let abstractContent = '';
   let keywordsContent = '';
   let sectionsHTML = '';
@@ -8198,7 +8635,15 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
     if (child.tagName === 'H2' || child.tagName === 'H1') {
       if (currentSecTitle) {
         if (currentSecTitle.toLowerCase().includes('title')) {
-          title = currentSecContent.replace(/<[^>]*>/g, '').trim();
+          const parsedSecTitle = currentSecContent
+            .replace(/<[^>]*>/g, '')
+            .replace(/\t+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .replace(/^(?:Optimizing Research:\s*)+/i, '')
+            .trim();
+          if (parsedSecTitle && !(paperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
+            title = parsedSecTitle;
+          }
         } else if (currentSecTitle.toLowerCase().includes('abstract')) {
           abstractContent = currentSecContent;
         } else if (currentSecTitle.toLowerCase().includes('keyword')) {
@@ -8229,7 +8674,15 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
 
   if (currentSecTitle) {
     if (currentSecTitle.toLowerCase().includes('title')) {
-      title = currentSecContent.replace(/<[^>]*>/g, '').trim();
+      const parsedSecTitle = currentSecContent
+        .replace(/<[^>]*>/g, '')
+        .replace(/\t+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^(?:Optimizing Research:\s*)+/i, '')
+        .trim();
+      if (parsedSecTitle && !(paperTitle && /^a stateful multi-agent framework/i.test(parsedSecTitle))) {
+        title = parsedSecTitle;
+      }
     } else if (currentSecTitle.toLowerCase().includes('abstract')) {
       abstractContent = currentSecContent;
     } else if (currentSecTitle.toLowerCase().includes('keyword')) {
@@ -8296,12 +8749,86 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
   }
 
   return (
-    <div className="flex flex-col border border-zinc-800 rounded-xl bg-white text-zinc-900 overflow-hidden h-[600px]">
-      <div className="flex items-center justify-between p-3 bg-zinc-100 border-b border-zinc-300">
-        <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5 font-sans">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" /> Live Paper Preview ({format} format)
-        </span>
+    <div className="flex flex-col border border-zinc-800 rounded-xl bg-white text-zinc-900 overflow-hidden h-[660px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-zinc-100 border-b border-zinc-300">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5 font-sans">
+            <span className={`w-2.5 h-2.5 rounded-full ${isCompilingPdf ? 'bg-amber-500 animate-spin' : 'bg-emerald-500 animate-pulse'}`} />
+            Live Paper Preview ({format}{format === 'IEEE' ? ` · ${ieeeProfile.replace('ieee_', '')}` : ''})
+          </span>
+          {pdfMeta?.status && viewMode === 'pdf' && (
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              pdfMeta.status === 'PASS'
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                : pdfMeta.status === 'WARNING'
+                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                : 'bg-red-100 text-red-800 border border-red-300'
+            }`}>
+              {pdfMeta.status} ({pdfMeta.compiler || 'pdflatex'})
+            </span>
+          )}
+        </div>
+
+        {format === 'IEEE' && projectId && (
+          <div className="flex items-center gap-1.5 font-sans">
+            <div className="flex items-center bg-zinc-200 rounded-md p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setViewMode('pdf')}
+                className={`px-2 py-0.5 rounded transition-colors ${viewMode === 'pdf' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}
+              >
+                Compiled IEEE PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('html')}
+                className={`px-2 py-0.5 rounded transition-colors ${viewMode === 'html' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}
+              >
+                HTML Draft
+              </button>
+            </div>
+            {viewMode === 'pdf' && (
+              <button
+                type="button"
+                onClick={() => setCompileNonce(n => n + 1)}
+                disabled={isCompilingPdf}
+                title="Recompile IEEE PDF Preview"
+                className="px-2 py-1 text-[11px] font-semibold rounded bg-zinc-200 hover:bg-zinc-300 text-zinc-700 disabled:opacity-50"
+              >
+                {isCompilingPdf ? 'Compiling...' : 'Refresh'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {viewMode === 'pdf' && format === 'IEEE' && projectId ? (
+        <div className="flex-grow bg-zinc-200 relative overflow-hidden">
+          {compiledPdfUrl ? (
+            <iframe
+              src={`${compiledPdfUrl}#toolbar=1&navpanes=0&view=FitH`}
+              className="w-full h-full border-0"
+              title="Compiled IEEE Paper Preview"
+            />
+          ) : isCompilingPdf ? (
+            <div className="flex flex-col items-center justify-center h-full text-zinc-600 gap-2 font-sans">
+              <RefreshCw className="w-6 h-6 animate-spin text-indigo-600" />
+              <p className="text-xs font-semibold">Compiling genuine two-column IEEEtran PDF preview...</p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-zinc-700 gap-3 p-6 text-center font-sans">
+              <p className="text-xs text-red-700 font-semibold">{pdfCompileError || 'Compiled IEEE PDF preview unavailable.'}</p>
+              <button
+                type="button"
+                onClick={() => setViewMode('html')}
+                className="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+              >
+                Switch to Structured HTML Preview
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="flex-grow overflow-y-auto p-6 bg-zinc-100">
         <div 
           ref={containerRef} 
@@ -8328,6 +8855,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

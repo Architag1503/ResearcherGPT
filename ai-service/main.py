@@ -888,10 +888,12 @@ def formatex_ieee_build(req: FormaTexIEEEBuildRequest):
             pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
 
         report = out.get("validation_report") or {}
-        if req.compile_pdf and (not pdf_bytes or report.get("overall_status") == "FAIL"):
+        # Only mark hard failure when PDF compilation itself failed (0 bytes). If PDF compiled cleanly,
+        # return the PDF alongside the explicit PASS/WARNING/FAIL validationReport so users still receive their PDF.
+        if req.compile_pdf and not pdf_bytes:
             return {
                 "success": False,
-                "error": "; ".join(report.get("errors") or ["IEEE PDF validation failed."]),
+                "error": "; ".join(report.get("errors") or ["IEEE PDF compilation failed."]),
                 "profile": out.get("profile"),
                 "latex": out.get("latex"),
                 "bibtex": out.get("bibtex"),

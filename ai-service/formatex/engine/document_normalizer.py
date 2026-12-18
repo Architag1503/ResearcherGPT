@@ -190,8 +190,9 @@ def _extract_blocks_from_raw(
         clean_cap = re.sub(r"^(?:Fig\.?|Figure)\s*\d*[:.\s-]*", "", clean_cap, flags=re.I).strip()
         clean_cap = re.sub(r"\s+", " ", clean_cap).strip() or "System Architecture Diagram"
 
-        # Check if HTML figure embeds mermaid source rather than raster path
+        # Check if HTML figure embeds mermaid or ASCII architecture source rather than raster path
         mmd_m = re.search(r'<code[^>]*class=["\'][^"\']*mermaid[^"\']*["\'][^>]*>([\s\S]*?)</code>', frag, re.I)
+        pre_m = re.search(r'<pre[^>]*>([\s\S]*?)</pre>', frag, re.I)
         fid = f"fig_{fig_counter[0]}"
         fig_counter[0] += 1
         if mmd_m:
@@ -208,6 +209,33 @@ def _extract_blocks_from_raw(
                             kind="mermaid",
                             tikz_code=tikz_code,
                             raw_source=mmd_m.group(1),
+                            span_two_columns=span_two,
+                        ),
+                    ),
+                )
+        if pre_m and not img_m:
+            import html as html_lib
+            pre_src = html_lib.unescape(re.sub(r"<[^>]+>", "", pre_m.group(1))).strip()
+            tikz_code = None
+            span_two = False
+            kind = "ascii"
+            if any(c in pre_src for c in ("┌", "─", "┐", "│", "└", "┘", "├", "┤", "┬", "┴", "┼")):
+                tikz_code, span_two = ascii_diagram_to_tikz(pre_src)
+            elif re.match(r"^(?:graph|flowchart|sequenceDiagram)\b", pre_src, re.I):
+                tikz_code, span_two = mermaid_to_tikz(pre_src)
+                kind = "mermaid"
+            if tikz_code:
+                return put_placeholder(
+                    "FIG",
+                    ContentBlock(
+                        block_type="figure",
+                        figure=FigureAsset(
+                            fig_id=fid,
+                            caption=clean_cap,
+                            label=f"fig:{fid}",
+                            kind=kind,
+                            tikz_code=tikz_code,
+                            raw_source=pre_src,
                             span_two_columns=span_two,
                         ),
                     ),
@@ -588,7 +616,19 @@ def normalize_to_paper_content(
         if lower_t in ("references", "bibliography"):
             ref_lines = re.findall(r"<li[^>]*>([\s\S]*?)</li>", scontent, flags=re.I)
             if not ref_lines:
-                ref_lines = [ln.strip() for ln in scontent.splitlines() if ln.strip()]
+                ref_lines = re.findall(
+                    r'<p[^>]*class=["\'][^"\']*bibliography-entry[^"\']*["\'][^>]*>([\s\S]*?)</p>',
+                    scontent,
+                    flags=re.I,
+                )
+            if not ref_lines:
+                plain_refs = re.sub(r"<[^>]+>", "\n", scontent)
+                # Split inline `[1] ... [2] ...` entries even if HTML collapsed newlines
+                split_inline = re.split(r"\s+(?=\[\d+\]\s+[A-Z])", plain_refs.strip())
+                if len(split_inline) > 1:
+                    ref_lines = [ln.strip() for ln in split_inline if ln.strip()]
+                else:
+                    ref_lines = [ln.strip() for ln in plain_refs.splitlines() if ln.strip()]
             extracted_refs.extend(ref_lines)
             continue
 

@@ -720,19 +720,24 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
         const valReport = buildRes.validationReport || {};
         const overallStatus = valReport.overall_status || (buildRes.success ? 'PASS' : 'FAIL');
 
-        if (buildRes.success && pdfBuffer) {
+        const strictMode = Boolean(strict);
+        const canDeliverCompiledPdf = Boolean(pdfBuffer && pdfBuffer.length > 0) && (!strictMode || buildRes.success);
+
+        if (canDeliverCompiledPdf && pdfBuffer) {
           res.setHeader('Content-Type', 'application/pdf');
           res.setHeader('Content-Disposition', `attachment; filename=research_paper_${buildRes.profile || 'ieee'}.pdf`);
+          res.setHeader('Content-Length', String(pdfBuffer.length));
+          res.setHeader('Cache-Control', 'no-store');
           res.setHeader('Access-Control-Expose-Headers', 'X-IEEE-Validation-Status, X-IEEE-Profile, X-IEEE-Compiler');
           res.setHeader('X-IEEE-Validation-Status', String(overallStatus));
           res.setHeader('X-IEEE-Profile', String(buildRes.profile || resolvedPubType || 'ieee_conference'));
           res.setHeader('X-IEEE-Compiler', String(valReport.compiler_engine || 'tectonic'));
-          console.log(`[exportProjectPaperPDF] Validated IEEE PDF ready (${overallStatus}, ${pdfBuffer.length} bytes).`);
+          console.log(`[exportProjectPaperPDF] IEEE PDF ready (${overallStatus}, ${pdfBuffer.length} bytes, compiler=${valReport.compiler_engine}).`);
           return res.send(pdfBuffer);
         }
 
-        // Never falsely deliver an invalid IEEE PDF when TeX compiler was present and flagged layout/syntax failure
-        if (valReport.compiler_engine && valReport.compiler_engine !== 'none') {
+        // Fail with 422 in explicit strict mode or when HTML fallback is explicitly disabled and no valid PDF was produced
+        if ((strictMode || allowHtmlFallback === false) && valReport.compiler_engine && valReport.compiler_engine !== 'none') {
           return res.status(422).json({
             error: buildRes.error || 'IEEE validation failed during automated PDF inspection.',
             validationReport: valReport,

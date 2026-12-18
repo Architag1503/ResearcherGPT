@@ -13,6 +13,7 @@ from formatex.engine.latex_generator import generate_ieee_latex
 from formatex.engine.layout_validator import run_full_ieee_validation
 from formatex.engine.schema import CheckStatus
 from formatex.engine.template_manager import AmbiguousProfileError, resolve_ieee_profile
+from agents.router import _enhance_sections_content
 
 
 class TestIEEEConference(unittest.TestCase):
@@ -88,6 +89,74 @@ class TestIEEEConference(unittest.TestCase):
         self.assertIn(r"\IEEEauthorrefmark{1}", latex)
         self.assertIn(r"\IEEEauthorrefmark{4}", latex)
         self.assertIn(r"\section{Very Long Technical Section Heading", latex)
+
+    def test_enhance_sections_cleans_tabs_ascii_r2_and_table_markdown(self):
+        sections = [
+            {
+                "title": "Title",
+                "heading": "## Title",
+                "content": "Optimizing Research: \tGraphFusion-RAG Framework",
+            },
+            {
+                "title": "5. Proposed Framework",
+                "heading": "## 5. Proposed Framework",
+                "content": (
+                    "Conceptual Workflow Diagram:\n"
+                    "┌──────────┐\n"
+                    "│  Query   │ ──> Graph\n"
+                    "└──────────┘"
+                ),
+            },
+            {
+                "title": "10. Results",
+                "heading": "## 10. Results",
+                "content": '<div class="ieee-table-container"><table><tbody><tr><td>**Proposed**</td><td>**94.2%**</td></tr></tbody></table></div>',
+            },
+            {
+                "title": "References",
+                "heading": "## References",
+                "content": (
+                    "[1] J. Han (2021). Temporal GraphRAG. Academic Publishing. "
+                    "https://abc.r2.cloudflarestorage.com/private/doc.pdf "
+                    "[2] D. Fan (2022). Hybrid RAG. IEEE Access."
+                ),
+            },
+        ]
+        enhanced = _enhance_sections_content(sections)
+        self.assertEqual(enhanced[0]["content"], "GraphFusion-RAG Framework")
+        self.assertIn('<pre class="ascii-diagram-box"', enhanced[1]["content"])
+        self.assertIn("<strong>Proposed</strong>", enhanced[2]["content"])
+        self.assertNotIn("r2.cloudflarestorage.com", enhanced[3]["content"])
+        self.assertIn('"Temporal GraphRAG," 2021.', enhanced[3]["content"])
+        self.assertIn('"Hybrid RAG," IEEE Access, 2022.', enhanced[3]["content"])
+
+        profile, _ = resolve_ieee_profile(publication_type="ieee_conference", strict=True)
+        ir = normalize_to_paper_content({"title": "GraphFusion-RAG Framework", "sections": enhanced}, publication_profile=profile.profile_id)
+        figs = [b.figure for s in ir.sections for b in s.blocks if b.block_type == "figure" and b.figure]
+        self.assertEqual(len(figs), 1)
+        self.assertEqual(figs[0].kind, "ascii")
+        self.assertEqual(len(ir.references), 2)
+
+    def test_zero_refs_warning_and_single_column_compact_page_pass(self):
+        import fitz
+        from formatex.validators.column_validator import validate_pdf_columns
+        from formatex.validators.reference_validator import validate_references
+
+        prof, _ = resolve_ieee_profile(publication_type="ieee_conference", strict=True)
+        ir = normalize_to_paper_content(
+            {"title": "Compact Note", "sections": [{"title": "1. Introduction", "content": "Brief text."}]},
+            publication_profile=prof.profile_id,
+        )
+        latex, bib, _ = generate_ieee_latex(ir, prof)
+        ref_items = validate_references(latex, bib_text=bib)
+        self.assertTrue(all(it.status != CheckStatus.FAIL for it in ref_items))
+
+        doc = fitz.open()
+        page = doc.new_page(width=612, height=792)
+        page.insert_text((50, 120), "Left column abstract and intro paragraph fitting cleanly in col 1.", fontsize=9)
+        col_items = validate_pdf_columns(doc, prof)
+        doc.close()
+        self.assertTrue(all(it.status == CheckStatus.PASS for it in col_items))
 
 
 if __name__ == "__main__":

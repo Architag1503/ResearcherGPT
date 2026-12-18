@@ -14,6 +14,12 @@ def validate_references(
 ) -> List[ValidationCheckItem]:
     items: List[ValidationCheckItem] = []
 
+    # Extract defined bibliography keys
+    defined_keys: Set[str] = set()
+    if bib_text:
+        defined_keys.update(re.findall(r"@\w+\{([^,\s]+)\s*,", bib_text))
+    defined_keys.update(re.findall(r"\\bibitem\{([^}]+)\}", latex))
+
     has_bibtex_flow = (r"\bibliographystyle{IEEEtran}" in latex and r"\bibliography{" in latex)
     has_manual_bib = (r"\begin{thebibliography}" in latex)
 
@@ -22,8 +28,12 @@ def validate_references(
             ValidationCheckItem(
                 name="bibliography_style_configured",
                 category="bibliography",
-                status=CheckStatus.FAIL,
-                message="Missing \\bibliographystyle{IEEEtran}\\bibliography{...} or valid IEEE bibliography environment.",
+                status=CheckStatus.WARNING if not defined_keys else CheckStatus.FAIL,
+                message=(
+                    "No bibliography records included yet; add references for IEEEtran citation formatting."
+                    if not defined_keys
+                    else "Missing \\bibliographystyle{IEEEtran}\\bibliography{...} or valid IEEE bibliography environment."
+                ),
             )
         )
     elif has_bibtex_flow:
@@ -44,12 +54,6 @@ def validate_references(
                 message="Document uses manual thebibliography instead of BibTeX IEEEtran.bst.",
             )
         )
-
-    # Extract defined bibliography keys
-    defined_keys: Set[str] = set()
-    if bib_text:
-        defined_keys.update(re.findall(r"@\w+\{([^,\s]+)\s*,", bib_text))
-    defined_keys.update(re.findall(r"\\bibitem\{([^}]+)\}", latex))
 
     cited_groups = re.findall(r"\\cite\{([^}]+)\}", latex)
     cited_keys = {k.strip() for grp in cited_groups for k in grp.split(",") if k.strip()}
