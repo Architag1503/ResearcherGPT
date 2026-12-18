@@ -606,67 +606,185 @@ function parseHtmlToManuscript(html: string): { title: string; sections: { title
   };
 }
 
+function resolveIEEEPublicationType(format?: string, publicationType?: string): string | undefined {
+  if (publicationType && publicationType.trim()) {
+    return publicationType.trim().toLowerCase();
+  }
+  const f = (format || '').trim().toLowerCase();
+  if (f.includes('conference')) return 'ieee_conference';
+  if (f.includes('transactions') || f.includes('compsoc')) return 'ieee_transactions';
+  if (f.includes('access')) return 'ieee_access';
+  if (f.includes('journal')) return 'ieee_journal';
+  return undefined;
+}
+
+function resolvePdfBufferFromCompileRes(compileRes: { filePath?: string; pdfBase64?: string }): Buffer | null {
+  if (compileRes.pdfBase64) {
+    try {
+      return Buffer.from(compileRes.pdfBase64, 'base64');
+    } catch {}
+  }
+  if (compileRes.filePath) {
+    const candidates = [
+      compileRes.filePath,
+      path.resolve(process.cwd(), compileRes.filePath),
+      path.resolve(process.cwd(), '../ai-service', compileRes.filePath),
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        const buf = fs.readFileSync(candidate);
+        try { fs.unlinkSync(candidate); } catch {}
+        return buf;
+      }
+    }
+  }
+  return null;
+}
+
+export const validateProjectPaperIEEE = async (req: Request, res: Response) => {
+  try {
+    const { projectId } = req.params;
+    const { htmlContent, structuredManuscript, publicationType, strict, compilePdf } = req.body || {};
+
+    let manuscript = structuredManuscript;
+    if (!manuscript && htmlContent) {
+      manuscript = parseHtmlToManuscript(htmlContent);
+    }
+    if (!manuscript && projectId) {
+      const latestPaper = await GeneratedPaper.findOne({ projectId }).sort({ updatedAt: -1 });
+      if (latestPaper) {
+        manuscript = {
+          title: latestPaper.title,
+          sections: latestPaper.sections,
+          references: latestPaper.references,
+          authors: (latestPaper as any).authors,
+        };
+      }
+    }
+    if (!manuscript) {
+      return res.status(400).json({ error: 'Provide structuredManuscript, htmlContent, or generate a paper first.' });
+    }
+
+    const resolvedPubType = resolveIEEEPublicationType(req.body?.format, publicationType);
+    const buildRes = await FormaTeXService.buildValidatedIEEE(
+      manuscript,
+      resolvedPubType,
+      Boolean(strict),
+      compilePdf !== false
+    );
+
+    if (buildRes.clarificationRequired) {
+      return res.status(400).json(buildRes);
+    }
+    return res.status(200).json({
+      success: buildRes.success,
+      profile: buildRes.profile,
+      latex: buildRes.latex,
+      bibtex: buildRes.bibtex,
+      validationReport: buildRes.validationReport,
+      error: buildRes.error,
+    });
+  } catch (error: any) {
+    console.error('[validateProjectPaperIEEE] Error:', error.message);
+    return res.status(500).json({ error: error.message });
+  }
+};
+
 export const exportProjectPaperPDF = async (req: Request, res: Response) => {
   let tempFilePath = '';
   try {
-    const { htmlContent, format } = req.body;
-    if (!htmlContent) {
-      return res.status(400).json({ error: 'htmlContent is required' });
+    const { htmlContent, format, publicationType, structuredManuscript, strict, allowHtmlFallback } = req.body;
+    if (!htmlContent && !structuredManuscript) {
+      return res.status(400).json({ error: 'htmlContent or structuredManuscript is required' });
     }
 
-    // Attempt to format and compile via FormaTeX API
-    try {
-      console.log(`[exportProjectPaperPDF] Attempting FormaTeX compilation for format: ${format || 'IEEE'}`);
-      const manuscript = parseHtmlToManuscript(htmlContent);
-      let latex = '';
-      
-      const styleUpper = (format || 'IEEE').toUpperCase();
-      switch (styleUpper) {
-        case 'SPRINGER':
-          const springerRes = await FormaTeXService.formatSpringer(manuscript);
-          latex = springerRes.latex;
-          break;
-        case 'ACM':
-          const acmRes = await FormaTeXService.formatACM(manuscript);
-          latex = acmRes.latex;
-          break;
-        case 'ELSEVIER':
-          const elsevierRes = await FormaTeXService.formatElsevier(manuscript);
-          latex = elsevierRes.latex;
-          break;
-        case 'HARVARD':
-          const harvardRes = await FormaTeXService.formatHarvard(manuscript);
-          latex = harvardRes.latex;
-          break;
-        case 'APA':
-          const apaRes = await FormaTeXService.formatAPA(manuscript);
-          latex = apaRes.latex;
-          break;
-        case 'IEEE':
-        default:
-          const ieeeRes = await FormaTeXService.formatIEEE(manuscript);
-          latex = ieeeRes.latex;
-          break;
-      }
-      
-      if (latex) {
-        const compileRes = await FormaTeXService.compileLatex(latex, 'pdflatex', format || 'IEEE');
-        if (compileRes && compileRes.filePath && fs.existsSync(compileRes.filePath)) {
-          const pdfBuffer = fs.readFileSync(compileRes.filePath);
-          
-          // Cleanup compiled file
-          try {
-            fs.unlinkSync(compileRes.filePath);
-          } catch (e) {}
+    const styleUpper = (format || 'IEEE').toUpperCase();
+    const isIEEE = styleUpper.startsWith('IEEE') || Boolean(publicationType && publicationType.toLowerCase().startsWith('ieee'));
+    const resolvedPubType = isIEEE ? resolveIEEEPublicationType(format, publicationType) : undefined;
+    const manuscript = structuredManuscript || parseHtmlToManuscript(htmlContent);
 
-          console.log('[exportProjectPaperPDF] FormaTeX compilation successful!');
+    if (isIEEE) {
+      try {
+        console.log(`[exportProjectPaperPDF] Running validated IEEE publication engine (profile=${resolvedPubType || 'default'})...`);
+        const buildRes = await FormaTeXService.buildValidatedIEEE(manuscript, resolvedPubType, Boolean(strict), true);
+
+        if (buildRes.clarificationRequired) {
+          return res.status(400).json({
+            error: buildRes.error,
+            clarificationRequired: true,
+            options: buildRes.options,
+          });
+        }
+
+        const pdfBuffer = resolvePdfBufferFromCompileRes(buildRes);
+        const valReport = buildRes.validationReport || {};
+        const overallStatus = valReport.overall_status || (buildRes.success ? 'PASS' : 'FAIL');
+
+        if (buildRes.success && pdfBuffer) {
           res.setHeader('Content-Type', 'application/pdf');
-          res.setHeader('Content-Disposition', 'attachment; filename=research_paper.pdf');
+          res.setHeader('Content-Disposition', `attachment; filename=research_paper_${buildRes.profile || 'ieee'}.pdf`);
+          res.setHeader('Access-Control-Expose-Headers', 'X-IEEE-Validation-Status, X-IEEE-Profile, X-IEEE-Compiler');
+          res.setHeader('X-IEEE-Validation-Status', String(overallStatus));
+          res.setHeader('X-IEEE-Profile', String(buildRes.profile || resolvedPubType || 'ieee_conference'));
+          res.setHeader('X-IEEE-Compiler', String(valReport.compiler_engine || 'tectonic'));
+          console.log(`[exportProjectPaperPDF] Validated IEEE PDF ready (${overallStatus}, ${pdfBuffer.length} bytes).`);
           return res.send(pdfBuffer);
         }
+
+        // Never falsely deliver an invalid IEEE PDF when TeX compiler was present and flagged layout/syntax failure
+        if (valReport.compiler_engine && valReport.compiler_engine !== 'none') {
+          return res.status(422).json({
+            error: buildRes.error || 'IEEE validation failed during automated PDF inspection.',
+            validationReport: valReport,
+            latex: buildRes.latex,
+          });
+        }
+      } catch (ieeeErr: any) {
+        console.warn('[exportProjectPaperPDF] IEEE engine unreachable:', ieeeErr.message);
+        if (allowHtmlFallback === false) {
+          return res.status(502).json({ error: ieeeErr.message });
+        }
       }
-    } catch (err: any) {
-      console.warn('[exportProjectPaperPDF] FormaTeX compilation failed, falling back to local Chromium print-to-pdf:', err.message);
+    } else {
+      // Non-IEEE formats: ACM, Springer, Elsevier, Harvard, APA
+      try {
+        console.log(`[exportProjectPaperPDF] Attempting FormaTeX compilation for format: ${format}`);
+        let latex = '';
+        switch (styleUpper) {
+          case 'SPRINGER':
+            latex = (await FormaTeXService.formatSpringer(manuscript)).latex;
+            break;
+          case 'ACM':
+            latex = (await FormaTeXService.formatACM(manuscript)).latex;
+            break;
+          case 'ELSEVIER':
+            latex = (await FormaTeXService.formatElsevier(manuscript)).latex;
+            break;
+          case 'HARVARD':
+            latex = (await FormaTeXService.formatHarvard(manuscript)).latex;
+            break;
+          case 'APA':
+          default:
+            latex = (await FormaTeXService.formatAPA(manuscript)).latex;
+            break;
+        }
+        if (latex) {
+          const compileRes = await FormaTeXService.compileLatex(latex, 'pdflatex', format);
+          const pdfBuffer = resolvePdfBufferFromCompileRes(compileRes);
+          if (pdfBuffer) {
+            console.log('[exportProjectPaperPDF] Non-IEEE FormaTeX compilation successful!');
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', 'attachment; filename=research_paper.pdf');
+            return res.send(pdfBuffer);
+          }
+        }
+      } catch (err: any) {
+        console.warn('[exportProjectPaperPDF] Non-IEEE FormaTeX failed, falling back to Chromium:', err.message);
+      }
+    }
+
+    if (!htmlContent) {
+      return res.status(422).json({ error: 'PDF compilation failed and no HTML fallback content was supplied.' });
     }
 
     // --- FALLBACK: Local Chromium Print-to-PDF ---

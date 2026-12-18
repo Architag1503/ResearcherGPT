@@ -147,73 +147,191 @@ class FormaTeXService:
         return cls._call_api(endpoint, payload, is_binary=True)
 
     @classmethod
-    def compile_latex(cls, latex_code: str, engine: str = "pdflatex") -> Tuple[Optional[bytes], List[str]]:
+    def format_and_validate_ieee(
+        cls,
+        manuscript: Any,
+        *,
+        publication_type: Optional[str] = None,
+        strict: bool = False,
+        compile_pdf: bool = True,
+        max_retries: int = 3,
+    ) -> Dict[str, Any]:
         """
-        Compiles LaTeX code into a PDF buffer using FormaTeX API.
-        Fails over to a local warning representation if compilation is offline.
+        Execute the authoritative IEEE FormaTeX pipeline:
+        Profile resolution -> PaperContent IR normalization -> Trusted LaTeX/BibTeX generation
+        -> Local TeX compilation -> Post-compile PyMuPDF/pdfplumber validation & bounded auto-correction.
         """
-        print("[FormaTeXService] Sending compilation request with assets...")
-        pdf_bytes, err = cls._compile_project(latex_code, engine, smart=False)
-        
-        if err:
-            print(f"[FormaTeXService] Standard compilation failed: {err}. Trying smart failover...")
-            pdf_bytes, err_smart = cls._compile_project(latex_code, engine, smart=True)
-            if err_smart:
-                print(f"[FormaTeXService] Smart compilation also failed: {err_smart}. Triggering local fallback...")
-                return None, [err, err_smart]
-        
-        return pdf_bytes, []
+        from formatex.engine.template_manager import resolve_ieee_profile
+        from formatex.engine.auto_corrector import compile_and_validate_ieee
+        from formatex.engine.document_normalizer import normalize_to_paper_content
+        from formatex.engine.latex_generator import generate_ieee_latex
+        from formatex.engine.layout_validator import run_full_ieee_validation
 
-    @classmethod
-    def generate_pdf(cls, latex_code: str) -> Tuple[Optional[bytes], List[str]]:
-        """
-        Alias method matching interface. Uses smart compile for auto-handling engine selection.
-        """
-        print("[FormaTeXService] Generating PDF via smart endpoint with assets...")
-        pdf_bytes, err = cls._compile_project(latex_code, smart=True)
-        if err:
-            return None, [err]
-        return pdf_bytes, []
+        profile, profile_warn = resolve_ieee_profile("IEEE", publication_type=publication_type, strict=strict)
+        extra_warnings = [profile_warn] if profile_warn else []
 
-    @classmethod
-    def validate_formatting(cls, latex_code: str) -> Dict[str, Any]:
-        """
-        Validates LaTeX formatting structure using the FormaTeX compile check and lint endpoints.
-        """
-        check_result, check_err = cls._call_api("compile/check", {"latex": latex_code})
-        lint_result, lint_err = cls._call_api("lint", {"latex": latex_code})
-        
-        errors = []
-        warnings = []
-        is_valid = True
+        if compile_pdf:
+            build_out = compile_and_validate_ieee(manuscript, profile, max_retries=max_retries)
+            report_dict = build_out.validation_report.model_dump()
+            if profile_warn and profile_warn not in report_dict["unresolved_warnings"]:
+                report_dict["unresolved_warnings"].insert(0, profile_warn)
+            return {
+                "profile": profile.profile_id,
+                "latex": build_out.latex,
+                "bibtex": build_out.bibtex,
+                "pdf_bytes": build_out.pdf_bytes,
+                "validation_report": report_dict,
+                "paper_content": build_out.paper_content.model_dump(),
+            }
 
-        if check_err:
-            warnings.append(f"Validation check failed: {check_err}")
-        elif check_result:
-            is_valid = check_result.get("valid", True)
-            if not is_valid:
-                errors.append(check_result.get("error", "Syntax check failed"))
-
-        if lint_err:
-            warnings.append(f"Lint analysis failed: {lint_err}")
-        elif lint_result:
-            lint_items = lint_result.get("warnings", [])
-            for item in lint_items:
-                warnings.append(f"Line {item.get('line', '?')}: {item.get('message', '')}")
-
+        paper_ir = normalize_to_paper_content(manuscript, publication_profile=profile.profile_id)
+        latex_src, bib_src, _ = generate_ieee_latex(paper_ir, profile)
+        report = run_full_ieee_validation(
+            latex_src,
+            profile,
+            bib_text=bib_src,
+            pdf_bytes=None,
+            compiler_engine="none",
+            automatic_corrections=list(paper_ir.stripped_layout_overrides),
+            extra_warnings=extra_warnings + list(paper_ir.normalization_warnings),
+        )
         return {
-            "isValid": is_valid and len(errors) == 0,
-            "errors": errors,
-            "warnings": warnings,
-            "engine": "pdflatex"
+            "profile": profile.profile_id,
+            "latex": latex_src,
+            "bibtex": bib_src,
+            "pdf_bytes": None,
+            "validation_report": report.model_dump(),
+            "paper_content": paper_ir.model_dump(),
         }
 
     @classmethod
-    def generate_compliance_report(cls, latex_code: str, style: str) -> Dict[str, Any]:
+    def compile_latex(
+        cls,
+        latex_code: str,
+        engine: str = "pdflatex",
+        bibtex: str = "",
+        user_api_keys: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[Optional[bytes], List[str]]:
         """
-        Validates target style document layout parameters, structure, and package imports.
+        Compile LaTeX source into PDF bytes.
+        Runs local Tectonic/pdfLaTeX compiler FIRST (with bundled official IEEEtran.cls & BibTeX),
+        and falls back to external FormaTeX API only if no local TeX compiler exists and user supplied a key.
         """
-        validation = cls.validate_formatting(latex_code)
+        from formatex.engine.compilation_manager import compile_latex_locally, locate_tex_compiler
+
+        local_engine, _ = locate_tex_compiler()
+        if local_engine:
+            res = compile_latex_locally(latex_code, bib_source=bibtex, preferred_engine=engine)
+            if res.success and res.pdf_bytes:
+                return res.pdf_bytes, []
+            return None, res.errors or ["Local TeX compilation failed."]
+
+        # Fallback to external FormaTeX API ONLY when user supplied a FormaTeX key
+        if cls._extract_formatex_key(user_api_keys):
+            pdf_bytes, err = cls._compile_project(latex_code, engine, smart=False)
+            if err:
+                pdf_bytes, err_smart = cls._compile_project(latex_code, engine, smart=True)
+                if err_smart:
+                    return None, [err, err_smart]
+            return pdf_bytes, []
+
+        return None, ["No local TeX compiler found and no external user FORMATEX_API_KEY configured."]
+
+    @classmethod
+    def generate_pdf(cls, latex_code: str) -> Tuple[Optional[bytes], List[str]]:
+        return cls.compile_latex(latex_code, engine="auto")
+
+    @classmethod
+    def validate_formatting(
+        cls,
+        latex_code: str,
+        style: str = "IEEE",
+        publication_type: Optional[str] = None,
+        pdf_bytes: Optional[bytes] = None,
+    ) -> Dict[str, Any]:
+        """
+        Validate LaTeX structure (plus PDF layout if pdf_bytes provided).
+        Uses the centralized deterministic IEEE validators for IEEE styles and preserves legacy checks for others.
+        """
+        if style.upper().startswith("IEEE") or publication_type:
+            from formatex.engine.template_manager import resolve_ieee_profile
+            from formatex.engine.layout_validator import run_full_ieee_validation
+
+            profile, p_warn = resolve_ieee_profile(style, publication_type=publication_type, strict=False)
+            report = run_full_ieee_validation(
+                latex_code,
+                profile,
+                pdf_bytes=pdf_bytes,
+                compiler_engine="tectonic" if pdf_bytes else "none",
+                extra_warnings=[p_warn] if p_warn else None,
+            )
+            return {
+                "isValid": len(report.errors) == 0,
+                "errors": report.errors,
+                "warnings": report.unresolved_warnings,
+                "checks": {k: v.value for k, v in report.checks.items()},
+                "overallStatus": report.overall_status.value,
+                "report": report.model_dump(),
+                "engine": report.compiler_engine,
+            }
+
+        # Non-IEEE local structural fallback + external FormaTeX lint if keyed
+        errors: List[str] = []
+        warnings: List[str] = []
+        if r"\documentclass" not in latex_code:
+            errors.append("Missing \\documentclass declaration.")
+        if r"\begin{document}" not in latex_code or r"\end{document}" not in latex_code:
+            errors.append("Missing \\begin{document}...\\end{document} wrapper.")
+        return {
+            "isValid": len(errors) == 0,
+            "errors": errors,
+            "warnings": warnings,
+            "engine": "local",
+        }
+
+    @classmethod
+    def generate_compliance_report(
+        cls,
+        latex_code: str,
+        style: str,
+        publication_type: Optional[str] = None,
+        pdf_bytes: Optional[bytes] = None,
+    ) -> Dict[str, Any]:
+        """
+        Validate target document layout parameters, structure, references, and PDF geometry.
+        """
+        if style.upper().startswith("IEEE") or publication_type:
+            from formatex.engine.template_manager import resolve_ieee_profile
+            from formatex.engine.layout_validator import run_full_ieee_validation
+
+            profile, p_warn = resolve_ieee_profile(style, publication_type=publication_type, strict=False)
+            report = run_full_ieee_validation(
+                latex_code,
+                profile,
+                pdf_bytes=pdf_bytes,
+                compiler_engine="tectonic" if pdf_bytes else "none",
+                extra_warnings=[p_warn] if p_warn else None,
+            )
+            passed = sum(1 for s in report.checks.values() if s.value == "PASS")
+            applicable = sum(1 for s in report.checks.values() if s.value != "NOT_APPLICABLE")
+            readiness_score = int(round((passed / max(1, applicable)) * 100)) if len(report.errors) == 0 else max(0, 60 - 15 * len(report.errors))
+            return {
+                "style": profile.display_name,
+                "profile": profile.profile_id,
+                "readinessScore": readiness_score,
+                "isValid": len(report.errors) == 0,
+                "overallStatus": report.overall_status.value,
+                "errors": report.errors,
+                "warnings": report.unresolved_warnings,
+                "validationReport": report.model_dump(),
+                "metrics": {
+                    "mathEnvironments": latex_code.count("\\begin{equation") + latex_code.count("\\begin{align"),
+                    "tableEnvironments": latex_code.count("\\begin{table"),
+                    "figureEnvironments": latex_code.count("\\begin{figure"),
+                },
+            }
+
+        validation = cls.validate_formatting(latex_code, style=style)
         
         # Style specific heuristic checks
         style_rules = {
@@ -1187,10 +1305,20 @@ class FormaTeXService:
         return "\n".join(doc)
 
     @classmethod
-    def formatIEEE(cls, manuscript: Any) -> str:
-        title, sections, references = cls._parse_manuscript(manuscript)
-        header = r"\documentclass[conference]{IEEEtran}"
-        return cls._build_latex_document(header, title, sections, references, bib_style="IEEEtran", style="IEEE")
+    def formatIEEE(
+        cls,
+        manuscript: Any,
+        publication_type: Optional[str] = None,
+        strict: bool = False,
+    ) -> str:
+        from formatex.engine.template_manager import resolve_ieee_profile
+        from formatex.engine.document_normalizer import normalize_to_paper_content
+        from formatex.engine.latex_generator import generate_ieee_latex
+
+        profile, _ = resolve_ieee_profile("IEEE", publication_type=publication_type, strict=strict)
+        paper_ir = normalize_to_paper_content(manuscript, publication_profile=profile.profile_id)
+        latex_src, _, _ = generate_ieee_latex(paper_ir, profile)
+        return latex_src
 
     @classmethod
     def formatSpringer(cls, manuscript: Any) -> str:

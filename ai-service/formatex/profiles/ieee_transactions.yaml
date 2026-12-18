@@ -1,0 +1,58 @@
+profile_id: ieee_transactions
+display_name: IEEE Transactions Paper
+template_version: IEEEtran-1.8b-bare_jrnl_compsoc-1.4b
+document_class: IEEEtran
+class_options:
+  - 10pt
+  - journal
+  - compsoc
+paper_size: letter
+page_geometry:
+  width_pt: 612.0
+  height_pt: 792.0
+  columns: 2
+  top_margin_pt: 47.0
+  bottom_margin_pt: 55.0
+  left_margin_pt: 45.0
+  right_margin_pt: 45.0
+  column_gap_pt: 12.0
+  tolerance_pt: 14.0
+author_style: ieee_membership_thanks
+abstract_placement: title_abstract_indextext
+requires_keywords: true
+keywords_env: IEEEkeywords
+title_drop_cap: true
+uses_markboth: true
+raises_intro: true
+allows_override_command_lockouts: false
+bibliography_style: IEEEtran
+caption_position:
+  figure: bottom
+  table: top
+section_numbering: roman_upper
+subsection_numbering: alpha_upper
+subsubsection_numbering: arabic_paren
+acknowledgment_heading: "\\ifCLASSOPTIONcompsoc\n  \\section*{Acknowledgments}\n\\else\n  \\section*{Acknowledgment}\n\\fi"
+required_packages:
+  - cite
+  - amsmath
+  - amssymb
+  - amsfonts
+  - graphicx
+  - booktabs
+  - tabularx
+  - array
+  - url
+  - xurl
+  - stfloats
+  - float
+  - tikz
+  - algorithm
+  - algpseudocode
+forbidden_overrides:
+  - "\\usepackage.*\\{geometry\\}"
+  - "\\\\geometry\\{"
+  - "\\\\setlength\\s*\\{\\s*\\\\(textwidth|textheight|oddsidemargin|evensidemargin|topmargin|columnsep|hoffset|voffset)"
+  - "\\\\(topmargin|oddsidemargin|evensidemargin|textwidth|textheight|hoffset|voffset)\\s*="
+  - "\\\\fontsize\\s*\\{"
+notes: "Official IEEE Transactions skeleton based on CTAN IEEEtran V1.8b bare_jrnl_compsoc.tex V1.4b."

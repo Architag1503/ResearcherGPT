@@ -1755,6 +1755,9 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
   const [factChecks, setFactChecks] = useState<any[]>([]);
   const [editorDoc, setEditorDoc] = useState<string>('');
   const [selectedFormat, setSelectedFormat] = useState<string>('IEEE');
+  const [ieeeProfile, setIeeeProfile] = useState<'ieee_conference' | 'ieee_journal' | 'ieee_transactions' | 'ieee_access'>('ieee_conference');
+  const [ieeeValidationReport, setIeeeValidationReport] = useState<any | null>(null);
+  const [isValidatingIEEE, setIsValidatingIEEE] = useState<boolean>(false);
 
   // Saved Research Papers State
   const [savedPapers, setSavedPapers] = useState<any[]>([]);
@@ -2535,7 +2538,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       
       if (selectedFormat === 'IEEE') {
         formatCSS = `
-          @page { size: A4; margin: 18mm 15mm 20mm 15mm; }
+          @page { size: letter; margin: 0.75in 0.625in 1in 0.625in; }
           body {
             font-family: 'Times New Roman', Times, serif;
             font-size: 10pt;
@@ -2562,7 +2565,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
           }
           .main-content {
             column-count: 2;
-            column-gap: 5.5mm;
+            column-gap: 0.20in;
             column-fill: auto;
             text-align: justify;
             text-justify: inter-word;
@@ -3249,26 +3252,106 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         </html>
       `;
 
+      // Extract structured PaperContent sections cleanly before KaTeX span expansion
+      const structuredSections: { title: string; content: string }[] = [];
+      const rawDom = new DOMParser().parseFromString(editorDoc || '', 'text/html');
+      let rawSecTitle = '';
+      let rawSecBuf = '';
+      let structuredTitle = title;
+      Array.from(rawDom.body.children).forEach((el: any) => {
+        if (el.tagName === 'H1' || el.tagName === 'H2') {
+          if (rawSecTitle) {
+            if (rawSecTitle.toLowerCase().includes('title')) {
+              structuredTitle = el.previousElementSibling ? (rawSecBuf.replace(/<[^>]*>/g, '').trim() || structuredTitle) : structuredTitle;
+            } else {
+              structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
+            }
+          }
+          rawSecTitle = el.textContent?.trim() || '';
+          rawSecBuf = '';
+        } else {
+          if (!rawSecTitle) rawSecTitle = 'Abstract';
+          rawSecBuf += el.outerHTML;
+        }
+      });
+      if (rawSecTitle) {
+        structuredSections.push({ title: rawSecTitle, content: rawSecBuf });
+      }
+      const structuredManuscript = structuredSections.length > 0
+        ? {
+            title: structuredTitle,
+            sections: structuredSections,
+            references: (citations || []).map((c: any) => c.ieee || c.apa || c.title || ''),
+          }
+        : undefined;
+
       const response = await axios.post(
         `${API_URL}/api/projects/${projectId}/export-pdf`,
-        { htmlContent, format: selectedFormat },
+        {
+          htmlContent,
+          format: selectedFormat,
+          publicationType: selectedFormat === 'IEEE' ? ieeeProfile : undefined,
+          structuredManuscript,
+        },
         { responseType: 'blob' }
       );
+
+      const valStatus = response.headers?.['x-ieee-validation-status'];
+      const valProfile = response.headers?.['x-ieee-profile'];
+      const valCompiler = response.headers?.['x-ieee-compiler'];
+      if (valStatus) {
+        setIeeeValidationReport((prev: any) => ({
+          ...(prev || {}),
+          overall_status: valStatus,
+          profile_id: valProfile || ieeeProfile,
+          compiler_engine: valCompiler || 'tectonic',
+        }));
+      }
 
       const blob = new Blob([response.data], { type: 'application/pdf' });
       const downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      link.download = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_manuscript.pdf`;
+      link.download = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${selectedFormat === 'IEEE' ? ieeeProfile : 'manuscript'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(downloadUrl);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to export PDF:', err);
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const parsed = JSON.parse(text);
+          if (parsed?.validationReport) setIeeeValidationReport(parsed.validationReport);
+          alert(`IEEE PDF validation error: ${parsed?.error || 'Validation failed'}`);
+          return;
+        } catch {}
+      }
       alert('Failed to generate PDF. Please try again.');
     } finally {
       setIsExportingPDF(false);
+    }
+  };
+
+  const handleValidateIEEE = async () => {
+    if (isValidatingIEEE) return;
+    setIsValidatingIEEE(true);
+    try {
+      const formattedHtml = formatPaperHTML(editorDoc, 'IEEE', citations);
+      const res = await axios.post(`${API_URL}/api/projects/${projectId}/validate-ieee`, {
+        htmlContent: formattedHtml,
+        publicationType: ieeeProfile,
+        compilePdf: true,
+      });
+      if (res.data?.validationReport) {
+        setIeeeValidationReport(res.data.validationReport);
+      }
+    } catch (err: any) {
+      console.error('Failed to run IEEE validation:', err);
+      alert(err?.response?.data?.error || 'Failed to validate IEEE formatting.');
+    } finally {
+      setIsValidatingIEEE(false);
     }
   };
 
@@ -3789,6 +3872,19 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 <option value="APA">APA 7th Style</option>
                 <option value="Harvard">Harvard Format</option>
               </select>
+              {selectedFormat === 'IEEE' && (
+                <select
+                  value={ieeeProfile}
+                  onChange={(e) => setIeeeProfile(e.target.value as any)}
+                  title="IEEE Publication Template Profile"
+                  className="h-9 px-2.5 bg-zinc-900 border border-indigo-500/40 rounded-lg text-xs outline-none focus:border-indigo-400 text-indigo-300 font-medium shrink-0 cursor-pointer shadow-sm"
+                >
+                  <option value="ieee_conference">IEEE Conference</option>
+                  <option value="ieee_journal">IEEE Journal</option>
+                  <option value="ieee_transactions">IEEE Transactions</option>
+                  <option value="ieee_access">IEEE Access</option>
+                </select>
+              )}
               <select
                 value={selectedPages}
                 onChange={(e) => setSelectedPages(parseInt(e.target.value))}
@@ -6572,6 +6668,20 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         </>
                       )}
                     </button>
+                    {selectedFormat === 'IEEE' && (
+                      <button
+                        onClick={handleValidateIEEE}
+                        disabled={isValidatingIEEE}
+                        title="Compile and inspect IEEE template geometry, bibliography, figures, tables, and equations"
+                        className="px-3 h-8 rounded bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-300 text-xs font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                      >
+                        {isValidatingIEEE ? (
+                          <><RefreshCw className="w-3 h-3 animate-spin" /> Validating...</>
+                        ) : (
+                          <>Validate IEEE{ieeeValidationReport?.overall_status ? ` (${ieeeValidationReport.overall_status})` : ''}</>
+                        )}
+                      </button>
+                    )}
                     {/* AI Auto-Corrector Toggle */}
                     <div className="flex items-center gap-2 border-r border-zinc-800 pr-3 mr-1 bg-zinc-900/40 px-2 py-1 rounded border border-zinc-800">
                       <span className="text-[9px] text-zinc-400 font-semibold uppercase tracking-wider select-none">AI Auto-Format</span>
@@ -6603,6 +6713,59 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                     </button>
                   </div>
                 </div>
+
+                {selectedFormat === 'IEEE' && ieeeValidationReport && (
+                  <div className="mb-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/70 text-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                          ieeeValidationReport.overall_status === 'PASS' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                          ieeeValidationReport.overall_status === 'WARNING' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                          'bg-red-500/20 text-red-300 border border-red-500/30'
+                        }`}>
+                          IEEE Validation: {ieeeValidationReport.overall_status}
+                        </span>
+                        <span className="text-zinc-400">
+                          Profile: <strong className="text-zinc-200">{ieeeValidationReport.profile_display_name || ieeeValidationReport.profile_id || ieeeProfile}</strong>
+                          {ieeeValidationReport.compiler_engine ? ` · Compiler: ${ieeeValidationReport.compiler_engine}` : ''}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setIeeeValidationReport(null)}
+                        className="text-[10px] text-zinc-500 hover:text-zinc-300"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                    {ieeeValidationReport.checks && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(ieeeValidationReport.checks).map(([k, status]: [string, any]) => (
+                          <span
+                            key={k}
+                            className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                              status === 'PASS' ? 'bg-emerald-950/50 text-emerald-400 border-emerald-800/50' :
+                              status === 'WARNING' ? 'bg-amber-950/50 text-amber-300 border-amber-800/50' :
+                              status === 'FAIL' ? 'bg-red-950/50 text-red-400 border-red-800/50' :
+                              'bg-zinc-900 text-zinc-500 border-zinc-800'
+                            }`}
+                          >
+                            {k}: {String(status)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {Array.isArray(ieeeValidationReport.errors) && ieeeValidationReport.errors.length > 0 && (
+                      <div className="text-red-400 text-[11px]">
+                        Errors: {ieeeValidationReport.errors.slice(0, 3).join(' | ')}
+                      </div>
+                    )}
+                    {Array.isArray(ieeeValidationReport.unresolved_warnings) && ieeeValidationReport.unresolved_warnings.length > 0 && (
+                      <div className="text-amber-300/90 text-[11px]">
+                        Warnings: {ieeeValidationReport.unresolved_warnings.slice(0, 3).join(' | ')}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {editorMode === 'editor' ? (
                   <TipTapEditor content={editorDoc} onChange={setEditorDoc} />
@@ -6763,6 +6926,18 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                   <option value="Springer">Springer Template</option>
                   <option value="APA">APA Template</option>
                 </select>
+                {selectedFormat === 'IEEE' && (
+                  <select
+                    value={ieeeProfile}
+                    onChange={(e) => setIeeeProfile(e.target.value as any)}
+                    className="bg-zinc-800 border border-indigo-500/40 text-indigo-300 text-[10px] rounded px-2 py-1 focus:outline-none font-semibold"
+                  >
+                    <option value="ieee_conference">IEEE Conference</option>
+                    <option value="ieee_journal">IEEE Journal</option>
+                    <option value="ieee_transactions">IEEE Transactions</option>
+                    <option value="ieee_access">IEEE Access</option>
+                  </select>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <button 

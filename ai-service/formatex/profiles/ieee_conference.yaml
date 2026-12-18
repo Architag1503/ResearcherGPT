@@ -1,0 +1,57 @@
+profile_id: ieee_conference
+display_name: IEEE Conference Paper
+template_version: IEEEtran-1.8b-bare_conf-1.4b
+document_class: IEEEtran
+class_options:
+  - conference
+paper_size: letter
+page_geometry:
+  width_pt: 612.0
+  height_pt: 792.0
+  columns: 2
+  top_margin_pt: 54.0      # 0.75 in
+  bottom_margin_pt: 72.0   # 1.00 in (with footer margin allowance)
+  left_margin_pt: 45.0     # 0.625 in
+  right_margin_pt: 45.0    # 0.625 in
+  column_gap_pt: 14.4      # ~0.20 in
+  tolerance_pt: 12.0
+author_style: ieee_block
+abstract_placement: after_maketitle
+requires_keywords: true
+keywords_env: IEEEkeywords
+title_drop_cap: false
+uses_markboth: false
+raises_intro: false
+allows_override_command_lockouts: true
+bibliography_style: IEEEtran
+caption_position:
+  figure: bottom
+  table: top
+section_numbering: roman_upper
+subsection_numbering: alpha_upper
+subsubsection_numbering: arabic_paren
+acknowledgment_heading: "\\section*{Acknowledgment}"
+required_packages:
+  - cite
+  - amsmath
+  - amssymb
+  - amsfonts
+  - graphicx
+  - booktabs
+  - tabularx
+  - array
+  - url
+  - xurl
+  - stfloats
+  - float
+  - tikz
+  - algorithm
+  - algpseudocode
+  - balance
+forbidden_overrides:
+  - "\\usepackage.*\\{geometry\\}"
+  - "\\\\geometry\\{"
+  - "\\\\setlength\\s*\\{\\s*\\\\(textwidth|textheight|oddsidemargin|evensidemargin|topmargin|columnsep|hoffset|voffset)"
+  - "\\\\(topmargin|oddsidemargin|evensidemargin|textwidth|textheight|hoffset|voffset)\\s*="
+  - "\\\\fontsize\\s*\\{"
+notes: "Official IEEE Conference skeleton based on CTAN IEEEtran V1.8b bare_conf.tex V1.4b."

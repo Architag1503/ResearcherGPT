@@ -12,6 +12,15 @@ export interface IGeneratedPaper extends Document {
   outline: string[];
   sections: IPaperSection[];
   references: string[]; // List of formatted citations
+  ieeeProfile?: 'ieee_conference' | 'ieee_journal' | 'ieee_transactions' | 'ieee_access';
+  authors?: Array<{
+    name: string;
+    affiliation?: string;
+    department?: string;
+    email?: string;
+    membership?: string;
+  }>;
+  validationReport?: Record<string, any>;
   status: 'draft' | 'finalizing' | 'completed' | 'failed';
   createdAt: Date;
   updatedAt: Date;
@@ -30,6 +39,20 @@ const GeneratedPaperSchema: Schema = new Schema(
     outline: [{ type: String }],
     sections: [PaperSectionSchema],
     references: [{ type: String }],
+    ieeeProfile: {
+      type: String,
+      enum: ['ieee_conference', 'ieee_journal', 'ieee_transactions', 'ieee_access'],
+    },
+    authors: [
+      {
+        name: String,
+        affiliation: String,
+        department: String,
+        email: String,
+        membership: String,
+      },
+    ],
+    validationReport: { type: Schema.Types.Mixed },
     status: {
       type: String,
       enum: ['draft', 'finalizing', 'completed', 'failed'],

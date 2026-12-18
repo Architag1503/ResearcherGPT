@@ -825,24 +825,106 @@ def generate_project_single_gap(req: SingleGapGenerateRequest):
 
 class FormaTexFormatRequest(BaseModel):
     manuscript: Any
-    style: str
+    style: str = "IEEE"
+    publication_type: Optional[str] = None
+    strict: bool = False
 
 class FormaTexCompileRequest(BaseModel):
     latex: str
-    engine: str = "pdflatex"
+    engine: str = "auto"
+    bibtex: str = ""
+    publication_type: Optional[str] = None
+
+class FormaTexIEEEBuildRequest(BaseModel):
+    manuscript: Any
+    publication_type: Optional[str] = None
+    strict: bool = False
+    compile_pdf: bool = True
+    max_retries: int = 3
 
 class FormaTexValidateRequest(BaseModel):
     latex: str
+    style: str = "IEEE"
+    publication_type: Optional[str] = None
 
 class FormaTexComplianceRequest(BaseModel):
     latex: str
     style: str
+    publication_type: Optional[str] = None
+
+@app.get("/api/formatex/ieee/profiles")
+def formatex_ieee_profiles():
+    try:
+        from formatex.engine.template_manager import list_ieee_profiles
+        return {"success": True, "profiles": list_ieee_profiles()}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+@app.post("/api/formatex/ieee/build")
+def formatex_ieee_build(req: FormaTexIEEEBuildRequest):
+    """End-to-end IEEE formatting, BibTeX generation, local TeX compile, PyMuPDF validation & auto-correction."""
+    import base64
+    import uuid
+    from formatex.engine.template_manager import AmbiguousProfileError
+    try:
+        out = FormaTeXService.format_and_validate_ieee(
+            req.manuscript,
+            publication_type=req.publication_type,
+            strict=req.strict,
+            compile_pdf=req.compile_pdf,
+            max_retries=req.max_retries,
+        )
+        pdf_bytes = out.get("pdf_bytes")
+        file_path = None
+        pdf_b64 = None
+        if pdf_bytes:
+            uploads_dir = "/usr/src/app/uploads" if os.path.exists("/usr/src/app/uploads") else "uploads"
+            os.makedirs(uploads_dir, exist_ok=True)
+            filename = f"paper_ieee_{uuid.uuid4().hex}.pdf"
+            abs_out = os.path.join(uploads_dir, filename)
+            with open(abs_out, "wb") as f:
+                f.write(pdf_bytes)
+            file_path = f"uploads/{filename}"
+            pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
+
+        report = out.get("validation_report") or {}
+        if req.compile_pdf and (not pdf_bytes or report.get("overall_status") == "FAIL"):
+            return {
+                "success": False,
+                "error": "; ".join(report.get("errors") or ["IEEE PDF validation failed."]),
+                "profile": out.get("profile"),
+                "latex": out.get("latex"),
+                "bibtex": out.get("bibtex"),
+                "filePath": file_path,
+                "pdfBase64": pdf_b64,
+                "validationReport": report,
+            }
+
+        return {
+            "success": True,
+            "profile": out.get("profile"),
+            "latex": out.get("latex"),
+            "bibtex": out.get("bibtex"),
+            "filePath": file_path,
+            "pdfBase64": pdf_b64,
+            "validationReport": report,
+        }
+    except AmbiguousProfileError as ape:
+        return {
+            "success": False,
+            "clarificationRequired": True,
+            "error": str(ape),
+            "options": ape.options,
+        }
+    except Exception as e:
+        print(f"Error in /api/formatex/ieee/build: {e}")
+        return {"success": False, "error": str(e)}
 
 @app.post("/api/formatex/format")
 def formatex_format(req: FormaTexFormatRequest):
+    from formatex.engine.template_manager import AmbiguousProfileError
     try:
         style_methods = {
-            "IEEE": FormaTeXService.formatIEEE,
             "SPRINGER": FormaTeXService.formatSpringer,
             "ACM": FormaTeXService.formatACM,
             "ELSEVIER": FormaTeXService.formatElsevier,
@@ -851,10 +933,26 @@ def formatex_format(req: FormaTexFormatRequest):
         }
         
         style_upper = req.style.upper() if isinstance(req.style, str) else "IEEE"
+        if style_upper.startswith("IEEE") or req.publication_type:
+            out = FormaTeXService.format_and_validate_ieee(
+                req.manuscript,
+                publication_type=req.publication_type or (req.style if style_upper != "IEEE" else None),
+                strict=req.strict,
+                compile_pdf=False,
+            )
+            return {
+                "success": True,
+                "latex": out["latex"],
+                "bibtex": out["bibtex"],
+                "profile": out["profile"],
+                "validationReport": out["validation_report"],
+            }
+
         style_fn = style_methods.get(style_upper, FormaTeXService.formatIEEE)
-            
         latex = style_fn(req.manuscript)
         return {"success": True, "latex": latex}
+    except AmbiguousProfileError as ape:
+        return {"success": False, "clarificationRequired": True, "error": str(ape), "options": ape.options}
     except Exception as e:
         print(f"Error in /api/formatex/format: {e}")
         return {"success": False, "error": str(e)}
@@ -862,7 +960,8 @@ def formatex_format(req: FormaTexFormatRequest):
 @app.post("/api/formatex/compile")
 def formatex_compile(req: FormaTexCompileRequest):
     try:
-        pdf_bytes, errors = FormaTeXService.compile_latex(req.latex, req.engine)
+        import base64
+        pdf_bytes, errors = FormaTeXService.compile_latex(req.latex, req.engine, bibtex=req.bibtex)
         if not pdf_bytes:
             raise Exception(f"LaTeX compilation failed: {'; '.join(errors)}")
             
@@ -878,11 +977,17 @@ def formatex_compile(req: FormaTexCompileRequest):
         
         with open(file_path, "wb") as f:
             f.write(pdf_bytes)
+
+        val_res = FormaTeXService.validate_formatting(
+            req.latex, style="IEEE", publication_type=req.publication_type, pdf_bytes=pdf_bytes
+        )
             
         return {
             "success": True, 
             "filePath": f"uploads/{filename}",
-            "errors": errors
+            "pdfBase64": base64.b64encode(pdf_bytes).decode("utf-8"),
+            "errors": errors,
+            "validationReport": val_res.get("report"),
         }
     except Exception as e:
         print(f"Error in /api/formatex/compile: {e}")
@@ -891,7 +996,7 @@ def formatex_compile(req: FormaTexCompileRequest):
 @app.post("/api/formatex/validate")
 def formatex_validate(req: FormaTexValidateRequest):
     try:
-        result = FormaTeXService.validate_formatting(req.latex)
+        result = FormaTeXService.validate_formatting(req.latex, style=req.style, publication_type=req.publication_type)
         return {"success": True, "result": result}
     except Exception as e:
         print(f"Error in /api/formatex/validate: {e}")
@@ -900,7 +1005,7 @@ def formatex_validate(req: FormaTexValidateRequest):
 @app.post("/api/formatex/compliance")
 def formatex_compliance(req: FormaTexComplianceRequest):
     try:
-        result = FormaTeXService.generate_compliance_report(req.latex, req.style)
+        result = FormaTeXService.generate_compliance_report(req.latex, req.style, publication_type=req.publication_type)
         return {"success": True, "result": result}
     except Exception as e:
         print(f"Error in /api/formatex/compliance: {e}")

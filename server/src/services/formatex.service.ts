@@ -19,7 +19,7 @@ export class FormaTeXService {
     let errorMessage: string | undefined;
 
     try {
-      const res = await axios.post(`${AI_SERVICE_URL}/api/formatex/${endpoint}`, payload, { timeout: 30000 });
+      const res = await axios.post(`${AI_SERVICE_URL}/api/formatex/${endpoint}`, payload, { timeout: 120000 });
       
       if (res.data && res.data.success) {
         return res.data as T;
@@ -60,8 +60,73 @@ export class FormaTeXService {
   }
 
   // Formatting style endpoints
-  public static async formatIEEE(manuscript: any): Promise<{ latex: string }> {
-    return this.executeAction('format', 'IEEE', { manuscript, style: 'IEEE' }, 'format');
+  public static async formatIEEE(
+    manuscript: any,
+    publicationType?: string,
+    strict: boolean = false
+  ): Promise<{ latex: string; bibtex?: string; profile?: string; validationReport?: any }> {
+    return this.executeAction(
+      'format',
+      'IEEE',
+      { manuscript, style: 'IEEE', publication_type: publicationType, strict },
+      'format'
+    );
+  }
+
+  public static async buildValidatedIEEE(
+    manuscript: any,
+    publicationType?: string,
+    strict: boolean = false,
+    compilePdf: boolean = true
+  ): Promise<{
+    success: boolean;
+    profile?: string;
+    latex?: string;
+    bibtex?: string;
+    filePath?: string;
+    pdfBase64?: string;
+    validationReport?: any;
+    clarificationRequired?: boolean;
+    options?: string[];
+    error?: string;
+  }> {
+    const startTime = Date.now();
+    let success = false;
+    let errorMessage: string | undefined;
+    try {
+      const res = await axios.post(
+        `${AI_SERVICE_URL}/api/formatex/ieee/build`,
+        {
+          manuscript,
+          publication_type: publicationType,
+          strict,
+          compile_pdf: compilePdf,
+          max_retries: 3,
+        },
+        { timeout: 120000 }
+      );
+      success = Boolean(res.data?.success);
+      if (!success) {
+        errorMessage = res.data?.error || 'IEEE validation failed';
+      }
+      return res.data;
+    } catch (err: any) {
+      errorMessage = err.message || String(err);
+      throw err;
+    } finally {
+      const apiLatency = Date.now() - startTime;
+      try {
+        await new FormaTexMetrics({
+          apiLatency,
+          success,
+          errorType: success ? 'none' : 'template_validation_error',
+          targetStyle: 'IEEE',
+          action: 'compile',
+          errorMessage,
+          timestamp: new Date(),
+        }).save();
+      } catch {}
+    }
   }
 
   public static async formatSpringer(manuscript: any): Promise<{ latex: string }> {
@@ -85,15 +150,20 @@ export class FormaTeXService {
   }
 
   // Compilation endpoints
-  public static async compileLatex(latex: string, engine: string = 'pdflatex', style: any = 'IEEE'): Promise<{ filePath: string; errors: string[] }> {
+  public static async compileLatex(
+    latex: string,
+    engine: string = 'pdflatex',
+    style: any = 'IEEE',
+    bibtex: string = '',
+    publicationType?: string
+  ): Promise<{ filePath: string; pdfBase64?: string; errors: string[]; validationReport?: any }> {
     try {
-      return await this.executeAction('compile', style, { latex, engine }, 'compile');
+      return await this.executeAction('compile', style, { latex, engine, bibtex, publication_type: publicationType }, 'compile');
     } catch (err: any) {
-      console.warn('[FormaTeXService] Compilation failed, executing cached pipeline failover...');
-      // Fallback Strategy: return a placeholder path and log warnings rather than crashing the pipeline
+      console.warn('[FormaTeXService] Compilation failed:', err.message);
       return {
-        filePath: 'uploads/fallback_document.pdf', // A safe cached representation to avoid breaking pipeline
-        errors: [err.message || 'Fallback compiler active']
+        filePath: '',
+        errors: [err.message || 'TeX compiler failed'],
       };
     }
   }

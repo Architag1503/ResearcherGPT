@@ -1,0 +1,61 @@
+profile_id: ieee_access
+display_name: IEEE Access Paper
+template_version: ieeeaccess-profile-with-IEEEtran-fallback
+document_class: ieeeaccess
+fallback_document_class: IEEEtran
+fallback_class_options:
+  - journal
+class_options: []
+paper_size: letter
+page_geometry:
+  width_pt: 612.0
+  height_pt: 792.0
+  columns: 2
+  top_margin_pt: 47.0
+  bottom_margin_pt: 55.0
+  left_margin_pt: 45.0
+  right_margin_pt: 45.0
+  column_gap_pt: 12.0
+  tolerance_pt: 14.0
+author_style: ieee_access_author
+fallback_author_style: ieee_membership_thanks
+abstract_placement: title_abstract_indextext
+fallback_abstract_placement: after_maketitle
+requires_keywords: true
+keywords_env: keywords
+fallback_keywords_env: IEEEkeywords
+title_drop_cap: true
+uses_markboth: false
+raises_intro: false
+allows_override_command_lockouts: false
+bibliography_style: IEEEtran
+caption_position:
+  figure: bottom
+  table: top
+section_numbering: roman_upper
+subsection_numbering: alpha_upper
+subsubsection_numbering: arabic_paren
+acknowledgment_heading: "\\section*{Acknowledgment}"
+required_packages:
+  - cite
+  - amsmath
+  - amssymb
+  - amsfonts
+  - graphicx
+  - booktabs
+  - tabularx
+  - array
+  - url
+  - xurl
+  - stfloats
+  - float
+  - tikz
+  - algorithm
+  - algpseudocode
+forbidden_overrides:
+  - "\\usepackage.*\\{geometry\\}"
+  - "\\\\geometry\\{"
+  - "\\\\setlength\\s*\\{\\s*\\\\(textwidth|textheight|oddsidemargin|evensidemargin|topmargin|columnsep|hoffset|voffset)"
+  - "\\\\(topmargin|oddsidemargin|evensidemargin|textwidth|textheight|hoffset|voffset)\\s*="
+  - "\\\\fontsize\\s*\\{"
+notes: "Targets official ieeeaccess.cls when installed in templates/ieee/access/, transparently declaring fallback status to IEEEtran[journal] when proprietary ieeeaccess.cls assets are absent."

@@ -19,6 +19,7 @@ import {
   updateProject,
   generateAIDescription,
   exportProjectPaperPDF,
+  validateProjectPaperIEEE,
   generateVisualWithQwen,
 } from '../controllers/project.controller.js';
 import {
@@ -53,6 +54,7 @@ router.get('/:projectId/generated-papers', getProjectGeneratedPapers);
 router.put('/:projectId/generated-papers', updateProjectGeneratedPaper);
 router.delete('/:projectId/generated-papers/:paperId', deleteProjectGeneratedPaper);
 router.post('/:projectId/export-pdf', exportProjectPaperPDF);
+router.post('/:projectId/validate-ieee', validateProjectPaperIEEE);
 router.post('/:projectId/generate-visual', generateVisualWithQwen);
 
 // Plagiarism reports
