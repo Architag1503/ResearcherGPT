@@ -14,7 +14,7 @@ import {
 import ChatWindow from '../../../components/ChatWindow';
 import TipTapEditor from '../../../components/TipTapEditor';
 import EvidencePanel from '../../../components/EvidencePanel';
-import KnowledgeGraph3D from '../../../components/KnowledgeGraph3D';
+import KnowledgeGraph3D, { resolveNodeTypeColor } from '../../../components/KnowledgeGraph3D';
 import VisualElementReplacer from '../../../components/VisualElementReplacer';
 import ApiKeySettingsPanel from '../../../components/ApiKeySettingsPanel';
 import CitationCard, { CitationStyleKey, getFormattedCitationText, stripMarkdownItalics } from '../../../components/CitationCard';
@@ -3696,7 +3696,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
   };
 
   const handleNodeClick = async (nodeId: string, nodeType: string, nodeLabel: string, nodeColor?: string) => {
-    const color = nodeColor || graphData?.nodes?.find((n: any) => n.id === nodeId)?.color || '#6366f1';
+    const color = resolveNodeTypeColor(nodeType, nodeColor || graphData?.nodes?.find((n: any) => n.id === nodeId)?.color);
     setSelectedNode({ id: nodeId, type: nodeType, label: nodeLabel, color });
     setLearningLoading(true);
     setLearningDetails(null);

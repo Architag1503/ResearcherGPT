@@ -31,27 +31,34 @@ type LabelMode = 'smart' | 'all' | 'off';
 
 const TYPE_COLORS: Record<string, string> = {
   paper: '#6366f1',
-  method: '#ec4899',
-  dataset: '#10b981',
-  author: '#f59e0b',
+  author: '#10b981',
+  method: '#f59e0b',
+  dataset: '#ec4899',
   concept: '#06b6d4',
+  keyword: '#06b6d4',
   technology: '#8b5cf6',
   metric: '#14b8a6',
-  result: '#84cc16',
-  institution: '#f97316',
+  result: '#22c55e',
+  institution: '#3b82f6',
 };
 
 const TYPE_LABELS: Record<string, string> = {
   paper: 'Paper',
+  author: 'Author',
   method: 'Method',
   dataset: 'Dataset',
-  author: 'Author',
   concept: 'Concept',
+  keyword: 'Keyword',
   technology: 'Technology',
   metric: 'Metric',
   result: 'Result',
   institution: 'Institution',
 };
+
+export function resolveNodeTypeColor(type?: string, fallbackColor?: string): string {
+  const key = (type || 'concept').toLowerCase().trim();
+  return TYPE_COLORS[key] || fallbackColor || '#06b6d4';
+}
 
 const TYPE_SECTOR_ANGLE: Record<string, number> = {
   paper: 0,
@@ -287,7 +294,7 @@ function computeTopologyLayout(
       0.66,
       Math.max(0.27, (isPaper ? 0.38 : 0.25) + Math.min(degree, 8) * 0.025 + Math.min(baseVal, 8) * 0.012)
     );
-    const resolvedColor = n.color || TYPE_COLORS[(n.type || '').toLowerCase()] || '#818cf8';
+    const resolvedColor = resolveNodeTypeColor(n.type, n.color);
 
     result.set(n.id, {
       node: n,
@@ -366,9 +373,9 @@ function NodeItem({
           <meshStandardMaterial
             color={resolvedColor}
             emissive={resolvedColor}
-            emissiveIntensity={highlighted ? 0.9 : isNeighbor ? 0.45 : isPaper ? 0.35 : 0.18}
-            roughness={0.28}
-            metalness={0.35}
+            emissiveIntensity={highlighted ? 0.9 : isNeighbor ? 0.55 : isPaper ? 0.42 : 0.32}
+            roughness={0.3}
+            metalness={0.22}
             transparent
             opacity={opacity}
           />
@@ -814,7 +821,7 @@ export default function KnowledgeGraph3D({
           </button>
           {categoryCounts.map(([cat, count]) => {
             const active = filterCategory === cat;
-            const color = TYPE_COLORS[cat] || '#818cf8';
+            const color = resolveNodeTypeColor(cat);
             return (
               <button
                 key={cat}
