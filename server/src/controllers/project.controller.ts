@@ -19,6 +19,7 @@ import axios from 'axios';
 import { FormaTeXService } from '../services/formatex.service.js';
 import { PaperValidationService } from '../services/paperValidation.service.js';
 import { getUserApiKeys, isPrimaryOwner, hasAllRequiredUserKeys } from '../utils/userKeys.js';
+import { rebuildProjectGraph } from '../utils/graphBuilder.js';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 
@@ -157,15 +158,27 @@ export const deleteProject = async (req: Request, res: Response) => {
 
 export const triggerGraphUpdate = async (req: Request, res: Response) => {
   try {
-    if (!graphQueue) {
-      return res.status(503).json({ error: 'Background job queue unavailable (Redis not connected).' });
-    }
     const { projectId } = req.params;
     const userId = (req as any).user?.id || '';
     const userKeys = await getUserApiKeys(userId, req);
-    // Add a job to the graph generation queue
-    const job = await graphQueue.add('knowledge-graph-generation', { projectId, userApiKeys: userKeys });
-    return res.status(202).json({ message: 'Knowledge graph generation triggered', jobId: job.id });
+
+    // Build synchronously with AI + local fallback so Re-index Graph works reliably even without Redis
+    const graphData = await rebuildProjectGraph(projectId, userKeys);
+
+    // Also enqueue background refresh if BullMQ queue is healthy (non-blocking)
+    if (graphQueue) {
+      Promise.race([
+        graphQueue.add('knowledge-graph-generation', { projectId, userApiKeys: userKeys }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Queue timeout')), 1200)),
+      ]).catch(() => {});
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Knowledge graph generated successfully',
+      nodes: graphData.nodes,
+      links: graphData.links,
+    });
   } catch (error: any) {
     return res.status(500).json({ error: error.message });
   }
@@ -382,10 +395,25 @@ export const getProjectGraph = async (req: Request, res: Response) => {
   try {
     const { projectId } = req.params;
     const graph = await KnowledgeGraph.findOne({ projectId });
-    if (!graph) {
-      return res.status(200).json({ nodes: [], links: [] });
+    if (graph && Array.isArray(graph.nodes) && graph.nodes.length > 0) {
+      return res.status(200).json(graph);
     }
-    return res.status(200).json(graph);
+
+    // Auto-build graph if papers, citations, or generated papers already exist for this project
+    const [paperCount, citationCount, genPaperCount] = await Promise.all([
+      Paper.countDocuments({ projectId }),
+      Citation.countDocuments({ projectId }),
+      GeneratedPaper.countDocuments({ projectId }),
+    ]);
+
+    if (paperCount + citationCount + genPaperCount > 0) {
+      const userId = (req as any).user?.id || '';
+      const userKeys = await getUserApiKeys(userId, req);
+      const rebuilt = await rebuildProjectGraph(projectId, userKeys);
+      return res.status(200).json({ projectId, nodes: rebuilt.nodes, links: rebuilt.links });
+    }
+
+    return res.status(200).json({ nodes: [], links: [] });
   } catch (error: any) {
     return res.status(500).json({ error: error.message });
   }
@@ -656,10 +684,26 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
     const projectRootPath = path.dirname(uploadsPath).replace(/\\/g, '/');
     const fileBaseUrl = `file://${projectRootPath}/`;
 
-    // Inject base href tag as the very first element in <head>
+    // Inject local KaTeX CSS offline fallback and <base> tag into <head>
+    let katexStyleBlock = '';
+    const candidateKatexPaths = [
+      path.resolve(projectRootPath, '../client/node_modules/katex/dist/katex.min.css'),
+      path.resolve(process.cwd(), '../client/node_modules/katex/dist/katex.min.css'),
+      path.resolve(process.cwd(), 'node_modules/katex/dist/katex.min.css'),
+    ];
+    for (const kp of candidateKatexPaths) {
+      if (fs.existsSync(kp)) {
+        const katexDirUrl = `file://${path.dirname(kp).replace(/\\/g, '/')}/`;
+        const rawCss = fs.readFileSync(kp, 'utf-8').replace(/url\(fonts\//g, `url("${katexDirUrl}fonts/`);
+        katexStyleBlock = `<style data-katex-local="true">${rawCss}</style>`;
+        processedHtml = processedHtml.replace(/<link[^>]*katex[^>]*>/gi, '');
+        break;
+      }
+    }
+
     processedHtml = processedHtml.replace(
       '<head>',
-      `<head>\n<base href="${fileBaseUrl}">`
+      `<head>\n<base href="${fileBaseUrl}">\n${katexStyleBlock}`
     );
 
     // Write HTML to a temporary file in the project root to bypass Chromium CORS file blocks
@@ -695,10 +739,11 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
 
     // Navigate to the file:// URL directly to allow local file references
     const fileUrl = `file://${path.resolve(tempFilePath).replace(/\\/g, '/')}`;
-    await page.goto(fileUrl, { waitUntil: 'load' });
+    await page.goto(fileUrl, { waitUntil: 'load', timeout: 15000 }).catch(() => {});
 
-    // Wait for KaTeX and Mermaid scripts to evaluate and render their targets
-    await page.waitForTimeout(2000);
+    // Wait deterministically for local fonts and export pipeline completion
+    await page.waitForFunction('window.__exportPipelineDone === true', { timeout: 3000 }).catch(() => {});
+    await page.evaluate('document.fonts && document.fonts.ready').catch(() => {});
 
     // Render the A4 page layout based on standard template CSS
     const pdfBuffer = await page.pdf({
@@ -736,6 +781,15 @@ export const exportProjectPaperPDF = async (req: Request, res: Response) => {
  */
 export const generateVisualWithQwen = async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user?.id || '';
+    const userKeys = await getUserApiKeys(userId, req);
+    if (!hasAllRequiredUserKeys(userKeys)) {
+      return res.status(402).json({
+        error: 'API_KEY_REQUIRED',
+        message: 'You must configure your personal AI API keys in Settings before generating AI visuals.',
+      });
+    }
+
     const { prompt, visualType, rawContent } = req.body;
     const aiRes = await axios.post(
       `${AI_SERVICE_URL}/api/visuals/generate`,
@@ -743,6 +797,7 @@ export const generateVisualWithQwen = async (req: Request, res: Response) => {
         prompt: prompt || 'Academic architecture diagram',
         visual_type: visualType || 'diagram',
         raw_content: rawContent || '',
+        user_api_keys: userKeys,
       },
       { timeout: 60000 }
     );

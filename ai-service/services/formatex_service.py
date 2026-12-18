@@ -9,29 +9,41 @@ try:
 except ImportError:
     from paper_validator import PaperValidator
 
-# Base URL and API Key (read strictly from environment; never hardcode credentials)
+# Base URL and user-supplied API Key container (never read personal .env API keys)
 BASE_URL = os.getenv("FORMATEX_BASE_URL", "https://api.formatex.io/api/v1")
-API_KEY = os.getenv("FORMATEX_API_KEY", "")
+API_KEY = ""
 
 class FormaTeXService:
     @staticmethod
-    def _get_headers() -> Dict[str, str]:
-        api_key = os.getenv("FORMATEX_API_KEY") or API_KEY
+    def _extract_formatex_key(user_api_keys: Optional[Dict[str, Any]] = None, explicit_key: Optional[str] = None) -> str:
+        if isinstance(explicit_key, str) and explicit_key.strip():
+            return explicit_key.strip()
+        if isinstance(user_api_keys, dict):
+            for name in ("formatex", "formatexApiKey", "FORMATEX_API_KEY"):
+                val = user_api_keys.get(name)
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+        return API_KEY.strip() if isinstance(API_KEY, str) else ""
+
+    @staticmethod
+    def _get_headers(api_key: str = "") -> Dict[str, str]:
+        resolved_key = api_key or (API_KEY.strip() if isinstance(API_KEY, str) else "")
         return {
-            "X-API-Key": api_key,
+            "X-API-Key": resolved_key,
             "Content-Type": "application/json"
         }
 
     @classmethod
-    def _call_api(cls, endpoint: str, payload: Dict[str, Any], retries: int = 3, is_binary: bool = False) -> Tuple[Optional[Any], Optional[str]]:
+    def _call_api(cls, endpoint: str, payload: Dict[str, Any], retries: int = 3, is_binary: bool = False, user_api_keys: Optional[Dict[str, Any]] = None, api_key: Optional[str] = None) -> Tuple[Optional[Any], Optional[str]]:
         """
         Executes API calls to FormaTeX.io with automatic retries and failover handling.
+        Requires a user-supplied FormaTeX key; never reads server environment keys.
         """
-        api_key = os.getenv("FORMATEX_API_KEY") or API_KEY
-        if not api_key:
-            return None, "FORMATEX_API_KEY is not configured."
+        resolved_key = cls._extract_formatex_key(user_api_keys, api_key)
+        if not resolved_key:
+            return None, "FORMATEX_API_KEY is not configured. Provide your own key."
         url = f"{BASE_URL}/{endpoint}"
-        headers = cls._get_headers()
+        headers = cls._get_headers(resolved_key)
         
         delay = 1.0
         last_error = None
@@ -855,90 +867,63 @@ class FormaTeXService:
             
             first_row_cells = re.findall(r'<t[dh][^>]*>([\s\S]*?)<\/t[dh]>', rows[0], re.IGNORECASE)
             col_count = len(first_row_cells)
-            align = "c" * col_count
-            
-            use_star = (col_count > 5) and (style.upper() in ("IEEE", "SPRINGER", "ACM", "ELSEVIER"))
+        # 8-9. Convert HTML tables (with optional caption) into single/two-column LaTeX booktabs tables
+        def _convert_html_table_to_latex(tbody: str, raw_caption: str = "") -> str:
+            caption_text = re.sub(r'</?[a-zA-Z][^>]*>', '', raw_caption).strip()
+            caption_text = re.sub(r'^TABLE\s+[IVXLCDM\d]+\s*[:.\s-]*', '', caption_text, flags=re.IGNORECASE).strip()
+            rows = re.findall(r'<tr[^>]*>([\s\S]*?)<\/tr>', tbody, re.IGNORECASE)
+            if not rows:
+                return ""
+
+            first_row_cells = re.findall(r'<t[dh][^>]*>([\s\S]*?)<\/t[dh]>', rows[0], re.IGNORECASE)
+            col_count = max(len(first_row_cells), 1)
+            align = "l" + ("c" * max(col_count - 1, 0))
+
+            use_star = (col_count >= 5) and (style.upper() in ("IEEE", "SPRINGER", "ACM", "ELSEVIER"))
             table_env = "table*" if use_star else "table"
             width_limit = r"\textwidth" if use_star else r"\linewidth"
-            
-            tex_table = []
-            tex_table.append(f"\\begin{{{table_env}}}[htbp]")
-            tex_table.append(r"\centering")
+
+            tex_table = [f"\\begin{{{table_env}}}[htbp]", r"\centering"]
             if caption_text:
                 tex_table.append(f"\\caption{{{caption_text}}}")
             tex_table.append(f"\\resizebox{{{width_limit}}}{{!}}{{")
             tex_table.append(f"\\begin{{tabular}}{{{align}}}")
             tex_table.append(r"\toprule")
-            
+
             for ri, r in enumerate(rows):
                 cells = re.findall(r'<t[dh][^>]*>([\s\S]*?)<\/t[dh]>', r, re.IGNORECASE)
                 cleaned_cells = [re.sub(r'</?[a-zA-Z][^>]*>', '', c).strip() for c in cells]
                 cleaned_cells = [c.replace('&amp;', r'\&').replace('&', r'\&') for c in cleaned_cells]
                 cleaned_cells = [c.replace(r'\&times;', r'$\times$').replace('&times;', r'$\times$').replace('×', r'$\times$') for c in cleaned_cells]
-                
+
                 if len(cleaned_cells) < col_count:
                     cleaned_cells += [""] * (col_count - len(cleaned_cells))
-                
-                row_line = " & ".join(cleaned_cells[:col_count]) + r" \\"
-                tex_table.append(row_line)
+
+                tex_table.append(" & ".join(cleaned_cells[:col_count]) + r" \\")
                 if ri == 0:
                     tex_table.append(r"\midrule")
-                    
-            tex_table.append(r"\bottomrule")
-            tex_table.append(r"\end{tabular}")
-            tex_table.append(r"}")
-            tex_table.append(f"\\end{{{table_env}}}")
+
+            tex_table.extend([r"\bottomrule", r"\end{tabular}", r"}", f"\\end{{{table_env}}}"])
             return "\n" + "\n".join(tex_table) + "\n"
 
         p = re.sub(
-            r'<div[^>]*class=["\']table-caption["\'][^>]*>([\s\S]*?)<\/div>\s*<table[^>]*>([\s\S]*?)<\/table>',
-            repl_table_with_caption,
+            r'<div[^>]*class=["\']ieee-table-container["\'][^>]*>\s*<div[^>]*class=["\']ieee-table-label["\'][^>]*>[\s\S]*?<\/div>\s*<div[^>]*class=["\']ieee-table-title["\'][^>]*>([\s\S]*?)<\/div>\s*<table[^>]*>([\s\S]*?)<\/table>\s*<\/div>',
+            lambda m: _convert_html_table_to_latex(m.group(2), m.group(1)),
             p,
             flags=re.IGNORECASE
         )
-
-        # 9. Fallback table conversion for uncaptioned tables
-        def repl_table_no_caption(m):
-            tbody = m.group(1)
-            rows = re.findall(r'<tr[^>]*>([\s\S]*?)<\/tr>', tbody, re.IGNORECASE)
-            if not rows:
-                return ""
-            
-            first_row_cells = re.findall(r'<t[dh][^>]*>([\s\S]*?)<\/t[dh]>', rows[0], re.IGNORECASE)
-            col_count = len(first_row_cells)
-            align = "c" * col_count
-            
-            use_star = (col_count > 5) and (style.upper() in ("IEEE", "SPRINGER", "ACM", "ELSEVIER"))
-            table_env = "table*" if use_star else "table"
-            width_limit = r"\textwidth" if use_star else r"\linewidth"
-            
-            tex_table = []
-            tex_table.append(f"\\begin{{{table_env}}}[htbp]")
-            tex_table.append(r"\centering")
-            tex_table.append(f"\\resizebox{{{width_limit}}}{{!}}{{")
-            tex_table.append(f"\\begin{{tabular}}{{{align}}}")
-            tex_table.append(r"\toprule")
-            
-            for ri, r in enumerate(rows):
-                cells = re.findall(r'<t[dh][^>]*>([\s\S]*?)<\/t[dh]>', r, re.IGNORECASE)
-                cleaned_cells = [re.sub(r'</?[a-zA-Z][^>]*>', '', c).strip() for c in cells]
-                cleaned_cells = [c.replace('&amp;', r'\&').replace('&', r'\&') for c in cleaned_cells]
-                
-                if len(cleaned_cells) < col_count:
-                    cleaned_cells += [""] * (col_count - len(cleaned_cells))
-                
-                row_line = " & ".join(cleaned_cells[:col_count]) + r" \\"
-                tex_table.append(row_line)
-                if ri == 0:
-                    tex_table.append(r"\midrule")
-                    
-            tex_table.append(r"\bottomrule")
-            tex_table.append(r"\end{tabular}")
-            tex_table.append(r"}")
-            tex_table.append(f"\\end{{{table_env}}}")
-            return "\n" + "\n".join(tex_table) + "\n"
-
-        p = re.sub(r'<table[^>]*>([\s\S]*?)<\/table>', repl_table_no_caption, p, flags=re.IGNORECASE)
+        p = re.sub(
+            r'<div[^>]*class=["\']table-caption["\'][^>]*>([\s\S]*?)<\/div>\s*<table[^>]*>([\s\S]*?)<\/table>',
+            lambda m: _convert_html_table_to_latex(m.group(2), m.group(1)),
+            p,
+            flags=re.IGNORECASE
+        )
+        p = re.sub(
+            r'<table[^>]*>([\s\S]*?)<\/table>',
+            lambda m: _convert_html_table_to_latex(m.group(1), ""),
+            p,
+            flags=re.IGNORECASE
+        )
 
         # 10. Clean up math double-dollars inside paragraph tags
         p = p.replace("<p>$$", "$$").replace("$$</p>", "$$")
@@ -978,10 +963,15 @@ class FormaTeXService:
             doc.append(r"\IEEEoverridecommandlockouts")
             doc.append(r"\usepackage{cite}")
             doc.append(r"\usepackage{amsmath,amssymb,amsfonts}")
+            doc.append(r"\usepackage{algorithm}")
             doc.append(r"\usepackage{algorithmic}")
             doc.append(r"\usepackage{graphicx}")
+            doc.append(r"\usepackage{booktabs}")
+            doc.append(r"\usepackage{stfloats}")
+            doc.append(r"\usepackage{url}")
             doc.append(r"\usepackage{textcomp}")
             doc.append(r"\usepackage{xcolor}")
+            doc.append(r"\usepackage{hyperref}")
             doc.append(r"\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}")
             # Float layout settings to prevent overlaps
             doc.append(r"\renewcommand{\topfraction}{0.9}")

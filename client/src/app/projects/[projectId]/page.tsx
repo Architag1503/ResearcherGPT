@@ -7,7 +7,8 @@ import { motion } from 'framer-motion';
 import {
   Upload, FileText, MessageSquare, GitBranch, Table, Bookmark,
   AlertTriangle, Play, RefreshCw, Layers, Edit, CheckCircle, Trash2, Download, Shield,
-  GraduationCap, ChevronLeft, ChevronRight, Plus, Image as ImageIcon, Key
+  GraduationCap, ChevronLeft, ChevronRight, Plus, Image as ImageIcon, Key,
+  X, Copy, Check, ExternalLink, Search, Sparkles, Loader2, LayoutGrid, List, FileSpreadsheet, BookOpen
 } from 'lucide-react';
 
 import ChatWindow from '../../../components/ChatWindow';
@@ -16,6 +17,8 @@ import EvidencePanel from '../../../components/EvidencePanel';
 import KnowledgeGraph3D from '../../../components/KnowledgeGraph3D';
 import VisualElementReplacer from '../../../components/VisualElementReplacer';
 import ApiKeySettingsPanel from '../../../components/ApiKeySettingsPanel';
+import CitationCard, { CitationStyleKey, getFormattedCitationText, stripMarkdownItalics } from '../../../components/CitationCard';
+import LiteratureMatrixView from '../../../components/LiteratureMatrixView';
 import { getApiUrl } from '../../../utils/apiUrl';
 import katex from 'katex';
 
@@ -42,8 +45,7 @@ const commonVisualStyles = `
     break-inside: avoid-column !important;
     -webkit-column-break-inside: avoid !important;
     page-break-inside: avoid !important;
-    overflow: hidden !important;
-    clear: both !important;
+    overflow: visible !important;
   }
 
   .preview-paper .custom-replaced-visual[data-span-mode="wide"],
@@ -51,14 +53,15 @@ const commonVisualStyles = `
   .preview-paper figure.paper-figure[data-span-mode="wide"],
   .preview-paper figure.paper-table[data-span-mode="wide"],
   .preview-paper figure[data-span-mode="wide"],
-  .preview-paper .diagram-container[data-span-mode="wide"] {
+  .preview-paper .diagram-container[data-span-mode="wide"],
+  .preview-paper .ieee-table-container[data-span-mode="wide"],
+  .preview-paper table[data-span-mode="wide"] {
     column-span: all !important;
     -webkit-column-span: all !important;
     width: 100% !important;
     max-width: 100% !important;
     display: block !important;
-    margin: 20pt 0 !important;
-    clear: both !important;
+    margin: 12pt auto !important;
   }
 
   /* Prevent ASCII diagram and pre blocks from bleeding across columns */
@@ -190,17 +193,18 @@ const commonVisualStyles = `
   }
 
   .preview-paper .custom-replaced-formula,
-  .preview-paper figure.paper-formula {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+  .preview-paper figure.paper-formula,
+  .preview-paper .equation-wrapper,
+  .preview-paper .katex-display {
+    display: block !important;
     position: relative !important;
     width: 100% !important;
     max-width: 100% !important;
-    margin: 14pt auto !important;
-    padding: 6px 0 !important;
+    margin: 9pt auto !important;
+    padding: 3pt 26pt 3pt 2pt !important;
     box-sizing: border-box !important;
-    break-inside: avoid !important;
+    text-align: center !important;
+    break-inside: avoid-column !important;
     page-break-inside: avoid !important;
   }
 
@@ -218,20 +222,37 @@ const commonVisualStyles = `
 
   .preview-paper .custom-replaced-formula .equation-num,
   .preview-paper figure.paper-formula figcaption,
-  .preview-paper figure.paper-formula .equation-num {
+  .preview-paper figure.paper-formula .equation-num,
+  .preview-paper .equation-wrapper .equation-num {
     position: absolute !important;
-    right: 8px !important;
+    right: 2px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
     font-size: 9pt !important;
     font-family: 'Times New Roman', serif !important;
-    color: #333 !important;
+    color: #000 !important;
     font-style: normal !important;
     font-weight: normal !important;
   }
 
+  .preview-paper .ieee-table-container,
   .preview-paper table {
     max-width: 100% !important;
-    overflow-x: auto !important;
     box-sizing: border-box !important;
+    break-inside: avoid-column !important;
+    page-break-inside: avoid !important;
+  }
+
+  .preview-paper .katex-display > .katex {
+    max-width: 100% !important;
+    white-space: normal !important;
+  }
+
+  .preview-paper [data-span-mode="wide"] {
+    column-span: all !important;
+    -webkit-column-span: all !important;
+    width: 100% !important;
+    margin: 10pt auto !important;
   }
 `;
 
@@ -281,11 +302,93 @@ const parseMarkdownToHTML = (markdown: string): string => {
   html = html.replace(/src=["']\/?uploads\//g, `src="${API_URL}/uploads/`);
   html = html.replace(/src=["']https?:\/\/[^\/]+(:\d+)?\/uploads\//g, `src="${API_URL}/uploads/`);
 
-  // If the content is already HTML, still convert any lingering markdown bold and italic markers
+  // Helper to convert optional caption line + markdown table lines to IEEE booktabs HTML
+  const convertMarkdownTablesToIEEE = (input: string): string => {
+    const tableLineGroups = input.split('\n');
+    let inTable = false;
+    let tableHTML = '';
+    let tableColCount = 1;
+    let tableRowIndex = 0;
+    let tableCounter = 1;
+    let pendingTitle = '';
+    const processedLines: string[] = [];
+
+    const flushTable = () => {
+      const spanMode = tableColCount >= 5 ? 'wide' : 'column';
+      const roman = toRomanGlobal(tableCounter++);
+      const cleanTitle = (pendingTitle || 'COMPARATIVE EXPERIMENTAL EVALUATION')
+        .replace(/^(?:TABLE|Table)\s*[IVXLCDM\d]*\s*[:.\-\u2014]?\s*/i, '')
+        .replace(/\.+$/, '')
+        .toUpperCase();
+      const complete = `<div class="ieee-table-container" data-span-mode="${spanMode}" style="margin:10pt 0 12pt 0;break-inside:avoid-column;page-break-inside:avoid;">` +
+        `<div class="ieee-table-label" style="text-align:center;font-size:8pt;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2pt;color:#000;">TABLE ${roman}</div>` +
+        `<div class="ieee-table-title" style="text-align:center;font-size:8pt;text-transform:uppercase;margin-bottom:5pt;color:#000;">${cleanTitle}</div>` +
+        `<table class="research-table" data-span-mode="${spanMode}" style="width:100%;border-collapse:collapse;font-size:7.5pt;border-top:1.5pt solid #000;border-bottom:1.5pt solid #000;${spanMode === 'wide' ? 'table-layout:auto;' : 'table-layout:fixed;word-wrap:break-word;'}">` +
+        tableHTML + (tableRowIndex > 2 ? '</tbody>' : '') + '</table></div>';
+      tableHTML = '';
+      tableRowIndex = 0;
+      pendingTitle = '';
+      return complete;
+    };
+
+    for (let idx = 0; idx < tableLineGroups.length; idx++) {
+      const line = tableLineGroups[idx];
+      const trimmed = line.trim();
+      if (!inTable && /^\*{0,2}Table\s+[IVXLCDM\d]*\s*[:.\-\u2014]\s*.+/i.test(trimmed)) {
+        const nextLine = (tableLineGroups[idx + 1] || '').trim() || (tableLineGroups[idx + 2] || '').trim();
+        if (nextLine.startsWith('|') && nextLine.endsWith('|')) {
+          pendingTitle = trimmed.replace(/\*/g, '');
+          continue;
+        }
+      }
+      if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+        const cells = trimmed.split('|').map(c => c.trim()).filter((_, cIdx, arr) => cIdx > 0 && cIdx < arr.length - 1);
+        const isSeparator = cells.length > 0 && cells.every(c => /^:?-+:?$/.test(c));
+        if (!inTable) {
+          inTable = true;
+          tableRowIndex = 0;
+          tableColCount = Math.max(cells.length, 1);
+          tableHTML = '';
+        }
+        if (isSeparator) {
+          tableHTML += '<tbody>';
+          tableRowIndex = 2;
+          continue;
+        }
+        if (tableRowIndex === 0) {
+          tableColCount = Math.max(cells.length, 1);
+          tableHTML += '<thead><tr>' + cells.map(cell => `<th style="border:none;border-bottom:0.75pt solid #000;padding:3pt 4pt;text-align:left;font-weight:bold;background:transparent;">${cell}</th>`).join('') + '</tr></thead>';
+        } else {
+          tableHTML += '<tr>' + cells.map(cell => `<td style="border:none;padding:2.5pt 4pt;text-align:left;vertical-align:top;">${cell}</td>`).join('') + '</tr>';
+        }
+        tableRowIndex++;
+      } else {
+        if (inTable) {
+          inTable = false;
+          processedLines.push(flushTable());
+        }
+        processedLines.push(line);
+      }
+    }
+    if (inTable) {
+      processedLines.push(flushTable());
+    }
+    return processedLines.join('\n');
+  };
+
+  // If the content is already HTML, normalize markdown inline emphasis, tables, and <p>...<br>...</p> splits
   if (/<p>|<table|<ul>|<li>|<strong>|<em>|<code>|<figure|<div|<img/i.test(html)) {
+    html = convertMarkdownTablesToIEEE(html);
     html = html.replace(/\*\*\*([^\*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
     html = html.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
     html = html.replace(/(?<!\*)\*([^\*\n<]+)\*(?!\*)/g, '<em>$1</em>');
+    // Split multi-paragraph prose joined by <br> inside regular <p> blocks so IEEE indentation applies cleanly
+    html = html.replace(/<p(?![^>]*class=["'][^"']*(?:figure-caption|bibliography-entry|abstract))([^>]*)>([\s\S]*?)<\/p>/gi, (m, attrs, inner) => {
+      if (/<img|<table|\$\$|\\begin/i.test(inner)) return `<p${attrs}>${inner}</p>`;
+      const parts = inner.split(/<br\s*\/?>/gi).map((part: string) => part.trim()).filter(Boolean);
+      if (parts.length <= 1) return `<p${attrs}>${inner.trim()}</p>`;
+      return parts.map((part: string) => `<p${attrs}>${part}</p>`).join('\n');
+    });
     return html;
   }
 
@@ -354,58 +457,8 @@ const parseMarkdownToHTML = (markdown: string): string => {
   html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
   html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
 
-  // 6. Markdown tables — proper thead/tbody/th structure with captions
-  const tableLineGroups = html.split('\n');
-  let inTable = false;
-  let tableHTML = '';
-  let tableRowIndex = 0;  // 0 = header row, 1 = separator, 2+ = body rows
-  let tableCounter = 1;
-  const processedLines = tableLineGroups.map((line) => {
-    const trimmed = line.trim();
-    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
-      if (!inTable) {
-        inTable = true;
-        tableRowIndex = 0;
-        tableHTML = `<table class="research-table" style="width:100%;border-collapse:collapse;margin:14pt auto;font-size:9pt;"><caption style="caption-side:top;font-weight:bold;font-size:9pt;margin-bottom:4px;text-align:left;">Table ${tableCounter}.</caption>`;
-        tableCounter++;
-      }
-
-      const cells = trimmed.split('|').map(c => c.trim()).filter((c, idx, arr) => idx > 0 && idx < arr.length - 1);
-      const isSeparator = cells.every(c => /^:?-+:?$/.test(c));
-
-      if (isSeparator) {
-        // Separator row signals end of header → open tbody
-        tableHTML += '<tbody>';
-        tableRowIndex = 2;
-        return '';
-      }
-
-      if (tableRowIndex === 0) {
-        // Header row → use <th> cells inside <thead>
-        tableHTML += '<thead><tr>' + cells.map(cell => `<th style="padding:6px 10px;border:1px solid #ccc;background:#f0f0f0;font-weight:bold;">${cell}</th>`).join('') + '</tr></thead>';
-      } else {
-        // Body rows
-        tableHTML += '<tr>' + cells.map((cell, ci) => `<td style="padding:5px 10px;border:1px solid #ddd;${ci === 0 ? 'font-weight:600;' : ''}">${cell}</td>`).join('') + '</tr>';
-      }
-      tableRowIndex++;
-      return '';
-    } else {
-      if (inTable) {
-        inTable = false;
-        const completeTable = tableHTML + (tableRowIndex > 2 ? '</tbody>' : '') + '</table>';
-        tableHTML = '';
-        tableRowIndex = 0;
-        return completeTable + '\n' + line;
-      }
-      return line;
-    }
-  });
-
-  if (inTable) {
-    processedLines.push(tableHTML + (tableRowIndex > 2 ? '</tbody>' : '') + '</table>');
-  }
-
-  html = processedLines.filter(l => l !== '').join('\n');
+  // 6. Markdown tables — proper IEEE booktabs HTML with two-tier centered caption
+  html = convertMarkdownTablesToIEEE(html);
 
 
   // 7. Bullet Lists
@@ -455,7 +508,7 @@ const parseMarkdownToHTML = (markdown: string): string => {
         trimmed.startsWith('<section')) {
       return trimmed;
     }
-    return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+    return `<p>${trimmed.replace(/\n+/g, ' ')}</p>`;
   }).join('\n');
 
   // 9. Restore shielded blocks in reverse order
@@ -507,6 +560,28 @@ const cleanMathHTML = (html: string): string => {
   });
 
   return clean;
+};
+
+const fitWideEquationsInRoot = (root: ParentNode) => {
+  const wrappers = root.querySelectorAll('.equation-wrapper, .katex-display');
+  wrappers.forEach((node) => {
+    const el = node as HTMLElement;
+    const body = (el.querySelector('.equation-body') as HTMLElement) || el;
+    const katexEl = (el.querySelector('.katex') as HTMLElement) || body;
+    const katexHtml = (katexEl.querySelector('.katex-html') as HTMLElement) || katexEl;
+    const avail = body.clientWidth || el.clientWidth;
+    if (!avail || !katexEl) return;
+    const needed = Math.max(katexEl.scrollWidth, katexHtml.scrollWidth || 0);
+    if (needed > avail + 2) {
+      const ratio = avail / needed;
+      if (ratio >= 0.78) {
+        katexEl.style.fontSize = `${Math.max(0.78, ratio).toFixed(2)}em`;
+      } else {
+        const wrapper = el.closest('.equation-wrapper') || el;
+        wrapper.setAttribute('data-span-mode', 'wide');
+      }
+    }
+  });
 };
 
 const toRomanGlobal = (num: number): string => {
@@ -715,29 +790,29 @@ const formatIEEEAlgorithm = (codeText: string, algorithmIndex: number): string =
     }
   });
 
-  let html = `<div class="ieee-algorithm" style="border-top: 2px solid #000; border-bottom: 2px solid #000; margin: 12pt 0; font-family: monospace; font-size: 8.5pt; line-height: 1.3; width: 100%; box-sizing: border-box;">`;
-  html += `<div style="border-bottom: 1px solid #000; padding: 3px 0 5px 0; font-weight: bold; color: #000;">${title}</div>`;
+  let html = `<div class="ieee-algorithm" style="border-top: 1.5pt solid #000; border-bottom: 1.5pt solid #000; margin: 10pt 0; font-family: 'Times New Roman', Times, serif; font-size: 8.5pt; line-height: 1.25; width: 100%; box-sizing: border-box; break-inside: avoid-column; page-break-inside: avoid;">`;
+  html += `<div style="border-bottom: 0.75pt solid #000; padding: 3pt 0; font-weight: bold; color: #000;">${title}</div>`;
   
   if (inputLines.length > 0 || outputLines.length > 0) {
-    html += `<div style="border-bottom: 1px solid #ddd; padding: 4px 0; color: #000;">`;
-    inputLines.forEach(line => html += `<div style="padding-left: 10px;"><strong>Input:</strong> ${line.substring(6).trim()}</div>`);
-    outputLines.forEach(line => html += `<div style="padding-left: 10px;"><strong>Output:</strong> ${line.substring(7).trim()}</div>`);
+    html += `<div style="border-bottom: 0.5pt solid #ccc; padding: 3pt 0; color: #000;">`;
+    inputLines.forEach(line => html += `<div style="padding-left: 6pt;"><strong>Input:</strong> ${line.substring(6).trim()}</div>`);
+    outputLines.forEach(line => html += `<div style="padding-left: 6pt;"><strong>Output:</strong> ${line.substring(7).trim()}</div>`);
     html += `</div>`;
   }
 
-  html += `<div style="padding: 6px 0; color: #000;">`;
+  html += `<div style="padding: 4pt 0; color: #000; font-family: monospace; font-size: 8pt;">`;
   let lineNum = 1;
   bodyLines.forEach((line) => {
     const spaces = line.match(/^\s*/)?.[0] || '';
     const indentPx = spaces.length * 6;
     const cleanLine = line.trim();
     
-    let highlightedLine = cleanLine
+    const highlightedLine = cleanLine
       .replace(/\b(if|else|elif|endif|end if|then|for|each|to|while|do|endfor|endwhile|return|function|procedure)\b/g, '<strong>$1</strong>');
 
-    html += `<div style="display: flex; align-items: flex-start; margin-bottom: 2px;">`;
-    html += `<div style="width: 24px; text-align: right; padding-right: 8px; color: #666; user-select: none; border-right: 1px solid #ddd; font-size: 7.5pt;">${lineNum}</div>`;
-    html += `<div style="padding-left: ${10 + indentPx}px; flex-grow: 1;">${highlightedLine}</div>`;
+    html += `<div style="position: relative; padding-left: ${26 + indentPx}px; margin-bottom: 2px;">`;
+    html += `<span style="position: absolute; left: 0; top: 0; width: 20px; text-align: right; color: #666; user-select: none; font-size: 7.5pt;">${lineNum}:</span>`;
+    html += `<span>${highlightedLine}</span>`;
     html += `</div>`;
     lineNum++;
   });
@@ -777,7 +852,7 @@ const formatIEEEBibliographyEntry = (c: any, index: number): string => {
   }
 
   const title = c.title ? `"${c.title},"` : '"Untitled,"';
-  const journal = c.journal ? `*${c.journal}*` : '';
+  const journal = c.journal ? `<em>${c.journal}</em>` : '';
   const volume = c.volume ? `vol. ${c.volume}` : '';
   const issue = c.issue ? `no. ${c.issue}` : '';
   const pages = c.pages ? `pp. ${c.pages}` : '';
@@ -802,7 +877,7 @@ const formatIEEEBibliographyEntry = (c: any, index: number): string => {
     formatted += ` ${doi}`;
   }
 
-  return `<div class="bibliography-entry" style="margin-bottom: 6pt; text-indent: -24px; padding-left: 24px; font-size: 9pt; color: #000;">[${index}] ${formatted}</div>`;
+  return `<div class="bibliography-entry" style="margin-bottom: 3.5pt; text-indent: -18px; padding-left: 18px; font-size: 8pt; line-height: 1.25; color: #000;">[${index}] ${formatted}</div>`;
 };
 
 const resolveAndFormatCitations = (html: string, databaseCitations: any[]): string => {
@@ -1151,11 +1226,32 @@ const deepAcademicFormatEngine = (
 
   // 5. Math processing
   if (options.renderKaTeX) {
-    // Render block math $$...$$
+    const decodeMathEntities = (raw: string) =>
+      raw
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .trim();
+
+    // Render block math $$...$$ cleanly for narrow IEEE columns with right-aligned equation numbers
     clean = clean.replace(/\$\$([\s\S]*?)\$\$/g, (match, math) => {
       try {
-        const cleanMath = repairLatex(math.replace(/<[^>]*>/g, '').trim());
-        return `<div class="katex-display my-3 text-center overflow-x-auto">${katex.renderToString(cleanMath, { displayMode: true, throwOnError: false })}</div>`;
+        let decoded = decodeMathEntities(math);
+        let eqTag: string | null = null;
+        decoded = decoded.replace(/\\tag\{([^}]+)\}/g, (_, t) => {
+          eqTag = t.trim();
+          return '';
+        }).trim();
+        const cleanMath = repairLatex(decoded);
+        const rendered = katex.renderToString(cleanMath, { displayMode: true, throwOnError: false });
+        if (eqTag) {
+          return `<div class="equation-wrapper"><div class="equation-body">${rendered}</div><span class="equation-num">(${eqTag})</span></div>`;
+        }
+        return `<div class="equation-wrapper"><div class="equation-body">${rendered}</div></div>`;
       } catch (e) {
         return match;
       }
@@ -1166,7 +1262,7 @@ const deepAcademicFormatEngine = (
       // Avoid matching currency like $100 or $5.99
       if (/^\d+(\.\d+)?$/.test(math.trim())) return match;
       try {
-        const cleanMath = math.replace(/<[^>]*>/g, '').trim();
+        const cleanMath = decodeMathEntities(math);
         return katex.renderToString(cleanMath, { displayMode: false, throwOnError: false });
       } catch (e) {
         return match;
@@ -1203,7 +1299,7 @@ function AgentStepProgress({ step }: { step: any }) {
   }, [step.status]);
 
   return (
-    <div className="p-3 rounded-lg border border-zinc-850 bg-zinc-950/60 flex flex-col justify-between items-center space-y-2 relative overflow-hidden group">
+    <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/60 flex flex-col justify-between items-center space-y-2 relative overflow-hidden group">
       {step.status === 'running' && (
         <div className="absolute inset-0 bg-indigo-500/5 animate-pulse" />
       )}
@@ -1234,7 +1330,7 @@ function AgentStepProgress({ step }: { step: any }) {
       <span className={`text-[8px] font-semibold uppercase tracking-wider ${
         step.status === 'completed' ? 'text-emerald-500/80' :
         step.status === 'running' ? 'text-indigo-400 animate-pulse' :
-        step.status === 'failed' ? 'text-red-500/80' : 'text-zinc-650'
+        step.status === 'failed' ? 'text-red-500/80' : 'text-zinc-500'
       }`}>
         {step.status}
       </span>
@@ -1416,79 +1512,89 @@ const getExportPipelineScript = (format: string): string => {
   s.push('                  const tables = document.querySelectorAll("table");');
   s.push('                  tables.forEach((table, idx) => {');
   s.push('                    if (');
+  s.push('                      table.closest(".ieee-table-container") ||');
   s.push('                      table.closest(\'figure\') ||');
   s.push('                      table.closest(\'.custom-replaced-table\') ||');
   s.push('                      table.parentNode?.querySelector(\'figcaption\') ||');
   s.push('                      table.parentNode?.querySelector(\'.table-caption\') ||');
   s.push('                      table.previousElementSibling?.classList?.contains("table-caption")');
   s.push('                    ) {');
+  s.push('                      const hdrs = table.querySelectorAll("thead th, tr:first-child th, tr:first-child td").length;');
+  s.push('                      if (hdrs >= 5 && !table.getAttribute("data-span-mode")) {');
+  s.push('                        table.setAttribute("data-span-mode", "wide");');
+  s.push('                        const container = table.closest(".ieee-table-container");');
+  s.push('                        if (container) container.setAttribute("data-span-mode", "wide");');
+  s.push('                      }');
   s.push('                      return;');
   s.push('                    }');
   s.push('                    const tableIndex = idx + 1;');
+  s.push('                    const cols = Array.from(table.querySelectorAll("thead th, tr:first-child th, tr:first-child td")).map(el => el.textContent?.trim() || "");');
+  s.push('                    const isWide = cols.length >= 5;');
+  s.push('                    table.setAttribute("data-span-mode", isWide ? "wide" : "column");');
   s.push('                    table.style.width = "100%";');
   s.push('                    table.style.borderCollapse = "collapse";');
-  s.push('                    table.style.margin = "12pt 0";');
-  s.push('                    table.style.fontSize = "9pt";');
-  s.push('                    ');
-  s.push('                    const cells = table.querySelectorAll("th, td");');
-  s.push('                    cells.forEach(c => {');
-  s.push('                      c.style.border = "none";');
-  s.push('                      c.style.borderTop = "1px solid #000";');
-  s.push('                      c.style.borderBottom = "1px solid #000";');
-  s.push('                      c.style.padding = "6px";');
-  s.push('                      c.style.textAlign = "center";');
+  s.push('                    table.style.margin = "4pt 0 10pt 0";');
+  s.push('                    table.style.fontSize = "7.5pt";');
+  s.push('                    table.style.borderTop = "1.5pt solid #000";');
+  s.push('                    table.style.borderBottom = "1.5pt solid #000";');
+  s.push('                    table.style.tableLayout = isWide ? "auto" : "fixed";');
+  s.push('                    table.style.wordWrap = "break-word";');
+  s.push('                    table.querySelectorAll("th").forEach(th => {');
+  s.push('                      th.style.border = "none";');
+  s.push('                      th.style.borderBottom = "0.75pt solid #000";');
+  s.push('                      th.style.padding = "3pt 4pt";');
+  s.push('                      th.style.textAlign = "left";');
+  s.push('                      th.style.fontWeight = "bold";');
+  s.push('                    });');
+  s.push('                    table.querySelectorAll("td").forEach(td => {');
+  s.push('                      td.style.border = "none";');
+  s.push('                      td.style.padding = "2.5pt 4pt";');
+  s.push('                      td.style.textAlign = "left";');
+  s.push('                      td.style.verticalAlign = "top";');
   s.push('                    });');
   s.push('');
-  s.push('                    // Try to find an existing table caption in the paragraphs before the table');
   s.push('                    let existingCaptionText = "";');
   s.push('                    let sibling = table.previousElementSibling;');
-  s.push('                    ');
-  s.push('                    // Scan up to 2 siblings before to find a table caption');
   s.push('                    for (let i = 0; i < 2 && sibling; i++) {');
   s.push('                      const siblingText = sibling.textContent?.trim() || "";');
-  s.push('                      if (/^(Table|TABLE)\\s+\\w+:/i.test(siblingText)) {');
+  s.push('                      if (/^(Table|TABLE)\\s+\\w+[:.]/i.test(siblingText)) {');
   s.push('                        existingCaptionText = siblingText;');
-  s.push('                        sibling.remove(); // Remove the original paragraph to prevent duplication');
+  s.push('                        sibling.remove();');
   s.push('                        break;');
   s.push('                      }');
   s.push('                      sibling = sibling.previousElementSibling;');
   s.push('                    }');
   s.push('');
-  s.push('                    const cols = Array.from(table.querySelectorAll("th, tr:first-child td")).map(el => el.textContent?.trim() || "");');
   s.push('                    const toRoman = (num) => {');
   s.push('                      const map = { M: 1000, CM: 900, D: 500, CD: 400, C: 100, XC: 90, L: 50, XL: 40, X: 10, IX: 9, V: 5, IV: 4, I: 1 };');
   s.push('                      let roman = \'\';');
   s.push('                      let n = num;');
   s.push('                      for (let key in map) {');
-  s.push('                        while (n >= map[key]) {');
-  s.push('                          roman += key;');
-  s.push('                          n -= map[key];');
-  s.push('                        }');
+  s.push('                        while (n >= map[key]) { roman += key; n -= map[key]; }');
   s.push('                      }');
   s.push('                      return roman;');
   s.push('                    };');
   s.push('');
-  s.push('                    let captionText = "";');
-  s.push('                    if (existingCaptionText) {');
-  s.push('                      captionText = existingCaptionText.replace(/^(Table|TABLE)\\s+(\\w+):/i, (m, tbl, num) => {');
-  s.push('                        return "TABLE " + toRoman(tableIndex) + ":";');
-  s.push('                      });');
-  s.push('                    } else {');
-  s.push('                      captionText = "TABLE " + toRoman(tableIndex) + ": COMPARISON RESULTS FOR " + cols.slice(0, 3).join(", ").toUpperCase();');
-  s.push('                    }');
-  s.push('                    ');
-  s.push('                    if (!table.previousElementSibling?.classList.contains("table-caption")) {');
-  s.push('                      const captionDiv = document.createElement("div");');
-  s.push('                      captionDiv.className = "table-caption";');
-  s.push('                      captionDiv.style.textAlign = "center";');
-  s.push('                      captionDiv.style.fontSize = "8.5pt";');
-  s.push('                      captionDiv.style.fontWeight = "bold";');
-  s.push('                      captionDiv.style.textTransform = "uppercase";');
-  s.push('                      captionDiv.style.marginBottom = "6pt";');
-  s.push('                      captionDiv.style.color = "#000";');
-  s.push('                      captionDiv.textContent = captionText;');
-  s.push('                      table.parentNode.insertBefore(captionDiv, table);');
-  s.push('                    }');
+  s.push('                    const romanNum = toRoman(tableIndex);');
+  s.push('                    const cleanTitle = (existingCaptionText || ("Comparative Performance Summary (" + cols.slice(0, 3).join(", ") + ")"))');
+  s.push('                      .replace(/^(?:Table|TABLE)\\s*[IVXLCDM\\d]*\\s*[:.\\-]?\\s*/i, "")');
+  s.push('                      .trim().toUpperCase();');
+  s.push('                    const wrapper = document.createElement("div");');
+  s.push('                    wrapper.className = "ieee-table-container";');
+  s.push('                    wrapper.setAttribute("data-span-mode", isWide ? "wide" : "column");');
+  s.push('                    wrapper.style.margin = "10pt 0 12pt 0";');
+  s.push('                    const lbl = document.createElement("div");');
+  s.push('                    lbl.className = "ieee-table-label";');
+  s.push('                    lbl.style.cssText = "text-align:center;font-size:8pt;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2pt;color:#000;";');
+  s.push('                    lbl.textContent = "TABLE " + romanNum;');
+  s.push('                    const ttl = document.createElement("div");');
+  s.push('                    ttl.className = "ieee-table-title";');
+  s.push('                    ttl.style.cssText = "text-align:center;font-size:8pt;text-transform:uppercase;margin-bottom:5pt;color:#000;";');
+  s.push('                    ttl.textContent = cleanTitle;');
+  s.push('                    table.parentNode.insertBefore(wrapper, table);');
+  s.push('                    wrapper.appendChild(lbl);');
+  s.push('                    wrapper.appendChild(ttl);');
+  s.push('                    wrapper.appendChild(table);');
   s.push('                  });');
   s.push('');
   s.push('                  // 5.3. Figures Captioning (Below)');
@@ -1557,15 +1663,17 @@ const getExportPipelineScript = (format: string): string => {
   s.push('                    ');
   s.push('                    const nextEl = baseElementForSibling.nextElementSibling;');
   s.push('                    if (!nextEl?.classList.contains("figure-caption")) {');
-  s.push('                      const captionDiv = document.createElement("div");');
+  s.push('                      const cleanBody = captionText.replace(/^(?:Figure|Fig\\.?|FIGURE)\\s*\\d*[:.\\-\\s]*/i, "").trim();');
+  s.push('                      const captionDiv = document.createElement("figcaption");');
   s.push('                      captionDiv.className = "figure-caption";');
-  s.push('                      captionDiv.style.textAlign = "center";');
-  s.push('                      captionDiv.style.fontSize = "8.5pt";');
-  s.push('                      captionDiv.style.fontStyle = "italic";');
-  s.push('                      captionDiv.style.marginTop = "6pt";');
-  s.push('                      captionDiv.style.marginBottom = "12pt";');
+  s.push('                      captionDiv.style.textAlign = "justify";');
+  s.push('                      captionDiv.style.fontSize = "8pt";');
+  s.push('                      captionDiv.style.fontStyle = "normal";');
+  s.push('                      captionDiv.style.lineHeight = "1.25";');
+  s.push('                      captionDiv.style.marginTop = "5pt";');
+  s.push('                      captionDiv.style.marginBottom = "8pt";');
   s.push('                      captionDiv.style.color = "#000";');
-  s.push('                      captionDiv.textContent = captionText;');
+  s.push('                      captionDiv.innerHTML = "<strong>Fig. " + figIndex + ".</strong> " + cleanBody;');
   s.push('                      baseElementForSibling.parentNode.insertBefore(captionDiv, baseElementForSibling.nextSibling);');
   s.push('                    }');
   s.push('                  });');
@@ -1610,7 +1718,9 @@ const getExportPipelineScript = (format: string): string => {
   s.push('                setTimeout(() => {');
   s.push('                  processFiguresAndTables();');
   s.push('                  runQualityControl();');
-  s.push('                }, 1200);');
+  s.push('                  (' + fitWideEquationsInRoot.toString() + ')(document);');
+  s.push('                  window.__exportPipelineDone = true;');
+  s.push('                }, 150);');
   s.push('              }');
   s.push('');
   s.push('              if (document.readyState === "complete" || document.readyState === "interactive") {');
@@ -1684,6 +1794,27 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
   const [isCorrecting, setIsCorrecting] = useState(false);
   const [isGeneratingGaps, setIsGeneratingGaps] = useState(false);
   const [isFillingWithAI, setIsFillingWithAI] = useState(false);
+  const [reindexingGraph, setReindexingGraph] = useState(false);
+  const [graphError, setGraphError] = useState('');
+  const [litViewMode, setLitViewMode] = useState<'split' | 'matrix' | 'cards'>('split');
+  const [litSearch, setLitSearch] = useState('');
+  const [litLoading, setLitLoading] = useState(false);
+  const [litRefreshing, setLitRefreshing] = useState(false);
+  const [citationStyle, setCitationStyle] = useState<'apa' | 'ieee' | 'mla' | 'chicago' | 'harvard'>('apa');
+  const [citationSearch, setCitationSearch] = useState('');
+  const [copiedAllCitations, setCopiedAllCitations] = useState(false);
+  const [showAddCitation, setShowAddCitation] = useState(false);
+  const [addingCitation, setAddingCitation] = useState(false);
+  const [citationError, setCitationError] = useState('');
+  const [newCitationDoi, setNewCitationDoi] = useState('');
+  const [newCitationTitle, setNewCitationTitle] = useState('');
+  const [newCitationAuthors, setNewCitationAuthors] = useState('');
+  const [newCitationJournal, setNewCitationJournal] = useState('');
+  const [newCitationYear, setNewCitationYear] = useState<number>(new Date().getFullYear());
+  const [newCitationPublishDate, setNewCitationPublishDate] = useState('');
+  const [newCitationUrl, setNewCitationUrl] = useState('');
+  const [editCitationPublishDate, setEditCitationPublishDate] = useState<string>('');
+  const [editCitationUrl, setEditCitationUrl] = useState<string>('');
 
 
   // Edit States for Citations and Gaps
@@ -1730,6 +1861,8 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         authors: authorsArray,
         journal: editCitationJournal,
         year: editCitationYear,
+        publishDate: editCitationPublishDate,
+        url: editCitationUrl,
         volume: editCitationVolume,
         issue: editCitationIssue,
         pages: editCitationPages,
@@ -1741,6 +1874,44 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       fetchCitations();
     } catch (err) {
       console.error('Failed to update citation:', err);
+    }
+  };
+
+  const handleAddCitation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCitationDoi.trim() && !newCitationTitle.trim()) {
+      setCitationError('Please provide either a DOI or a Paper Title.');
+      return;
+    }
+    setAddingCitation(true);
+    setCitationError('');
+    try {
+      const authorsArray = newCitationAuthors
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean);
+      await axios.post(`${API_URL}/api/citations`, {
+        projectId,
+        doi: newCitationDoi.trim() || undefined,
+        title: newCitationTitle.trim() || undefined,
+        authors: authorsArray.length ? authorsArray : undefined,
+        journal: newCitationJournal.trim() || undefined,
+        year: newCitationYear || new Date().getFullYear(),
+        publishDate: newCitationPublishDate.trim() || undefined,
+        url: newCitationUrl.trim() || undefined,
+      });
+      setNewCitationDoi('');
+      setNewCitationTitle('');
+      setNewCitationAuthors('');
+      setNewCitationJournal('');
+      setNewCitationPublishDate('');
+      setNewCitationUrl('');
+      setShowAddCitation(false);
+      await fetchCitations();
+    } catch (err: any) {
+      setCitationError(err.response?.data?.message || 'Failed to add citation.');
+    } finally {
+      setAddingCitation(false);
     }
   };
 
@@ -2364,11 +2535,11 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       
       if (selectedFormat === 'IEEE') {
         formatCSS = `
-          @page { size: A4; margin: 20mm; }
+          @page { size: A4; margin: 18mm 15mm 20mm 15mm; }
           body {
             font-family: 'Times New Roman', Times, serif;
             font-size: 10pt;
-            line-height: 1.2;
+            line-height: 1.18;
             color: #000;
             background: #fff;
             margin: 0;
@@ -2378,34 +2549,37 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
           h1.doc-title {
             font-size: 24pt;
             text-align: center;
-            margin-top: 5mm;
-            margin-bottom: 12pt;
+            margin-top: 2mm;
+            margin-bottom: 10pt;
             font-weight: normal;
             line-height: 1.15;
           }
           .author-block {
             text-align: center;
-            margin-bottom: 18pt;
+            margin-bottom: 14pt;
             font-size: 10pt;
-            line-height: 1.3;
+            line-height: 1.25;
           }
           .main-content {
             column-count: 2;
-            column-gap: 8mm;
+            column-gap: 5.5mm;
+            column-fill: auto;
             text-align: justify;
             text-justify: inter-word;
             hyphens: auto;
+            width: 100%;
           }
           .abstract-section {
-            margin-bottom: 12pt;
-            padding: 0 4px;
+            margin-bottom: 10pt;
+            padding: 0;
             width: 100%;
           }
           .abstract-section p {
             font-size: 9pt;
             font-weight: bold;
             text-indent: 0 !important;
-            margin: 0 0 4pt 0;
+            margin: 0 0 5pt 0;
+            line-height: 1.2;
             text-align: justify;
             text-justify: inter-word;
           }
@@ -2413,76 +2587,132 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             font-style: italic;
             font-weight: bold;
           }
+          .ieee-section-body, .ieee-section-wrap {
+            display: contents;
+          }
           h2 {
             font-size: 10pt;
             text-align: center;
             text-transform: uppercase;
-            margin-top: 14pt;
-            margin-bottom: 4pt;
+            margin-top: 12pt;
+            margin-bottom: 5pt;
             font-weight: bold;
-            letter-spacing: 0.5px;
-            break-after: avoid;
+            letter-spacing: 0.4px;
+            break-after: avoid-column;
+            page-break-after: avoid;
           }
           h3 {
             font-size: 10pt;
             text-align: left;
             font-style: italic;
-            font-weight: bold;
-            margin-top: 10pt;
+            font-weight: normal;
+            margin-top: 9pt;
             margin-bottom: 3pt;
-            break-after: avoid;
+            break-after: avoid-column;
+            page-break-after: avoid;
           }
           h4 {
             font-size: 10pt;
             text-align: left;
             font-style: italic;
             font-weight: normal;
-            text-indent: 1.25pc;
-            margin-top: 8pt;
-            margin-bottom: 3pt;
-            break-after: avoid;
+            text-indent: 1pc;
+            margin-top: 7pt;
+            margin-bottom: 2pt;
+            break-after: avoid-column;
+            page-break-after: avoid;
           }
           p {
-            margin: 0;
-            text-indent: 1.25pc;
+            margin: 0 0 3pt 0;
+            text-indent: 1pc;
             text-align: justify;
             text-justify: inter-word;
             hyphens: auto;
+            orphans: 2;
+            widows: 2;
+          }
+          p.ieee-intro-first {
+            text-indent: 0 !important;
+          }
+          p.ieee-intro-first::first-letter {
+            float: left;
+            font-size: 26pt;
+            line-height: 0.86;
+            padding-right: 4pt;
+            padding-top: 1pt;
+            font-weight: normal;
           }
           pre, code {
             font-family: monospace;
-            font-size: 8pt;
+            font-size: 7.5pt;
             background: #f8f8f8;
             display: block;
-            padding: 6px;
+            padding: 5px;
             white-space: pre-wrap;
-            break-inside: avoid;
+            break-inside: avoid-column;
+            page-break-inside: avoid;
+          }
+          .ieee-table-container, .ieee-algorithm {
+            width: 100%;
+            margin: 9pt 0 11pt 0;
+            break-inside: avoid-column;
+            page-break-inside: avoid;
+          }
+          .ieee-table-label {
+            text-align: center;
+            font-size: 8pt;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 2pt;
+            break-after: avoid;
+          }
+          .ieee-table-title {
+            text-align: center;
+            font-size: 8pt;
+            text-transform: uppercase;
+            margin-bottom: 4pt;
+            break-after: avoid;
           }
           table {
             width: 100%;
             border-collapse: collapse;
-            margin: 8pt 0 12pt 0;
-            font-size: 8pt;
+            margin: 4pt 0 10pt 0;
+            font-size: 7.5pt;
             line-height: 1.2;
             border-top: 1.5pt solid #000;
             border-bottom: 1.5pt solid #000;
             border-left: none !important;
             border-right: none !important;
-            break-inside: avoid;
+            table-layout: fixed;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
+            break-inside: avoid-column;
             page-break-inside: avoid;
+          }
+          table[data-span-mode="wide"] {
+            table-layout: auto;
+          }
+          [data-span-mode="wide"] {
+            column-span: all !important;
+            -webkit-column-span: all !important;
+            width: 100% !important;
+            margin: 10pt 0 !important;
           }
           thead th, th {
             border: none !important;
             border-bottom: 0.75pt solid #000 !important;
-            padding: 4pt 6pt;
-            text-align: center;
+            padding: 3pt 4pt;
+            text-align: left;
             font-weight: bold;
-            font-size: 8pt;
+            font-size: 7.5pt;
+            background: transparent !important;
           }
           tbody td, td {
             border: none !important;
-            padding: 3pt 6pt;
-            font-size: 8pt;
+            padding: 2.5pt 4pt;
+            font-size: 7.5pt;
+            vertical-align: top;
+            background: transparent !important;
           }
           .table-caption, caption {
             caption-side: top;
@@ -2491,28 +2721,27 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             margin-bottom: 4pt;
             line-height: 1.25;
             text-transform: uppercase;
-            break-inside: avoid;
+            break-after: avoid;
           }
           .table-num {
             display: block;
             font-weight: bold;
-            font-size: 8.5pt;
+            font-size: 8pt;
             letter-spacing: 0.5px;
           }
           .table-title {
             display: block;
             font-size: 8pt;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.3px;
           }
           .paper-figure, figure, .diagram-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            margin: 10pt 0;
+            display: block;
+            text-align: center;
+            margin: 9pt auto 11pt auto;
             width: 100%;
-            break-inside: avoid;
+            break-inside: avoid-column;
             page-break-inside: avoid;
+            overflow: visible;
           }
           .paper-figure img, figure img, .diagram-container img {
             max-width: 100%;
@@ -2525,31 +2754,49 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             line-height: 1.25;
             text-align: justify;
             margin-top: 5pt;
-            margin-bottom: 6pt;
+            margin-bottom: 4pt;
             text-indent: 0 !important;
             width: 100%;
           }
           .figure-caption strong, figcaption strong {
             font-weight: bold;
           }
-          .equation-wrapper, .katex-display {
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
+          .equation-wrapper {
+            display: block !important;
             position: relative !important;
             width: 100% !important;
-            margin: 6pt 0 !important;
-            overflow-x: visible !important;
-          }
-          .katex-display > .katex {
+            margin: 7pt auto !important;
+            padding: 2pt 24pt 2pt 0 !important;
             text-align: center !important;
-            width: 100% !important;
+            box-sizing: border-box !important;
+            break-inside: avoid-column !important;
+            page-break-inside: avoid !important;
           }
-          .katex-display > .katex > .katex-html > .tag {
+          .equation-wrapper .equation-body {
+            display: block !important;
+            width: 100% !important;
+            overflow-x: hidden !important;
+          }
+          .equation-wrapper .equation-num {
             position: absolute !important;
             right: 0 !important;
-            font-size: 9.5pt !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            font-size: 9pt !important;
             color: #000 !important;
+          }
+          .katex-display {
+            display: block !important;
+            margin: 4pt 0 !important;
+            font-size: 0.92em !important;
+            text-align: center !important;
+            max-width: 100% !important;
+            break-inside: avoid-column !important;
+            page-break-inside: avoid !important;
+          }
+          .katex-display > .katex {
+            max-width: 100% !important;
+            white-space: normal !important;
           }
           .bibliography-entry {
             margin-bottom: 3pt;
@@ -2559,13 +2806,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             line-height: 1.25;
             text-align: justify;
             color: #000;
+            break-inside: avoid-column;
           }
           h2.unnumbered-heading {
             text-align: center;
             text-transform: uppercase;
           }
           .diagram-container, .table-caption, .figure-caption {
-            break-inside: avoid;
+            break-inside: avoid-column;
             page-break-inside: avoid;
           }
         `;
@@ -2842,6 +3090,20 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
       let currentSecTitle = '';
       let currentSecContent = '';
 
+      let isFirstBodySection = true;
+      const appendSectionHTML = (secTitle: string, secBody: string) => {
+        if (selectedFormat === 'IEEE') {
+          let body = secBody;
+          if (isFirstBodySection && /introduction/i.test(secTitle)) {
+            body = body.replace(/<p(?![^>]*class=)([^>]*)>/i, '<p class="ieee-intro-first"$1>');
+            isFirstBodySection = false;
+          }
+          sectionsHTML += `<h2>${secTitle}</h2>\n${body}\n`;
+        } else {
+          sectionsHTML += `<section><h2>${secTitle}</h2><div>${secBody}</div></section>`;
+        }
+      };
+
       children.forEach((child: any) => {
         const text = child.textContent?.trim() || '';
         if (child.tagName === 'H2' || child.tagName === 'H1') {
@@ -2853,7 +3115,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             } else if (currentSecTitle.toLowerCase().includes('keyword')) {
               keywordsContent = currentSecContent;
             } else {
-              sectionsHTML += `<section><h2>${currentSecTitle}</h2><div>${currentSecContent}</div></section>`;
+              appendSectionHTML(currentSecTitle, currentSecContent);
             }
           }
           currentSecTitle = text;
@@ -2882,18 +3144,18 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         } else if (currentSecTitle.toLowerCase().includes('keyword')) {
           keywordsContent = currentSecContent;
         } else {
-          sectionsHTML += `<section><h2>${currentSecTitle}</h2><div>${currentSecContent}</div></section>`;
+          appendSectionHTML(currentSecTitle, currentSecContent);
         }
       }
 
       let abstractSectionHTML = '';
       if (abstractContent) {
-        const cleanAbstract = abstractContent.replace(/<[^>]*>/g, '').trim();
-        const cleanKeywords = keywordsContent ? keywordsContent.replace(/<[^>]*>/g, '').trim() : '';
+        const cleanAbstract = abstractContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        const cleanKeywords = keywordsContent ? keywordsContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
         
         if (selectedFormat === 'IEEE') {
           const keywordsHTML = cleanKeywords 
-            ? `<p style="text-indent:0; font-size:9pt; font-weight:bold; margin-top:6pt;"><em>Keywords</em>—${cleanKeywords}</p>`
+            ? `<p style="text-indent:0; font-size:9pt; font-weight:bold; margin-top:4pt;"><em>Index Terms</em>—${cleanKeywords}</p>`
             : '';
           abstractSectionHTML = `
             <div class="abstract-section">
@@ -2947,10 +3209,8 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             <style>
               ${formatCSS}
               * { box-sizing: border-box; }
-              pre, code, table { max-width: 100%; overflow-x: auto; }
-              .katex { font-size: 1.1em; }
-              .katex-display { margin: 12pt 0; overflow-x: auto; }
-              .mermaid { display: flex; justify-content: center; margin: 18pt 0; width: 100%; }
+              .katex { font-size: 1.05em; }
+              .mermaid { display: block; text-align: center; margin: 10pt auto; width: 100%; }
               @media print {
                 .no-print { display: none; }
               }
@@ -3023,36 +3283,19 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
   const fetchGraphData = async () => {
     try {
-      // Fetch knowledge graph from backend
+      setGraphError('');
       const res = await axios.get(`${API_URL}/api/projects/${projectId}/graph`);
-      if (res.data && res.data.nodes && res.data.nodes.length > 0) {
-        setGraphData(res.data);
-      } else {
-        // Fallback concept mapping if empty
+      if (res.data && Array.isArray(res.data.nodes)) {
         setGraphData({
-          nodes: [
-            { id: 'paper_main', label: project?.name || 'Workspace Root', type: 'paper', val: 3, color: '#6366f1' },
-            { id: 'auth_jenkins', label: 'Jenkins et al.', type: 'author', val: 2, color: '#10b981' },
-            { id: 'method_rag', label: 'RAG Pipeline', type: 'method', val: 2.5, color: '#f59e0b' }
-          ],
-          links: [
-            { source: 'paper_main', target: 'auth_jenkins', label: 'authored_by' },
-            { source: 'paper_main', target: 'method_rag', label: 'uses_method' }
-          ]
+          nodes: res.data.nodes,
+          links: Array.isArray(res.data.links) ? res.data.links : []
         });
+      } else {
+        setGraphData({ nodes: [], links: [] });
       }
     } catch {
-      setGraphData({
-        nodes: [
-          { id: 'paper_main', label: project?.name || 'Workspace Root', type: 'paper', val: 3, color: '#6366f1' },
-          { id: 'auth_jenkins', label: 'Jenkins et al.', type: 'author', val: 2, color: '#10b981' },
-          { id: 'method_rag', label: 'RAG Pipeline', type: 'method', val: 2.5, color: '#f59e0b' }
-        ],
-        links: [
-          { source: 'paper_main', target: 'auth_jenkins', label: 'authored_by' },
-          { source: 'paper_main', target: 'method_rag', label: 'uses_method' }
-        ]
-      });
+      setGraphError('Unable to load knowledge graph right now. Try clicking Re-index Graph.');
+      setGraphData({ nodes: [], links: [] });
     }
   };
 
@@ -3100,24 +3343,41 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
     }
   };
 
-  const fetchComparisonMatrix = async () => {
+  const fetchComparisonMatrix = async (refresh = false) => {
+    if (refresh) {
+      setLitRefreshing(true);
+    } else {
+      setLitLoading(true);
+    }
     try {
-      const res = await axios.get(`${API_URL}/api/comparison/matrix?projectId=${projectId}`);
-      let data = res.data || {};
+      const res = await axios.get(
+        `${API_URL}/api/comparison/matrix?projectId=${projectId}${refresh ? '&refresh=true' : ''}`
+      );
+      const data: any = res.data || {};
       if (data && !Array.isArray(data.rows) && typeof data.rows === 'object') {
-        const possibleRows = data.rows.rows || data.rows.comparison || data.rows.matrix || Object.values(data.rows).find(val => Array.isArray(val));
-        if (Array.isArray(possibleRows)) {
-          data.rows = possibleRows;
-        } else {
-          data.rows = [];
-        }
+        const possibleRows =
+          data.rows.rows ||
+          data.rows.comparison ||
+          data.rows.matrix ||
+          Object.values(data.rows).find((val) => Array.isArray(val));
+        data.rows = Array.isArray(possibleRows) ? possibleRows : [];
       }
-      setComparison(data);
+      setComparison({
+        columns: Array.isArray(data.columns) && data.columns.length > 0
+          ? data.columns
+          : ['Title', 'Authors', 'Year', 'Accuracy', 'Method/Models', 'Dataset', 'Strengths', 'Weaknesses'],
+        rows: Array.isArray(data.rows) ? data.rows : [],
+        reviews: Array.isArray(data.reviews) ? data.reviews : [],
+      });
     } catch {
       setComparison({
         columns: ['Title', 'Authors', 'Year', 'Accuracy', 'Method/Models', 'Dataset', 'Strengths', 'Weaknesses'],
-        rows: []
+        rows: [],
+        reviews: [],
       });
+    } finally {
+      setLitLoading(false);
+      setLitRefreshing(false);
     }
   };
 
@@ -3266,6 +3526,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
   // Handle Agent Trigger (unified)
   const handleRunAgent = async (queryText: string, formatStyle: string = selectedFormat, pageCount: number = selectedPages) => {
     if (!queryText.trim()) return;
+    setGenerationError('');
     try {
       await axios.post(`${API_URL}/api/agents/run`, {
         projectId,
@@ -3274,23 +3535,13 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
         pages: pageCount
       });
       setTimeout(() => fetchAgentRuns(), 1500);
-    } catch (err) {
-      // Mock active runner inside UI if backend is offline
-      const mockRun = {
-        _id: Math.random().toString(),
-        query: queryText,
-        status: 'running',
-        steps: [
-          { name: 'Research Agent', status: 'running', logs: 'Querying vector chunks...' },
-          { name: 'Literature Agent', status: 'pending' },
-          { name: 'Gap Agent', status: 'pending' },
-          { name: 'Citation Agent', status: 'pending' },
-          { name: 'Fact Checker Agent', status: 'pending' },
-          { name: 'Writing Agent', status: 'pending' }
-        ],
-        createdAt: new Date().toISOString()
-      };
-      setAgentRuns((prev) => [mockRun, ...prev]);
+    } catch (err: any) {
+      if (err?.response?.data?.message) {
+        setGenerationError(err.response.data.message);
+        return;
+      }
+      // Fallback preview only if backend is unreachable
+      setGenerationError('Could not reach backend server. Ensure Express and AI services are running.');
     }
   };
 
@@ -3395,7 +3646,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                     }`}
                   >
                     <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-4.5 h-4.5" />
+                      <Icon className="w-4 h-4" />
                     </div>
                     <span className="opacity-0 group-hover:opacity-100 ml-0 group-hover:ml-3 transition-all duration-300 whitespace-nowrap overflow-hidden">
                       {item.label}
@@ -3458,7 +3709,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                       }
                     }}
                     disabled={isGeneratingAIDesc}
-                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 disabled:text-zinc-650 flex items-center gap-1 transition-colors"
+                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 disabled:text-zinc-500 flex items-center gap-1 transition-colors"
                   >
                     {isGeneratingAIDesc ? (
                       <>
@@ -3487,7 +3738,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 <button
                   onClick={handleUpdateProjectDetails}
                   disabled={isSavingProjectDetails}
-                  className="px-3 py-1.5 rounded bg-indigo-650 hover:bg-indigo-600 text-xs font-semibold text-zinc-100 transition-colors"
+                  className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-600 text-xs font-semibold text-zinc-100 transition-colors"
                 >
                   {isSavingProjectDetails ? 'Saving...' : 'Save'}
                 </button>
@@ -3584,6 +3835,20 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
               </button>
             )}
           </div>
+
+          {generationError && !isEditingProject && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-xs flex items-center justify-between gap-3">
+              <span>{generationError}</span>
+              <button
+                type="button"
+                onClick={() => setGenerationError('')}
+                className="text-red-300 hover:text-white shrink-0"
+                aria-label="Dismiss error"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Tab Contents Frame */}
@@ -3697,12 +3962,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
           {/* TAB 3: 3D Knowledge Graph */}
           {activeTab === 'graph' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="font-bold text-base">Connected Papers Map</h3>
-                  <p className="text-zinc-500 text-xs mt-0.5">Interactive visual node mapping of related concepts in 3D canvas.</p>
+                  <p className="text-zinc-500 text-xs mt-0.5">
+                    Interactive 3D topology of papers, methodologies, datasets, and concepts.
+                  </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   {/* Mode Selector Toggle */}
                   <div className="flex items-center bg-zinc-900 border border-zinc-800 p-0.5 rounded-lg">
                     <button
@@ -3728,33 +3995,60 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                   </div>
 
                   <button
+                    disabled={reindexingGraph}
                     onClick={async () => {
-                      await axios.post(`${API_URL}/api/projects/${projectId}/graph`);
-                      setTimeout(() => fetchGraphData(), 2000);
+                      setReindexingGraph(true);
+                      setGraphError('');
+                      try {
+                        const res = await axios.post(`${API_URL}/api/projects/${projectId}/graph`);
+                        if (res.data && Array.isArray(res.data.nodes)) {
+                          setGraphData({
+                            nodes: res.data.nodes,
+                            links: Array.isArray(res.data.links) ? res.data.links : []
+                          });
+                        } else {
+                          await fetchGraphData();
+                        }
+                      } catch (err: any) {
+                        setGraphError(err.response?.data?.message || 'Failed to rebuild knowledge graph.');
+                      } finally {
+                        setReindexingGraph(false);
+                      }
                     }}
-                    className="px-4 h-8 rounded bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="px-4 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 transition-colors border border-zinc-700"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" /> Re-index Graph
+                    <RefreshCw className={`w-3.5 h-3.5 ${reindexingGraph ? 'animate-spin text-indigo-400' : ''}`} />
+                    {reindexingGraph ? 'Indexing...' : 'Re-index Graph'}
                   </button>
                 </div>
               </div>
 
+              {graphError && (
+                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-red-400 text-xs flex items-center justify-between">
+                  <span>{graphError}</span>
+                  <button onClick={() => setGraphError('')} className="text-red-300 hover:text-white">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               {/* Grid: 3D Graph + Interactive Side Panel */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`${selectedNode ? 'lg:col-span-2' : 'lg:col-span-3'} transition-all duration-300`}>
-                  <KnowledgeGraph3D 
-                    nodes={graphData.nodes} 
-                    links={graphData.links} 
+                  <KnowledgeGraph3D
+                    nodes={graphData.nodes}
+                    links={graphData.links}
                     onNodeClick={handleNodeClick}
+                    selectedNodeId={selectedNode?.id ?? null}
                   />
                 </div>
 
                 {/* Interactive Learning Side Panel */}
                 {selectedNode && (
-                  <div className="lg:col-span-1 border border-zinc-800 rounded-xl bg-zinc-950 p-4 min-h-[450px] flex flex-col max-h-[500px] overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-800">
+                  <div className="lg:col-span-1 border border-zinc-800 rounded-xl bg-zinc-950 p-4 min-h-[540px] max-h-[540px] flex flex-col overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-800">
                     {/* Header */}
-                    <div className="flex items-start justify-between border-b border-zinc-850 pb-3 mb-3">
-                      <div>
+                    <div className="flex items-start justify-between border-b border-zinc-800 pb-3 mb-3">
+                      <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-2">
                           <span
                             className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border shadow-sm"
@@ -3768,13 +4062,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                           </span>
                           <span className="text-[10px] text-zinc-500 font-medium">Node Details</span>
                         </div>
-                        <h4 className="font-bold text-sm text-zinc-100 mt-1 select-all">{selectedNode.label}</h4>
+                        <h4 className="font-bold text-sm text-zinc-100 mt-1 select-all break-words">{selectedNode.label}</h4>
                       </div>
-                      <button 
-                        onClick={() => setSelectedNode(null)} 
-                        className="p-1 rounded bg-zinc-900 hover:bg-zinc-850 text-zinc-400 hover:text-zinc-200 transition-colors"
+                      <button
+                        onClick={() => setSelectedNode(null)}
+                        className="p-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors shrink-0 border border-zinc-800"
+                        aria-label="Close node inspector"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
@@ -3820,7 +4115,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                   </div>
 
                                   {/* Stepper Body Content */}
-                                  <div className="text-xs text-zinc-300 leading-relaxed bg-zinc-900/40 p-3 rounded-lg border border-zinc-905 mt-2">
+                                  <div className="text-xs text-zinc-300 leading-relaxed bg-zinc-900/40 p-3 rounded-lg border border-zinc-800 mt-2">
                                     <h5 className="font-bold text-zinc-200 text-xs uppercase tracking-wider mb-2 border-b border-zinc-800/80 pb-1">{stepTitle} Detail</h5>
                                     
                                     {/* PAPER STEPPER RENDER */}
@@ -4063,11 +4358,11 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                 </div>
 
                                 {/* Stepper Navigation Footer */}
-                                <div className="flex items-center justify-between border-t border-zinc-850 pt-3 mt-4">
+                                <div className="flex items-center justify-between border-t border-zinc-800 pt-3 mt-4">
                                   <button
                                     onClick={() => setActiveStep((prev) => Math.max(0, prev - 1))}
                                     disabled={activeStep === 0}
-                                    className="px-3 py-1.5 text-[11px] rounded bg-zinc-900 border border-zinc-800 hover:bg-zinc-850 disabled:opacity-40 disabled:hover:bg-zinc-900 text-zinc-300 font-bold transition-all flex items-center gap-1"
+                                    className="px-3 py-1.5 text-[11px] rounded bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-zinc-900 text-zinc-300 font-bold transition-all flex items-center gap-1"
                                   >
                                     <ChevronLeft className="w-3.5 h-3.5" /> Previous
                                   </button>
@@ -4333,6 +4628,38 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                     </div>
                                   </div>
                                 )}
+
+                                {/* Concept / Technology / Metric / Result / Author Insights */}
+                                {selectedNode.type !== 'paper' && selectedNode.type !== 'method' && selectedNode.type !== 'dataset' && (
+                                  <div className="space-y-3.5">
+                                    <div>
+                                      <h5 className="font-bold text-cyan-400 mb-1 capitalize">{selectedNode.type} Overview</h5>
+                                      <p>{learningDetails.typeSpecificData?.summary || learningDetails.explanations?.intermediate || learningDetails.whySeeingThis}</p>
+                                    </div>
+                                    {Array.isArray(learningDetails.typeSpecificData?.keyPoints) && learningDetails.typeSpecificData.keyPoints.length > 0 && (
+                                      <div>
+                                        <h5 className="font-bold text-cyan-400 mb-1">Key Takeaways</h5>
+                                        <ul className="list-disc pl-4 space-y-1 text-zinc-400">
+                                          {learningDetails.typeSpecificData.keyPoints.map((kp: string, idx: number) => (
+                                            <li key={idx}>{kp}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+                                    {Array.isArray(learningDetails.typeSpecificData?.applications) && learningDetails.typeSpecificData.applications.length > 0 && (
+                                      <div>
+                                        <h5 className="font-bold text-amber-400 mb-1">Research Applications</h5>
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {learningDetails.typeSpecificData.applications.map((app: string, idx: number) => (
+                                            <span key={idx} className="px-2 py-0.5 rounded bg-amber-950/30 text-amber-300 border border-amber-900/60 text-[10px]">
+                                              {app}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             )}
 
@@ -4372,7 +4699,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                         <span key={idx} className="px-2 py-0.5 rounded bg-indigo-950/20 border border-indigo-900/50 text-[10px] text-indigo-300 font-semibold">
                                           {d}
                                         </span>
-                                      )) || <span className="text-zinc-550 text-[10px]">None</span>}
+                                      )) || <span className="text-zinc-500 text-[10px]">None</span>}
                                     </div>
                                   </div>
                                 </div>
@@ -4391,14 +4718,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                   <h5 className="font-bold text-zinc-400 text-xs mb-2">Interactive Study Material</h5>
                                   
                                   {/* Toggleable Flashcards Accordion */}
-                                  <details className="group border border-zinc-850 rounded-lg bg-zinc-900/10 overflow-hidden">
+                                  <details className="group border border-zinc-800 rounded-lg bg-zinc-900/20 overflow-hidden">
                                     <summary className="p-3 text-xs font-bold text-zinc-200 cursor-pointer hover:bg-zinc-900 flex justify-between items-center transition-colors">
-                                      <span>📇 Student Flashcards ({learningDetails.learningAssets?.flashcards?.length || 0})</span>
+                                      <span>Student Flashcards ({learningDetails.learningAssets?.flashcards?.length || 0})</span>
                                       <span className="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
                                     </summary>
-                                    <div className="p-3 border-t border-zinc-900 space-y-2 bg-zinc-955">
+                                    <div className="p-3 border-t border-zinc-800 space-y-2 bg-zinc-950">
                                       {learningDetails.learningAssets?.flashcards?.map((fc: any, idx: number) => (
-                                        <div key={idx} className="bg-zinc-900/60 p-2.5 rounded border border-zinc-850">
+                                        <div key={idx} className="bg-zinc-900/60 p-2.5 rounded border border-zinc-800">
                                           <p className="font-bold text-indigo-300 text-[11px]">Q: {fc.question}</p>
                                           <p className="text-zinc-400 text-[11px] mt-1 pl-2 border-l border-zinc-800">A: {fc.answer}</p>
                                         </div>
@@ -4407,14 +4734,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                   </details>
 
                                   {/* Toggleable MCQs Accordion */}
-                                  <details className="group border border-zinc-850 rounded-lg bg-zinc-900/10 overflow-hidden">
+                                  <details className="group border border-zinc-800 rounded-lg bg-zinc-900/20 overflow-hidden">
                                     <summary className="p-3 text-xs font-bold text-zinc-200 cursor-pointer hover:bg-zinc-900 flex justify-between items-center transition-colors">
-                                      <span>📝 Multiple Choice Questions (MCQs)</span>
+                                      <span>Multiple Choice Questions ({learningDetails.learningAssets?.mcqs?.length || 0})</span>
                                       <span className="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
                                     </summary>
-                                    <div className="p-3 border-t border-zinc-900 space-y-3.5 bg-zinc-955">
+                                    <div className="p-3 border-t border-zinc-800 space-y-3.5 bg-zinc-950">
                                       {learningDetails.learningAssets?.mcqs?.map((m: any, idx: number) => (
-                                        <div key={idx} className="bg-zinc-900/60 p-2.5 rounded border border-zinc-850">
+                                        <div key={idx} className="bg-zinc-900/60 p-2.5 rounded border border-zinc-800">
                                           <p className="font-bold text-zinc-200 text-[11px]">{idx + 1}. {m.question}</p>
                                           <div className="grid grid-cols-2 gap-1.5 mt-2">
                                             {m.options?.map((opt: string, oidx: number) => (
@@ -4438,17 +4765,17 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                   </details>
 
                                   {/* Toggleable Viva & Interview Accordion */}
-                                  <details className="group border border-zinc-850 rounded-lg bg-zinc-900/10 overflow-hidden">
+                                  <details className="group border border-zinc-800 rounded-lg bg-zinc-900/20 overflow-hidden">
                                     <summary className="p-3 text-xs font-bold text-zinc-200 cursor-pointer hover:bg-zinc-900 flex justify-between items-center transition-colors">
-                                      <span>🎓 Exam Viva & Interview Prep</span>
+                                      <span>Exam Viva & Interview Prep</span>
                                       <span className="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
                                     </summary>
-                                    <div className="p-3 border-t border-zinc-900 space-y-3 bg-zinc-955">
+                                    <div className="p-3 border-t border-zinc-800 space-y-3 bg-zinc-950">
                                       <div>
-                                        <p className="font-bold text-[10px] text-zinc-450 uppercase tracking-wider mb-1.5 text-zinc-400">Oral Viva Questions</p>
+                                        <p className="font-bold text-[10px] uppercase tracking-wider mb-1.5 text-zinc-400">Oral Viva Questions</p>
                                         <div className="space-y-2">
-                                          {learningDetails.learningAssets?.viva_questions?.map((v: any, idx: number) => (
-                                            <div key={idx} className="bg-zinc-900/60 p-2 rounded border border-zinc-850">
+                                          {(learningDetails.learningAssets?.viva_questions || learningDetails.learningAssets?.vivaQuestions)?.map((v: any, idx: number) => (
+                                            <div key={idx} className="bg-zinc-900/60 p-2 rounded border border-zinc-800">
                                               <p className="font-semibold text-zinc-300 text-[11px]">Q: {v.question}</p>
                                               <p className="text-zinc-400 text-[11px] mt-0.5 italic">A: {v.answer}</p>
                                             </div>
@@ -4456,10 +4783,10 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                         </div>
                                       </div>
                                       <div className="border-t border-zinc-900 pt-3">
-                                        <p className="font-bold text-[10px] text-zinc-455 uppercase tracking-wider mb-1.5 text-zinc-400">Interview Preparation</p>
+                                        <p className="font-bold text-[10px] uppercase tracking-wider mb-1.5 text-zinc-400">Interview Preparation</p>
                                         <div className="space-y-2">
-                                          {learningDetails.learningAssets?.interview_questions?.map((v: any, idx: number) => (
-                                            <div key={idx} className="bg-zinc-900/60 p-2 rounded border border-zinc-850">
+                                          {(learningDetails.learningAssets?.interview_questions || learningDetails.learningAssets?.interviewQuestions)?.map((v: any, idx: number) => (
+                                            <div key={idx} className="bg-zinc-900/60 p-2 rounded border border-zinc-800">
                                               <p className="font-semibold text-zinc-300 text-[11px]">Q: {v.question}</p>
                                               <p className="text-zinc-400 text-[11px] mt-0.5">A: {v.answer}</p>
                                             </div>
@@ -4484,14 +4811,14 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                       className={`p-2 rounded-lg text-[11px] max-w-[85%] leading-relaxed ${
                                         msg.sender === 'user' 
                                           ? 'bg-indigo-600 text-white ml-auto text-right' 
-                                          : 'bg-zinc-900 border border-zinc-850 text-zinc-300 mr-auto text-left'
+                                          : 'bg-zinc-900 border border-zinc-800 text-zinc-300 mr-auto text-left'
                                       }`}
                                     >
                                       <p className="whitespace-pre-wrap">{msg.text}</p>
                                     </div>
                                   ))}
                                   {tutorLoading && (
-                                    <div className="p-2 rounded-lg bg-zinc-900 border border-zinc-850 text-zinc-500 mr-auto text-[11px] animate-pulse">
+                                    <div className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-500 mr-auto text-[11px] animate-pulse">
                                       Tutor is typing...
                                     </div>
                                   )}
@@ -4510,7 +4837,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                       key={prm}
                                       onClick={() => handleAskTutor(prm)}
                                       disabled={tutorLoading}
-                                      className="px-2 py-0.5 rounded-full bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-[9px] text-zinc-400 transition-colors disabled:opacity-50"
+                                      className="px-2 py-0.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[9px] text-zinc-400 transition-colors disabled:opacity-50"
                                     >
                                       {prm}
                                     </button>
@@ -4527,12 +4854,12 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                     onKeyDown={(e) => {
                                       if (e.key === 'Enter') handleAskTutor();
                                     }}
-                                    className="flex-1 px-3 py-1.5 text-xs bg-zinc-900 border border-zinc-855 rounded-lg text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700"
+                                    className="flex-1 px-3 py-1.5 text-xs bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700"
                                   />
                                   <button
                                     onClick={() => handleAskTutor()}
                                     disabled={tutorLoading || !tutorQuestion.trim()}
-                                    className="px-3 rounded-lg bg-indigo-600 hover:bg-indigo-505 text-white text-xs font-bold transition-all disabled:opacity-40"
+                                    className="px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all disabled:opacity-40"
                                   >
                                     Send
                                   </button>
@@ -4557,103 +4884,289 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
           {/* TAB 4: Literature Summary & Matrix */}
           {activeTab === 'litreview' && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
-                <h3 className="font-bold text-base">Research Comparison Matrix</h3>
-                <p className="text-zinc-500 text-xs mt-0.5">Synthesized matrix mapping accuracy variables, datasets, and models.</p>
+                <h3 className="font-bold text-base text-zinc-100">Literature Review & Comparison Matrix</h3>
+                <p className="text-zinc-500 text-xs mt-0.5">
+                  Comparative methodology matrix and structured synthesis cards extracted from your uploaded papers and agent runs.
+                </p>
               </div>
-              
-              <div className="border border-zinc-800 rounded-xl bg-zinc-950 overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-zinc-900 border-b border-zinc-800 text-zinc-400">
-                        {Array.isArray(comparison?.columns) && comparison.columns.map((c: string, idx: number) => (
-                          <th key={idx} className="p-3.5 font-semibold">{c}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-850">
-                      {!Array.isArray(comparison?.rows) || comparison.rows.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="p-8 text-center text-zinc-500">
-                            No processed comparative data. Run the Multi-Agent writing agent.
-                          </td>
-                        </tr>
-                      ) : (
-                        comparison.rows.map((row: any, rIdx: number) => (
-                          <tr key={rIdx} className="hover:bg-zinc-900/10 text-zinc-300">
-                            <td className="p-3.5 font-medium text-zinc-100">{row.Title || row.title}</td>
-                            <td className="p-3.5">{row.Authors || row.authors}</td>
-                            <td className="p-3.5">{row.Year || row.year}</td>
-                            <td className="p-3.5"><span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">{row.Accuracy || row.accuracy}</span></td>
-                            <td className="p-3.5">{row['Method/Models'] || row.method || row.models || row['method/models']}</td>
-                            <td className="p-3.5 font-semibold text-zinc-400">{row.Dataset || row.dataset}</td>
-                            <td className="p-3.5 text-zinc-400">{row.Strengths || row.strengths}</td>
-                            <td className="p-3.5 text-zinc-400">{row.Weaknesses || row.weaknesses}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+
+              <LiteratureMatrixView
+                columns={comparison?.columns || []}
+                rows={Array.isArray(comparison?.rows) ? comparison.rows : []}
+                reviews={Array.isArray(comparison?.reviews) ? comparison.reviews : []}
+                loading={litLoading}
+                refreshing={litRefreshing}
+                onRefresh={() => fetchComparisonMatrix(true)}
+                defaultMode="split"
+              />
             </div>
           )}
 
           {/* TAB 5: Citations */}
-          {activeTab === 'citations' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-base">Zotero Reference Library</h3>
-                  <p className="text-zinc-500 text-xs mt-0.5">Manage formatted bibliography references inside workspace.</p>
-                </div>
-              </div>
+          {activeTab === 'citations' && (() => {
+            const q = citationSearch.trim().toLowerCase();
+            const filteredCitations = !q
+              ? citations
+              : citations.filter((c) =>
+                  [c.key, c.title, c.journal, c.publisher, c.doi, ...(c.authors || [])]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(q)
+                );
 
-              {citations.length === 0 ? (
-                <div className="py-16 text-center text-zinc-600 text-xs border border-zinc-900 rounded-xl">
-                  Bibliography is empty. References are generated automatically during Agent Runs.
+            const handleCopyAllCitations = async () => {
+              const allText = filteredCitations
+                .map((c) => `[${c.key}] ${stripMarkdownItalics(getFormattedCitationText(c, citationStyle))}`)
+                .join('\n\n');
+              if (!allText) return;
+              try {
+                await navigator.clipboard.writeText(allText);
+                setCopiedAllCitations(true);
+                setTimeout(() => setCopiedAllCitations(false), 2000);
+              } catch {
+                // Ignore clipboard denial
+              }
+            };
+
+            return (
+              <div className="space-y-6">
+                {/* Header & Style Bar */}
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 rounded-2xl border border-zinc-800 bg-zinc-950/70">
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="font-bold text-base text-zinc-100">Reference & Citation Library</h3>
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[11px] font-semibold">
+                        {citations.length} {citations.length === 1 ? 'Reference' : 'References'}
+                      </span>
+                    </div>
+                    <p className="text-zinc-500 text-xs mt-0.5">
+                      Switch citation formats live, inspect paper links & metadata, or add entries via DOI.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Style Tabs */}
+                    <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 p-1 rounded-xl">
+                      {(['apa', 'ieee', 'mla', 'chicago', 'harvard'] as CitationStyleKey[]).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setCitationStyle(st)}
+                          className={`px-2.5 h-7 rounded-lg text-[11px] font-semibold uppercase tracking-wide transition-colors ${
+                            citationStyle === st
+                              ? 'bg-indigo-600 text-white shadow-sm'
+                              : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/70'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Search */}
+                    <div className="relative min-w-[200px]">
+                      <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={citationSearch}
+                        onChange={(e) => setCitationSearch(e.target.value)}
+                        placeholder="Filter references..."
+                        className="w-full h-9 pl-8 pr-7 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+                      />
+                      {citationSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setCitationSearch('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                          aria-label="Clear search"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+
+                    {filteredCitations.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleCopyAllCitations}
+                        className={`px-3 h-9 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                          copiedAllCitations
+                            ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                            : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-300'
+                        }`}
+                      >
+                        {copiedAllCitations ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedAllCitations ? 'Copied All' : 'Copy All'}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCitationError('');
+                        setShowAddCitation((v) => !v);
+                      }}
+                      className="px-3.5 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    >
+                      {showAddCitation ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                      <span>{showAddCitation ? 'Close' : 'Add Citation'}</span>
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {citations.map((c) => (
-                    <div key={c._id} className="p-4 rounded-xl border border-zinc-800 bg-zinc-950/30 space-y-2 relative">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 font-semibold text-[10px]">
-                          [{c.key}]
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] text-zinc-500">{c.doi || 'No DOI'}</span>
-                          <button
-                            onClick={() => {
-                              setEditingCitationId(c._id);
-                              setEditCitationTitle(c.title || '');
-                              setEditCitationAuthors((c.authors || []).join(', '));
-                              setEditCitationJournal(c.journal || '');
-                              setEditCitationYear(c.year || 2024);
-                              setEditCitationVolume(c.volume || '');
-                              setEditCitationIssue(c.issue || '');
-                              setEditCitationPages(c.pages || '');
-                              setEditCitationPublisher(c.publisher || '');
-                              setEditCitationDoi(c.doi || '');
-                              setEditCitationText(c.styles?.apa || '');
-                            }}
-                            className="text-[10px] text-zinc-400 hover:text-indigo-400 font-semibold transition-colors"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDeleteCitation(c._id)}
-                            className="text-[10px] text-zinc-500 hover:text-red-400 font-semibold transition-colors"
-                          >
-                            Delete
-                          </button>
-                        </div>
+
+                {/* Expandable Add Citation Drawer */}
+                {showAddCitation && (
+                  <form
+                    onSubmit={handleAddCitation}
+                    className="p-5 rounded-2xl border border-indigo-500/30 bg-zinc-950/90 space-y-4 shadow-xl shadow-black/30"
+                  >
+                    <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+                      <div>
+                        <h4 className="text-sm font-semibold text-zinc-100">Add Reference to Bibliography</h4>
+                        <p className="text-[11px] text-zinc-500">
+                          Paste a DOI to auto-resolve CrossRef metadata, or enter paper details manually.
+                        </p>
                       </div>
-                      
-                      {editingCitationId === c._id ? (
-                        <div className="space-y-3 pt-1">
+                    </div>
+
+                    {citationError && (
+                      <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/25 text-red-400 text-xs">
+                        {citationError}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">DOI (Optional auto-lookup)</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 10.1145/3581641.3584077"
+                          value={newCitationDoi}
+                          onChange={(e) => setNewCitationDoi(e.target.value)}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="space-y-1 md:col-span-2">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">Paper Title</label>
+                        <input
+                          type="text"
+                          placeholder="Full article or conference paper title"
+                          value={newCitationTitle}
+                          onChange={(e) => setNewCitationTitle(e.target.value)}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div className="space-y-1 md:col-span-2">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">Authors (comma-separated)</label>
+                        <input
+                          type="text"
+                          placeholder="Vaswani A., Shazeer N., Parmar N."
+                          value={newCitationAuthors}
+                          onChange={(e) => setNewCitationAuthors(e.target.value)}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">Journal / Venue</label>
+                        <input
+                          type="text"
+                          placeholder="NeurIPS / IEEE Access"
+                          value={newCitationJournal}
+                          onChange={(e) => setNewCitationJournal(e.target.value)}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">Year</label>
+                        <input
+                          type="number"
+                          value={newCitationYear}
+                          onChange={(e) => setNewCitationYear(parseInt(e.target.value) || new Date().getFullYear())}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">Published Date Label</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Oct 2024"
+                          value={newCitationPublishDate}
+                          onChange={(e) => setNewCitationPublishDate(e.target.value)}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-zinc-400 font-semibold uppercase">Paper URL</label>
+                        <input
+                          type="url"
+                          placeholder="https://arxiv.org/abs/..."
+                          value={newCitationUrl}
+                          onChange={(e) => setNewCitationUrl(e.target.value)}
+                          className="w-full h-9 px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddCitation(false)}
+                        className="px-3.5 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-300"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={addingCitation}
+                        className="px-4 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white flex items-center gap-1.5"
+                      >
+                        {addingCitation && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        <span>{addingCitation ? 'Resolving & Saving...' : 'Save Citation'}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Citation Cards List */}
+                {filteredCitations.length === 0 ? (
+                  <div className="py-16 px-6 text-center text-zinc-500 text-xs border border-dashed border-zinc-800 rounded-2xl bg-zinc-950/40 space-y-2">
+                    <Bookmark className="w-8 h-8 text-zinc-600 mx-auto" />
+                    <p className="text-sm font-semibold text-zinc-300">
+                      {citationSearch ? 'No citations match your search' : 'Bibliography is empty'}
+                    </p>
+                    <p className="text-zinc-500 max-w-md mx-auto">
+                      {citationSearch
+                        ? 'Try a different keyword, author, or journal name.'
+                        : 'Verified citations are added automatically after running the Multi-Agent generator, or you can add one manually above.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {filteredCitations.map((c) =>
+                      editingCitationId === c._id ? (
+                        <div key={c._id} className="p-5 rounded-2xl border border-indigo-500/40 bg-zinc-950/90 space-y-3">
+                          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+                            <span className="px-2.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-mono text-[11px] font-semibold">
+                              Editing [{c.key}]
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCitationId(null)}
+                              className="text-zinc-400 hover:text-white"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+
                           <div className="space-y-1">
                             <label className="text-[10px] text-zinc-500 font-semibold uppercase">Title</label>
                             <input
@@ -4692,7 +5205,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                               />
                             </div>
                           </div>
-                          <div className="grid grid-cols-4 gap-3">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                             <div className="space-y-1">
                               <label className="text-[10px] text-zinc-500 font-semibold uppercase">Volume</label>
                               <input
@@ -4730,6 +5243,26 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                               />
                             </div>
                           </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <label className="text-[10px] text-zinc-500 font-semibold uppercase">Published Date</label>
+                              <input
+                                type="text"
+                                value={editCitationPublishDate}
+                                onChange={(e) => setEditCitationPublishDate(e.target.value)}
+                                className="w-full h-8 px-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[10px] text-zinc-500 font-semibold uppercase">Paper URL</label>
+                              <input
+                                type="text"
+                                value={editCitationUrl}
+                                onChange={(e) => setEditCitationUrl(e.target.value)}
+                                className="w-full h-8 px-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                              />
+                            </div>
+                          </div>
                           <div className="space-y-1">
                             <label className="text-[10px] text-zinc-500 font-semibold uppercase">Raw Citation Text Override (APA)</label>
                             <textarea
@@ -4741,38 +5274,50 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                           </div>
                           <div className="flex gap-2 justify-end pt-1">
                             <button
+                              type="button"
                               onClick={() => setEditingCitationId(null)}
-                              className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-semibold text-zinc-300"
+                              className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300"
                             >
                               Cancel
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleUpdateCitation(c._id)}
-                              className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-[10px] font-semibold text-zinc-100"
+                              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white"
                             >
-                              Save
+                              Save Changes
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <>
-                          <div className="text-xs text-zinc-400 mt-2 space-y-1 bg-[#0d0d0f] p-3 rounded-lg border border-zinc-850">
-                            <p className="text-zinc-200"><strong className="text-zinc-500 text-[9px] uppercase font-mono mr-1">Title:</strong> {c.title}</p>
-                            <p><strong className="text-zinc-500 text-[9px] uppercase font-mono mr-1">Authors:</strong> {c.authors?.join(', ') || 'N/A'}</p>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-1">
-                              <p><strong className="text-zinc-500 text-[9px] uppercase font-mono mr-1">Journal:</strong> {c.journal || c.publisher || 'N/A'}</p>
-                              <p><strong className="text-zinc-500 text-[9px] uppercase font-mono mr-1">Details:</strong> Year {c.year} {c.volume ? `• Vol. ${c.volume}` : ''} {c.issue ? `• No. ${c.issue}` : ''} {c.pages ? `• pp. ${c.pages}` : ''}</p>
-                            </div>
-                          </div>
-                          <p className="text-sm text-zinc-200 leading-relaxed font-serif pt-1">{c.styles?.apa || c.apa}</p>
-                        </>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                        <CitationCard
+                          key={c._id}
+                          citation={c}
+                          activeStyle={citationStyle}
+                          onEdit={(item) => {
+                            setEditingCitationId(item._id);
+                            setEditCitationTitle(item.title || '');
+                            setEditCitationAuthors((item.authors || []).join(', '));
+                            setEditCitationJournal(item.journal || '');
+                            setEditCitationYear(item.year || 2024);
+                            setEditCitationPublishDate(item.publishDate || '');
+                            setEditCitationUrl(item.url || '');
+                            setEditCitationVolume(item.volume || '');
+                            setEditCitationIssue(item.issue || '');
+                            setEditCitationPages(item.pages || '');
+                            setEditCitationPublisher(item.publisher || '');
+                            setEditCitationDoi(item.doi || '');
+                            setEditCitationText(item.styles?.apa || item.apa || '');
+                          }}
+                          onDelete={handleDeleteCitation}
+                        />
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
             {/* TAB 6: Gaps */}
           {activeTab === 'gaps' && (
             <div className="space-y-6">
@@ -4792,7 +5337,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
               {gaps.length === 0 && editingGapId !== 'new-gap' ? (
                 <div className="py-16 text-center text-zinc-500 text-xs border border-zinc-900 border-dashed rounded-xl flex flex-col items-center justify-center gap-3">
-                  <AlertTriangle className="w-8 h-8 text-zinc-650" />
+                  <AlertTriangle className="w-8 h-8 text-zinc-500" />
                   <p className="text-zinc-400 font-medium">No research gaps detected yet</p>
                   <p className="text-zinc-600 max-w-sm">Create a new gap card manually, or generate them automatically using AI.</p>
                   <button
@@ -4899,7 +5444,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                           <div className="flex gap-2">
                             <button
                               onClick={() => setEditingGapId(null)}
-                              className="px-3 py-1.5 rounded bg-zinc-850 hover:bg-zinc-800 text-[11px] font-semibold text-zinc-300 transition-colors"
+                              className="px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-800 text-[11px] font-semibold text-zinc-300 transition-colors"
                             >
                               Cancel
                             </button>
@@ -5004,7 +5549,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                             <div className="flex gap-2">
                               <button
                                 onClick={() => setEditingGapId(null)}
-                                className="px-3 py-1.5 rounded bg-zinc-850 hover:bg-zinc-800 text-[11px] font-semibold text-zinc-300 transition-colors"
+                                className="px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-800 text-[11px] font-semibold text-zinc-300 transition-colors"
                               >
                                 Cancel
                               </button>
@@ -5048,7 +5593,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                                 </button>
                               </div>
                             </div>
-                            <p className="text-xs text-zinc-450 leading-relaxed">{g.description}</p>
+                            <p className="text-xs text-zinc-400 leading-relaxed">{g.description}</p>
                             
                             {g.evidence && g.evidence.length > 0 && (
                               <div className="space-y-1.5 bg-[#0b0b0d] p-3 rounded-lg border border-zinc-900 mt-2">
@@ -5092,7 +5637,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 <div className="space-y-4">
                   {agentRuns.map((run) => (
                     <div key={run._id} className="p-5 rounded-xl border border-zinc-800 bg-zinc-950/20 space-y-4">
-                      <div className="flex items-center justify-between border-b border-zinc-850 pb-3">
+                      <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
                         <div className="space-y-1">
                           <p className="text-xs text-zinc-500">Research Topic Query</p>
                           <p className="font-semibold text-sm text-zinc-200">{run.query}</p>
@@ -5175,7 +5720,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                               </span>
                             </div>
                             
-                            <div className="font-mono text-xs text-zinc-350 space-y-3 max-h-64 overflow-y-auto pr-2">
+                            <div className="font-mono text-xs text-zinc-300 space-y-3 max-h-64 overflow-y-auto pr-2">
                               <div className="text-zinc-500 text-[10px] leading-relaxed border-l border-zinc-800 pl-3 py-1 space-y-1">
                                 {activeStep.logs?.split('\n').filter(Boolean).map((log: string, lIdx: number) => (
                                   <p key={lIdx} className="truncate">
@@ -5200,7 +5745,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
                       {/* Display final result preview link if completed */}
                       {run.status === 'completed' && run.result && (
-                        <div className="pt-3 border-t border-zinc-850 flex justify-between items-center text-xs">
+                        <div className="pt-3 border-t border-zinc-800 flex justify-between items-center text-xs">
                           <span className="text-zinc-500">Draft manuscript generated successfully.</span>
                           <button
                             onClick={() => {
@@ -5257,7 +5802,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                       handleCreateNewPaper();
                       setActiveTab('editor');
                     }}
-                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-550 text-xs font-semibold text-zinc-100 transition-colors flex items-center gap-1.5 shadow-md shadow-indigo-600/10"
+                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-zinc-100 transition-colors flex items-center gap-1.5 shadow-md shadow-indigo-600/10"
                   >
                     Create New Paper
                   </button>
@@ -5266,9 +5811,9 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
 
 
               {savedPapers.length === 0 ? (
-                <div className="p-10 rounded-xl border border-zinc-850 bg-zinc-950/40 text-center space-y-3">
-                  <Bookmark className="w-8 h-8 text-zinc-650 mx-auto" />
-                  <p className="text-zinc-450 text-sm font-semibold">No saved research papers yet</p>
+                <div className="p-10 rounded-xl border border-zinc-800 bg-zinc-950/40 text-center space-y-3">
+                  <Bookmark className="w-8 h-8 text-zinc-500 mx-auto" />
+                  <p className="text-zinc-400 text-sm font-semibold">No saved research papers yet</p>
                   <p className="text-zinc-600 text-xs max-w-sm mx-auto">
                     Generate a paper draft using the agent workflow or start writing inside the workspace to save your work.
                   </p>
@@ -5296,7 +5841,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         
                         {paper.outline && paper.outline.length > 0 && (
                           <div className="pt-2">
-                            <span className="text-[9px] text-zinc-550 font-bold uppercase tracking-wider block mb-1">Outline Outline</span>
+                            <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider block mb-1">Outline</span>
                             <div className="flex flex-wrap gap-1">
                               {paper.outline.slice(0, 4).map((sec: string, sIdx: number) => (
                                 <span 
@@ -5329,7 +5874,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         })()}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-850 justify-end">
+                      <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-800 justify-end">
                         <button
                           onClick={() => {
                             handleLoadPaperForEdit(paper);
@@ -5366,7 +5911,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                         </button>
                         <button
                           onClick={() => handleDeleteSavedPaper(paper._id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-red-650/10 hover:bg-red-650/20 border border-red-500/15 text-red-400 text-xs font-semibold transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg bg-red-600/10 hover:bg-red-600/20 border border-red-500/15 text-red-400 text-xs font-semibold transition-colors"
                         >
                           Delete
                         </button>
@@ -5816,7 +6361,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                           const selected = savedPapers.find((p: any) => p._id === e.target.value);
                           if (selected) handleLoadPaperForEdit(selected);
                         }}
-                        className="bg-zinc-900 border border-zinc-750 text-zinc-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500 max-w-sm truncate"
+                        className="bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500 max-w-sm truncate"
                       >
                         {savedPapers.map((p: any) => (
                           <option key={p._id} value={p._id}>
@@ -5889,8 +6434,8 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                       onClick={() => setShowPreview(!showPreview)}
                       className={`px-3.5 h-8 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 border ${
                         showPreview 
-                          ? 'bg-indigo-650 text-indigo-200 border-indigo-500 bg-indigo-500/20' 
-                          : 'bg-zinc-800 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-700 border-zinc-750'
+                          ? 'bg-indigo-600 text-indigo-200 border-indigo-500 bg-indigo-500/20' 
+                          : 'bg-zinc-800 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-700 border-zinc-700'
                       }`}
                     >
                       <FileText className="w-3.5 h-3.5" /> {showPreview ? 'Hide Preview' : 'Live Preview'}
@@ -5900,8 +6445,8 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                       disabled={isExportingPDF}
                       className={`px-3.5 h-8 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 border ${
                         isExportingPDF 
-                          ? 'bg-zinc-900 text-zinc-500 border-zinc-850 cursor-not-allowed' 
-                          : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 border-zinc-750'
+                          ? 'bg-zinc-900 text-zinc-500 border-zinc-800 cursor-not-allowed' 
+                          : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 border-zinc-700'
                       }`}
                     >
                       {isExportingPDF ? (
@@ -6052,7 +6597,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 <p className="text-xs text-zinc-400 leading-relaxed">Failed to contact the Express API gateway to save manuscript changes.</p>
                 <button 
                   onClick={() => setSavingState('idle')}
-                  className="px-4 h-8 bg-red-650 hover:bg-red-550 transition-colors text-xs font-semibold rounded-lg text-zinc-100"
+                  className="px-4 h-8 bg-red-600 hover:bg-red-500 transition-colors text-xs font-semibold rounded-lg text-zinc-100"
                 >
                   Close
                 </button>
@@ -6080,7 +6625,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
             </div>
 
             {/* Document Content Box */}
-            <div className="flex-grow overflow-y-auto p-6 bg-zinc-955/60">
+            <div className="flex-grow overflow-y-auto p-6 bg-zinc-950/60">
               <div className="max-w-[750px] mx-auto">
                 <LivePreview 
                   htmlContent={previewPaperModal.content} 
@@ -6098,7 +6643,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 <select
                   value={selectedFormat}
                   onChange={(e) => setSelectedFormat(e.target.value)}
-                  className="bg-zinc-800 border border-zinc-750 text-zinc-300 text-[10px] rounded px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] rounded px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold"
                 >
                   <option value="IEEE">IEEE Template</option>
                   <option value="ACM">ACM Template</option>
@@ -6120,7 +6665,7 @@ export default function ProjectWorkspace({ params: paramsPromise }: { params: Pr
                 </button>
                 <button 
                   onClick={() => setPreviewPaperModal(null)}
-                  className="px-4 py-1.5 bg-zinc-800 hover:bg-zinc-755 text-zinc-300 hover:text-zinc-100 text-xs font-semibold rounded-lg transition-colors border border-zinc-750"
+                  className="px-4 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 text-xs font-semibold rounded-lg transition-colors border border-zinc-700"
                 >
                   Close Preview
                 </button>
@@ -6146,7 +6691,7 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
         <div className="grid grid-cols-1 gap-1 pl-2">
           {Array.from({ length: count || 4 }).map((_, i) => (
             <div key={i} className="text-[10px] bg-zinc-900/40 p-2 rounded border border-zinc-900 flex justify-between items-center font-mono">
-              <span className="truncate max-w-[200px] text-zinc-450 text-xs">Segment #{i + 1} retrieved based on vector match</span>
+              <span className="truncate max-w-[200px] text-zinc-400 text-xs">Segment #{i + 1} retrieved based on vector match</span>
               <span className="text-emerald-500 font-semibold text-[9px] shrink-0 font-sans">{(98.2 - i * 1.5).toFixed(1)}% Match</span>
             </div>
           ))}
@@ -6156,11 +6701,11 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
   }
 
   if (stepName === 'Literature Agent') {
-    const reviews = output?.reviews || [];
+    const reviews = output?.reviews || output?.comparison_matrix || [];
     if (!reviews.length) {
       return (
         <div className="space-y-1 text-zinc-500 text-[10px] animate-pulse">
-          <p>&gt; Execating abstract analysis...</p>
+          <p>&gt; Executing abstract analysis...</p>
           <p>&gt; Indexing author methodologies...</p>
         </div>
       );
@@ -6170,14 +6715,14 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
         <p className="text-indigo-400 text-[10px] font-bold">✓ Extracted Comparative Literature Matrix:</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pl-2">
           {reviews.map((r: any, idx: number) => (
-            <div key={idx} className="p-2.5 rounded bg-zinc-900/50 border border-zinc-850 space-y-1 text-[10px] font-mono">
-              <div className="flex justify-between items-center text-zinc-300 font-bold border-b border-zinc-800 pb-1 font-sans">
-                <span>{r.author} ({r.year})</span>
-                <span className="text-cyan-400 uppercase text-[8px] font-bold">{r.dataset || 'N/A'}</span>
+            <div key={idx} className="p-2.5 rounded-lg bg-zinc-900/50 border border-zinc-800 space-y-1 text-[10px] font-mono">
+              <div className="flex justify-between items-center text-zinc-200 font-bold border-b border-zinc-800 pb-1 font-sans gap-2">
+                <span className="truncate">{r.author || r.Authors || r.Title || 'Research Study'} ({r.year || r.Year || 'n.d.'})</span>
+                <span className="text-cyan-400 uppercase text-[8px] font-bold shrink-0">{r.dataset || r.Dataset || 'Corpus'}</span>
               </div>
-              <p className="text-zinc-400"><span className="text-zinc-500">Method:</span> {r.method}</p>
-              <p className="text-zinc-400"><span className="text-zinc-500">Results:</span> {r.results}</p>
-              <p className="text-red-400/90"><span className="text-zinc-500">Limitation:</span> {r.limitation}</p>
+              <p className="text-zinc-400"><span className="text-zinc-500">Method:</span> {r.method || r['Method/Models'] || 'N/A'}</p>
+              <p className="text-zinc-400"><span className="text-zinc-500">Results:</span> {r.results || r.Accuracy || 'N/A'}</p>
+              <p className="text-red-400/90"><span className="text-zinc-500">Limitation:</span> {r.limitation || r.Weaknesses || 'N/A'}</p>
             </div>
           ))}
         </div>
@@ -6200,7 +6745,7 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
         <p className="text-amber-400 text-[10px] font-bold">✓ Identified Open Research Gaps:</p>
         <div className="grid grid-cols-1 gap-2 pl-2">
           {gaps.map((g: any, idx: number) => (
-            <div key={idx} className="p-2.5 rounded bg-zinc-900/50 border border-zinc-850 flex justify-between items-start text-[10px] gap-4 font-mono">
+            <div key={idx} className="p-2.5 rounded bg-zinc-900/50 border border-zinc-800 flex justify-between items-start text-[10px] gap-4 font-mono">
               <div className="space-y-1">
                 <p className="font-bold text-zinc-300 font-sans">{g.title}</p>
                 <p className="text-zinc-400">{g.description}</p>
@@ -6228,12 +6773,20 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
     }
     return (
       <div className="space-y-2">
-        <p className="text-indigo-400 text-[10px] font-bold">✓ Formatted Bibliographical Citations:</p>
-        <div className="space-y-1.5 pl-2 text-[10px] font-mono">
+        <p className="text-indigo-400 text-[10px] font-bold">✓ Formatted Bibliographical Citations ({citations.length}):</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pl-2 text-[10px]">
           {citations.map((c: any, idx: number) => (
-            <div key={idx} className="p-2 rounded bg-zinc-900/30 border border-zinc-900 flex items-start gap-3">
-              <span className="text-indigo-400 font-bold shrink-0 font-sans">[{c.key}]</span>
-              <p className="text-zinc-400 italic leading-relaxed">{c.apa}</p>
+            <div key={idx} className="p-2.5 rounded-lg bg-zinc-900/50 border border-zinc-800 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-mono font-bold text-[10px]">
+                  [{c.key}]
+                </span>
+                <span className="text-[10px] text-zinc-500 truncate">
+                  {c.journal || 'Academic Source'} {c.year ? `· ${c.year}` : ''}
+                </span>
+              </div>
+              {c.title && <p className="text-zinc-200 font-semibold text-[11px] line-clamp-1">{c.title}</p>}
+              <p className="text-zinc-400 italic leading-relaxed font-serif">{stripMarkdownItalics(c.apa || '')}</p>
             </div>
           ))}
         </div>
@@ -6256,7 +6809,7 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
         <p className="text-cyan-400 text-[10px] font-bold">✓ Claims Evidence Verification Audit:</p>
         <div className="space-y-2 pl-2">
           {checks.map((c: any, idx: number) => (
-            <div key={idx} className="p-2.5 rounded bg-zinc-900/50 border border-zinc-850 text-[10px] space-y-1 font-mono">
+            <div key={idx} className="p-2.5 rounded bg-zinc-900/50 border border-zinc-800 text-[10px] space-y-1 font-mono">
               <div className="flex justify-between items-center font-sans">
                 <span className="font-bold text-zinc-300">Claim: "{c.claim}"</span>
                 <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase ${c.status === 'verified' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
@@ -6291,7 +6844,7 @@ function ActiveStepDataView({ stepName, status, output, result, query }: { stepN
         <p className="text-emerald-400 text-[10px] font-bold">✓ Manuscript Compiled Successfully:</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pl-2">
           {sections.map((s: any, idx: number) => (
-            <div key={idx} className="p-2 rounded bg-zinc-900/50 border border-zinc-850 text-center text-[10px] font-mono">
+            <div key={idx} className="p-2 rounded bg-zinc-900/50 border border-zinc-800 text-center text-[10px] font-mono">
               <p className="font-bold text-zinc-300 truncate font-sans">{s.title}</p>
               <span className="text-[8px] text-emerald-400 uppercase font-semibold font-sans">Compiled ✓</span>
             </div>
@@ -6424,10 +6977,25 @@ const getFormatCSS = (format: string) => {
       }
       .preview-paper .main-content {
         column-count: 2;
-        column-gap: 20px;
+        column-gap: 18px;
+        column-fill: auto;
         text-align: justify;
         text-justify: inter-word;
         hyphens: auto;
+      }
+      .preview-paper section {
+        display: contents;
+      }
+      .preview-paper p.ieee-intro-first {
+        text-indent: 0 !important;
+      }
+      .preview-paper p.ieee-intro-first::first-letter {
+        float: left;
+        font-size: 26pt;
+        line-height: 0.86;
+        padding-right: 4pt;
+        padding-top: 1pt;
+        font-weight: normal;
       }
       .preview-paper .abstract-section {
         margin-bottom: 12pt;
@@ -6485,32 +7053,70 @@ const getFormatCSS = (format: string) => {
         hyphens: auto;
         color: #000;
       }
+      .preview-paper .ieee-table-container,
+      .preview-paper .ieee-algorithm {
+        width: 100%;
+        margin: 9pt 0 11pt 0;
+        break-inside: avoid-column;
+        page-break-inside: avoid;
+      }
+      .preview-paper .ieee-table-label {
+        text-align: center;
+        font-size: 8pt;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 2pt;
+      }
+      .preview-paper .ieee-table-title {
+        text-align: center;
+        font-size: 8pt;
+        text-transform: uppercase;
+        margin-bottom: 4pt;
+      }
       .preview-paper table {
         width: 100%;
         border-collapse: collapse;
-        margin: 8pt auto 12pt auto;
-        font-size: 8pt;
+        margin: 4pt auto 10pt auto;
+        font-size: 7.5pt;
         line-height: 1.2;
         border-top: 1.5pt solid #000 !important;
         border-bottom: 1.5pt solid #000 !important;
         border-left: none !important;
         border-right: none !important;
-        break-inside: avoid;
+        table-layout: fixed;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+        break-inside: avoid-column;
+      }
+      .preview-paper table[data-span-mode="wide"] {
+        table-layout: auto;
+      }
+      .preview-paper .katex-display > .katex {
+    max-width: 100% !important;
+    white-space: normal !important;
+  }
+
+  .preview-paper [data-span-mode="wide"] {
+        column-span: all !important;
+        -webkit-column-span: all !important;
+        width: 100% !important;
+        margin: 10pt 0 !important;
       }
       .preview-paper thead th, .preview-paper th {
         border: none !important;
         border-bottom: 0.75pt solid #000 !important;
-        padding: 4pt 6pt;
-        text-align: center;
+        padding: 3pt 4pt;
+        text-align: left;
         font-weight: bold;
-        font-size: 8pt;
+        font-size: 7.5pt;
         background: transparent !important;
         color: #000;
       }
       .preview-paper tbody td, .preview-paper td {
         border: none !important;
-        padding: 3pt 6pt;
-        font-size: 8pt;
+        padding: 2.5pt 4pt;
+        font-size: 7.5pt;
+        vertical-align: top;
         background: transparent !important;
         color: #000;
       }
@@ -6536,13 +7142,11 @@ const getFormatCSS = (format: string) => {
         letter-spacing: 0.5px;
       }
       .preview-paper .paper-figure, .preview-paper figure, .preview-paper .diagram-container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
+        display: block;
+        text-align: center;
         margin: 10pt auto;
         width: 100%;
-        break-inside: avoid;
+        break-inside: avoid-column;
         page-break-inside: avoid;
       }
       .preview-paper .paper-figure img, .preview-paper figure img, .preview-paper .diagram-container img {
@@ -6564,24 +7168,35 @@ const getFormatCSS = (format: string) => {
       .preview-paper .figure-caption strong, .preview-paper figcaption strong {
         font-weight: bold;
       }
-      .preview-paper .equation-wrapper, .preview-paper .katex-display {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
+      .preview-paper .equation-wrapper {
+        display: block !important;
         position: relative !important;
         width: 100% !important;
-        margin: 6pt 0 !important;
-        overflow-x: visible !important;
-      }
-      .preview-paper .katex-display > .katex {
+        margin: 7pt auto !important;
+        padding: 2pt 24pt 2pt 0 !important;
         text-align: center !important;
-        width: 100% !important;
+        box-sizing: border-box !important;
+        break-inside: avoid-column !important;
       }
-      .preview-paper .katex-display > .katex > .katex-html > .tag {
+      .preview-paper .equation-wrapper .equation-num {
         position: absolute !important;
         right: 0 !important;
-        font-size: 9.5pt !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        font-size: 9pt !important;
         color: #000 !important;
+      }
+      .preview-paper .katex-display {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 4pt 0 !important;
+        text-align: center !important;
+        font-size: 0.92em !important;
+      }
+      .preview-paper .katex-display > .katex {
+        max-width: 100% !important;
+        white-space: normal !important;
       }
       .preview-paper .bibliography-entry {
         margin-bottom: 3pt;
@@ -6892,7 +7507,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
             const id = `mermaid-live-${Date.now()}-${idx++}`;
             const { svg } = await mermaidObj.render(id, cleanedText);
             const div = document.createElement("div");
-            div.className = "flex justify-center my-4 w-full";
+            div.className = "diagram-container my-3 text-center w-full";
             div.innerHTML = svg;
             pre.replaceWith(div);
           } catch (err) {
@@ -7003,29 +7618,47 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
       // 2. Process table formatting and table numbering
       const tables = container.querySelectorAll("table");
       tables.forEach((table: any, idx) => {
-        // Skip tables already inside custom figures or that already have a caption
+        // Skip tables already inside custom figures or IEEE table containers
         if (
+          table.closest('.ieee-table-container') ||
           table.closest('figure') ||
           table.closest('.custom-replaced-table') ||
           table.parentNode?.querySelector('figcaption') ||
           table.parentNode?.querySelector('.table-caption') ||
           table.previousElementSibling?.classList?.contains("table-caption")
         ) {
+          const hdrCount = table.querySelectorAll("thead th, tr:first-child th, tr:first-child td").length;
+          if (hdrCount >= 5 && !table.getAttribute("data-span-mode")) {
+            table.setAttribute("data-span-mode", "wide");
+            table.closest('.ieee-table-container')?.setAttribute("data-span-mode", "wide");
+          }
           return;
         }
         const tableIndex = idx + 1;
+        const headerCols = Array.from(table.querySelectorAll("thead th, tr:first-child th, tr:first-child td")).map((el: any) => el.textContent?.trim() || "");
+        const isWide = headerCols.length >= 5;
+        table.setAttribute("data-span-mode", isWide ? "wide" : "column");
         table.style.width = "100%";
         table.style.borderCollapse = "collapse";
-        table.style.margin = "12pt 0";
-        table.style.fontSize = "9pt";
-        
-        const cells = table.querySelectorAll("th, td");
-        cells.forEach((c: any) => {
-          c.style.border = "none";
-          c.style.borderTop = "1px solid #000";
-          c.style.borderBottom = "1px solid #000";
-          c.style.padding = "6px";
-          c.style.textAlign = "center";
+        table.style.margin = "4pt 0 10pt 0";
+        table.style.fontSize = "7.5pt";
+        table.style.borderTop = "1.5pt solid #000";
+        table.style.borderBottom = "1.5pt solid #000";
+        table.style.tableLayout = isWide ? "auto" : "fixed";
+        table.style.wordWrap = "break-word";
+
+        table.querySelectorAll("th").forEach((th: any) => {
+          th.style.border = "none";
+          th.style.borderBottom = "0.75pt solid #000";
+          th.style.padding = "3pt 4pt";
+          th.style.textAlign = "left";
+          th.style.fontWeight = "bold";
+        });
+        table.querySelectorAll("td").forEach((td: any) => {
+          td.style.border = "none";
+          td.style.padding = "2.5pt 4pt";
+          td.style.textAlign = "left";
+          td.style.verticalAlign = "top";
         });
 
         // Try to find an existing table caption in the paragraphs before the table
@@ -7043,7 +7676,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
           sibling = sibling.previousElementSibling;
         }
 
-        const cols = Array.from(table.querySelectorAll("th, tr:first-child td")).map((el: any) => el.textContent?.trim() || "");
+        const cols = Array.from(table.querySelectorAll("thead th, tr:first-child th, tr:first-child td")).map((el: any) => el.textContent?.trim() || "");
         
         let tableTitle = "";
         if (existingCaptionText) {
@@ -7143,6 +7776,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
           baseElementForSibling.parentNode?.insertBefore(captionDiv, baseElementForSibling.nextSibling);
         }
       });
+      fitWideEquationsInRoot(container);
     };
 
     const runQualityControl = (container: HTMLDivElement) => {
@@ -7191,6 +7825,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
                  .replace(/sequenceDiagram[\s\S]*$/g, '');
         n.nodeValue = val;
       });
+      fitWideEquationsInRoot(container);
     };
 
     const timer = setTimeout(async () => {
@@ -7258,6 +7893,18 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
   let currentSecTitle = '';
   let currentSecContent = '';
 
+  const appendPreviewSection = (secTitle: string, secBody: string, isIntro: boolean) => {
+    if (format === 'IEEE') {
+      const body = isIntro
+        ? secBody.replace(/<p(?![^>]*class=)([^>]*)>/i, '<p class="ieee-intro-first"$1>')
+        : secBody;
+      sectionsHTML += `<h2>${secTitle}</h2>\n${body}\n`;
+    } else {
+      sectionsHTML += `<section class="mb-4"><h2>${secTitle}</h2><div>${secBody}</div></section>`;
+    }
+  };
+  let previewFirstIntroUsed = false;
+
   children.forEach((child: any) => {
     const text = child.textContent?.trim() || '';
     if (child.tagName === 'H2' || child.tagName === 'H1') {
@@ -7269,7 +7916,9 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
         } else if (currentSecTitle.toLowerCase().includes('keyword')) {
           keywordsContent = currentSecContent;
         } else {
-          sectionsHTML += `<section class="mb-4"><h2>${currentSecTitle}</h2><div>${currentSecContent}</div></section>`;
+          const isIntro = !previewFirstIntroUsed && /introduction/i.test(currentSecTitle);
+          if (isIntro) previewFirstIntroUsed = true;
+          appendPreviewSection(currentSecTitle, currentSecContent, isIntro);
         }
       }
       currentSecTitle = text;
@@ -7298,7 +7947,9 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
     } else if (currentSecTitle.toLowerCase().includes('keyword')) {
       keywordsContent = currentSecContent;
     } else {
-      sectionsHTML += `<section class="mb-4"><h2>${currentSecTitle}</h2><div>${currentSecContent}</div></section>`;
+      const isIntro = !previewFirstIntroUsed && /introduction/i.test(currentSecTitle);
+      if (isIntro) previewFirstIntroUsed = true;
+      appendPreviewSection(currentSecTitle, currentSecContent, isIntro);
     }
   }
 
@@ -7309,10 +7960,10 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
     
     if (format === 'IEEE') {
       const keywordsHTML = cleanKeywords 
-        ? `<p style="text-indent:0; font-size:9pt; font-weight:bold; margin-top:6pt;"><em>Keywords</em>—${cleanKeywords}</p>`
+        ? `<p style="text-indent:0; font-size:9pt; font-weight:bold; margin-top:4pt;"><em>Index Terms</em>—${cleanKeywords}</p>`
         : '';
       abstractSectionHTML = `
-        <div class="abstract-section" style="grid-column: 1 / span 2; margin-bottom: 12pt;">
+        <div class="abstract-section" style="margin-bottom: 10pt;">
           <p style="text-indent:0; font-size:9pt; font-weight:bold;"><em>Abstract</em>—${cleanAbstract}</p>
           ${keywordsHTML}
         </div>
@@ -7358,7 +8009,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
 
   return (
     <div className="flex flex-col border border-zinc-800 rounded-xl bg-white text-zinc-900 overflow-hidden h-[600px]">
-      <div className="flex items-center justify-between p-3 bg-zinc-150 border-b border-zinc-300">
+      <div className="flex items-center justify-between p-3 bg-zinc-100 border-b border-zinc-300">
         <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5 font-sans">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" /> Live Paper Preview ({format} format)
         </span>
@@ -7366,7 +8017,7 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
       <div className="flex-grow overflow-y-auto p-6 bg-zinc-100">
         <div 
           ref={containerRef} 
-          className="preview-paper shadow-md rounded border border-zinc-250 mx-auto w-full max-w-[800px] overflow-hidden"
+          className="preview-paper shadow-md rounded border border-zinc-200 mx-auto w-full max-w-[800px] overflow-hidden"
         >
           <style dangerouslySetInnerHTML={{ __html: getFormatCSS(format) }} />
           <h1 className="doc-title">{title}</h1>
@@ -7377,10 +8028,10 @@ function LivePreview({ htmlContent, format, project, citations }: { htmlContent:
           </div>
 
           {format === 'IEEE' ? (
-            <>
-              <div dangerouslySetInnerHTML={{ __html: abstractSectionHTML }} />
-              <div className="main-content" dangerouslySetInnerHTML={{ __html: sectionsHTML }} />
-            </>
+            <div 
+              className="main-content"
+              dangerouslySetInnerHTML={{ __html: `${abstractSectionHTML} ${sectionsHTML}` }} 
+            />
           ) : (
             <div 
               className={format === 'ACM' || format === 'Springer' ? 'main-content' : ''}

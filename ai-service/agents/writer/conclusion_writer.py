@@ -6,7 +6,10 @@ def write_conclusion(query: str, context: str, user_api_keys: Optional[Dict[str,
     Drafts the Conclusion section of the academic paper.
     """
     if user_api_keys:
-        system = "You are an Academic Writer. Draft a concise 100-word Conclusion section summarizing key achievements."
+        system = (
+            "You are an Academic Writer adhering strictly to IEEE style. "
+            "Draft a concise, high-impact Conclusion (120-160 words) synthesizing verified quantitative improvements and closing contributions. Use pure prose paragraphs (no bullet lists)."
+        )
         try:
             return call_llm(system, f"Topic: {query}\nContext: {context[:2000]}", user_api_keys=user_api_keys)
         except Exception as e:

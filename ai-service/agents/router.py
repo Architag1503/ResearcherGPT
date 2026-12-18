@@ -758,13 +758,13 @@ def generate_fallback_data(agent_name: str, project_id: str, query: str, pages: 
                 
             elif title_name == "10. Results and Evaluation":
                 content_parts.append(
-                    f"The experimental results demonstrate that our GSS framework achieves significant gains. "
-                    f"Below is a comparison table:\n\n"
-                    f"| Model / Framework | Latency (ms) | Accuracy (%) | Token Consumption | Status |\n"
-                    f"|---|---|---|---|---|\n"
-                    f"| Standard RAG | 320ms | 82.4% | 1.0x | Baseline |\n"
-                    f"| Chain-of-Thought | 780ms | 87.8% | 2.5x | Baseline |\n"
-                    f"| **Proposed GSS (Ours)** | **140ms** | **94.2%** | **0.8x** | **Optimal** |\n\n"
+                    f"The experimental results demonstrate that our GSS framework achieves significant gains across latency, factual accuracy, and token overhead.\n\n"
+                    f"Table I: Comparative Evaluation of Proposed GSS Framework Against Single-Agent Baselines\n\n"
+                    f"| Model / Framework | Latency (ms) | Accuracy (%) | Token Usage |\n"
+                    f"|---|---|---|---|\n"
+                    f"| Standard RAG | 320 ms | 82.4% | 1.0x |\n"
+                    f"| Chain-of-Thought | 780 ms | 87.8% | 2.5x |\n"
+                    f"| **Proposed GSS** | **140 ms** | **94.2%** | **0.8x** |\n\n"
                     f"Our framework reduces token consumption while improving overall semantic accuracy. The latency improvement "
                     f"represents a 2.2x speedup compared to standard RAG, and a 5.5x speedup compared to Chain-of-Thought."
                 )
@@ -1112,7 +1112,19 @@ def comparison_node(state: AgentWorkflowState) -> AgentWorkflowState:
         
     state["comparison_matrix"] = comparison_matrix
     state["logs"].append(f"Comparative Analysis Agent constructed comparison matrix with {len(comparison_matrix)} rows.")
-    report_progress(state["run_id"], "Literature Agent", "completed", logs="Literature reviews, methodologies, and comparison matrix compiled.", output={"reviews_count": len(state["literature_reviews"]), "matrix_rows": len(comparison_matrix)})
+    report_progress(
+        state["run_id"],
+        "Literature Agent",
+        "completed",
+        logs="Literature reviews, methodologies, and comparison matrix compiled.",
+        output={
+            "reviews_count": len(state["literature_reviews"]),
+            "matrix_rows": len(comparison_matrix),
+            "reviews": state.get("literature_reviews", []),
+            "comparison_matrix": comparison_matrix,
+            "methodologies": state.get("methodologies", []),
+        },
+    )
     return state
 
 # Agent 6: Trend Analysis Node
@@ -1201,9 +1213,12 @@ def citation_verification_node(state: AgentWorkflowState) -> AgentWorkflowState:
     
     citations = []
     
-    # 2. Also check if project has user-uploaded processed papers
+    # 2. Also check if project has user-uploaded processed papers (skip synthetic agent_literature_review summaries)
     project_papers = get_project_papers(state["project_id"])
     for p in project_papers:
+        p_meta = p.get("metadata") or {}
+        if isinstance(p_meta, dict) and p_meta.get("source") == "agent_literature_review":
+            continue
         if p.get("title") and not any(a["title"].lower() == p["title"].lower() for a in academic_papers):
             raw_authors = p.get("authors")
             authors_list = raw_authors if isinstance(raw_authors, list) and raw_authors else ([str(raw_authors)] if raw_authors else ["Author"])
@@ -1369,12 +1384,33 @@ def _enhance_sections_content(sections: list) -> list:
     table_counter = [1]
     equation_counter = [1]
 
-    def upgrade_markdown_table(match):
-        """Convert a raw markdown table to full HTML with proper thead/tbody."""
-        table_text = match.group(0)
+    def _render_ieee_table_html(roman_num: str, table_title: str, col_count: int, thead: str, tbody: str) -> str:
+        """Render a two-tier IEEE booktabs HTML table with automatic wide spanning for >= 5 columns."""
+        wide_attr = ' data-span-mode="wide"' if col_count >= 5 else ' data-span-mode="column"'
+        clean_title = re.sub(r'^(?:TABLE|Table)\s*[IVXLCDM\d]*\s*[:.\-\u2014]?\s*', '', (table_title or '').strip(), flags=re.IGNORECASE).strip()
+        if not clean_title:
+            clean_title = "COMPARATIVE QUANTITATIVE SUMMARY"
+        clean_title = clean_title.rstrip('.').upper()
+        table_style = (
+            "width:100%;border-collapse:collapse;font-size:7.5pt;"
+            "border-top:1.5pt solid #000;border-bottom:1.5pt solid #000;"
+            + ("table-layout:auto;" if col_count >= 5 else "table-layout:fixed;word-wrap:break-word;")
+        )
+        return (
+            f'\n<div class="ieee-table-container"{wide_attr} style="margin:10pt 0 12pt 0;break-inside:avoid;page-break-inside:avoid;">'
+            f'<div class="ieee-table-label" style="text-align:center;font-size:8pt;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2pt;color:#000;">TABLE {roman_num}</div>'
+            f'<div class="ieee-table-title" style="text-align:center;font-size:8pt;text-transform:uppercase;margin-bottom:5pt;color:#000;">{clean_title}</div>'
+            f'<table class="research-table"{wide_attr} style="{table_style}">{thead}{tbody}</table>'
+            f'</div>\n'
+        )
+
+    def upgrade_markdown_table(match, section_title: str = ""):
+        """Convert an optional contextual caption line + markdown pipe-table into IEEE booktabs HTML."""
+        raw_cap = (match.group(1) or "").strip()
+        table_text = match.group(2)
         raw_lines = [l for l in table_text.strip().split('\n') if l.strip()]
         if len(raw_lines) < 2:
-            return table_text
+            return match.group(0)
 
         def parse_row(line):
             return [cell.strip() for cell in line.strip('|').split('|')]
@@ -1386,92 +1422,104 @@ def _enhance_sections_content(sections: list) -> list:
             if row:
                 body_rows.append(row)
 
-        col_count = len(header_row)
-        thead = "<thead><tr>" + "".join(f'<th style="border:none; border-top:1px solid #000; border-bottom:2px solid #000; padding:6px; text-align:center; font-weight:bold;">{h}</th>' for h in header_row) + "</tr></thead>"
+        col_count = max(len(header_row), 1)
+        thead = "<thead><tr>" + "".join(
+            f'<th style="border:none;border-bottom:0.75pt solid #000;padding:3pt 4pt;text-align:left;font-weight:bold;background:transparent;">{h}</th>'
+            for h in header_row
+        ) + "</tr></thead>"
         tbody_rows = []
         for row in body_rows:
-            # Pad short rows
             padded = row + [""] * (col_count - len(row))
-            tbody_rows.append("<tr>" + "".join(f'<td style="border:none; border-top:1px solid #000; border-bottom:1px solid #000; padding:6px; text-align:center;">{c}</td>' for c in padded[:col_count]) + "</tr>")
+            tbody_rows.append(
+                "<tr>" + "".join(
+                    f'<td style="border:none;padding:2.5pt 4pt;text-align:left;vertical-align:top;">{c}</td>'
+                    for c in padded[:col_count]
+                ) + "</tr>"
+            )
         tbody = "<tbody>" + "".join(tbody_rows) + "</tbody>"
 
         tnum = table_counter[0]
         table_counter[0] += 1
         roman_num = to_roman(tnum)
-        caption = f"<div class=\"table-caption\" style=\"text-align:center; font-size:8.5pt; font-weight:bold; text-transform:uppercase; margin-bottom:6pt; color:#000;\">TABLE {roman_num}: ACADEMIC EXPERIMENTAL EVALUATION</div>"
-        return f"\n{caption}\n<table class='research-table' style='width:100%;border-collapse:collapse;margin:12pt auto;font-size:9pt;page-break-inside:avoid;break-inside:avoid;'>{thead}{tbody}</table>\n"
+        inferred_title = raw_cap if raw_cap else f"{section_title or 'EXPERIMENTAL'} COMPARISON MATRIX"
+        return _render_ieee_table_html(roman_num, inferred_title, col_count, thead, tbody)
 
     def upgrade_img_container(match):
-        """Wrap a plain <img> tag in an IEEE-style figure container with caption."""
+        """Wrap a plain <img> tag in an IEEE-style figure container with justified 8pt Fig. X. caption."""
         img_tag = match.group(0)
         if 'style=' not in img_tag:
-            img_tag = img_tag.replace('<img', '<img style="max-width:100%; border:1px solid #ddd; padding:10px; background:#fff; display:block; margin:0 auto;"')
+            img_tag = img_tag.replace('<img', '<img style="max-width:100%; height:auto; border:1px solid #d4d4d8; padding:6px; background:#fff; display:block; margin:0 auto;"')
         alt_match = re.search(r'alt=["\']([^"\']*)["\']', img_tag)
-        alt = alt_match.group(1) if alt_match else "Diagram"
+        alt = (alt_match.group(1) if alt_match else "System Architecture Diagram").strip().rstrip('.')
         fnum = figure_counter[0]
         figure_counter[0] += 1
-        caption = f"Fig. {fnum}. {alt}."
         return (
-            f'\n<div class="diagram-container" style="text-align:center;margin:18pt auto;width:100%;">'
+            f'\n<div class="diagram-container" style="text-align:center;margin:10pt auto 12pt auto;width:100%;">'
             f'{img_tag}'
-            f'<p class="figure-caption" style="font-size:8.5pt;color:#333;margin-top:6px;font-style:italic;">{caption}</p>'
+            f'<figcaption class="figure-caption" style="font-size:8pt;color:#000;margin-top:5pt;text-align:justify;line-height:1.25;"><strong>Fig. {fnum}.</strong> {alt}.</figcaption>'
             f'</div>\n'
         )
 
     enhanced = []
     for s in sections:
         content = s.get("content", "")
+        sec_clean_title = re.sub(r'^(?:\d+\.|[IVXLCDM]+\.)\s*', '', s.get("title", "")).strip()
         if not content:
             enhanced.append(s)
             continue
 
-        # 1. Upgrade raw markdown tables (lines starting with |...|)
+        # 1. Upgrade raw markdown tables (capturing an optional preceding Table caption line)
         content = re.sub(
-            r'(\|.+\|\n\|[-|: ]+\|\n(?:\|.+\|\n?)+)',
-            upgrade_markdown_table,
-            content
+            r'(?:^(?:\*{0,2}Table\s+[IVXLCDM\d]*[:.\-\u2014]?\s*([^\n]+?)\*{0,2})\n+)?(\|.+\|\n\|[-|: ]+\|\n(?:\|.+\|\n?)+)',
+            lambda m: upgrade_markdown_table(m, sec_clean_title),
+            content,
+            flags=re.IGNORECASE | re.MULTILINE
         )
 
-        # 1b. Upgrade existing HTML tables to include proper IEEE styles and sequential Roman captions
-        if "<table>" in content or "<table" in content:
+        # 1b. Upgrade existing HTML tables to proper IEEE booktabs styling and contextual captions
+        if "<table" in content.lower():
             def repair_html_table(match):
                 whole_match = match.group(0)
+                existing_cap = (match.group(1) or "").strip()
                 table_body = match.group(2)
-                if 'class="research-table"' in whole_match or "class='research-table'" in whole_match:
+                if 'class="ieee-table-container"' in whole_match or 'data-span-mode' in whole_match:
                     return whole_match
-                rows = re.findall(r'<tr[^>]*>[\s\S]*?<\/tr>', table_body, re.IGNORECASE)
-                clean_rows = []
-                for row in rows:
-                    cells = re.findall(r'<t[dh][^>]*>([\s\S]*?)<\/t[dh]>', row, re.IGNORECASE)
-                    is_separator = all(re.match(r'^:?-+:?$', cell.strip()) for cell in cells) if cells else False
-                    if not is_separator:
-                        styled_row = row
-                        styled_row = re.sub(
-                            r'<td[^>]*>', 
-                            r'<td style="border:none; border-top:1px solid #000; border-bottom:1px solid #000; padding:6px; text-align:center;">', 
-                            styled_row, 
-                            flags=re.IGNORECASE
+                rows = re.findall(r'<tr[^>]*>([\s\S]*?)<\/tr>', table_body, re.IGNORECASE)
+                clean_head = ""
+                clean_body_rows = []
+                col_count = 1
+                for idx_r, row_inner in enumerate(rows):
+                    cells = re.findall(r'<(t[dh])[^>]*>([\s\S]*?)<\/t[dh]>', row_inner, re.IGNORECASE)
+                    is_separator = all(re.match(r'^:?-+:?$', cell[1].strip()) for cell in cells) if cells else False
+                    if is_separator or not cells:
+                        continue
+                    col_count = max(col_count, len(cells))
+                    has_th = any(c[0].lower() == 'th' for c in cells)
+                    if has_th or idx_r == 0 and not clean_head:
+                        clean_head = "<thead><tr>" + "".join(
+                            f'<th style="border:none;border-bottom:0.75pt solid #000;padding:3pt 4pt;text-align:left;font-weight:bold;background:transparent;">{c[1].strip()}</th>'
+                            for c in cells
+                        ) + "</tr></thead>"
+                    else:
+                        clean_body_rows.append(
+                            "<tr>" + "".join(
+                                f'<td style="border:none;padding:2.5pt 4pt;text-align:left;vertical-align:top;">{c[1].strip()}</td>'
+                                for c in cells
+                            ) + "</tr>"
                         )
-                        styled_row = re.sub(
-                            r'<th[^>]*>', 
-                            r'<th style="border:none; border-top:1px solid #000; border-bottom:2px solid #000; padding:6px; text-align:center; font-weight:bold;">', 
-                            styled_row, 
-                            flags=re.IGNORECASE
-                        )
-                        clean_rows.append(styled_row)
-                
-                clean_table_body = "\n".join(clean_rows)
+
                 tnum = table_counter[0]
                 table_counter[0] += 1
                 roman_num = to_roman(tnum)
-                
-                caption = f"<div class=\"table-caption\" style=\"text-align:center; font-size:8.5pt; font-weight:bold; text-transform:uppercase; margin-bottom:6pt; color:#000;\">TABLE {roman_num}: ACADEMIC EXPERIMENTAL EVALUATION</div>"
-                return f"{caption}\n<table class=\"research-table\" style=\"width:100%; border-collapse:collapse; margin:12pt 0; font-size:9pt; page-break-inside:avoid; break-inside:avoid;\">{clean_table_body}</table>"
+                cap_plain = re.sub(r'<[^>]*>', ' ', existing_cap).strip()
+                if not cap_plain or "ACADEMIC EXPERIMENTAL EVALUATION" in cap_plain.upper():
+                    cap_plain = f"{sec_clean_title or 'EXPERIMENTAL'} EVALUATION SUMMARY"
+                return _render_ieee_table_html(roman_num, cap_plain, col_count, clean_head, "<tbody>" + "".join(clean_body_rows) + "</tbody>")
 
             content = re.sub(
-                r'(<div[^>]*class=["\']table-caption["\'][^>]*>[\s\S]*?<\/div>\s*)?<table[^>]*>([\s\S]*?)<\/table>', 
-                repair_html_table, 
-                content, 
+                r'(<div[^>]*class=["\']table-caption["\'][^>]*>[\s\S]*?<\/div>\s*)?<table[^>]*>([\s\S]*?)<\/table>',
+                repair_html_table,
+                content,
                 flags=re.IGNORECASE
             )
 
@@ -1499,14 +1547,12 @@ def _enhance_sections_content(sections: list) -> list:
                     return match.group(0)
                 
                 alt_match = re.search(r'alt=["\']([^"\']*)["\']', img_tag, re.IGNORECASE)
-                alt = alt_match.group(1) if alt_match else "System Diagram"
+                alt = (alt_match.group(1) if alt_match else "System Architecture Diagram").strip().rstrip('.')
                 
                 fnum = figure_counter[0]
                 figure_counter[0] += 1
-                caption = f"Fig. {fnum}. {alt}."
-                
-                caption_p = f'<p class="figure-caption" style="font-size:8.5pt;color:#333;margin-top:6px;text-align:center;font-style:italic;">{caption}</p>'
-                return match.group(0).replace('</div>', f'{caption_p}\n</div>')
+                caption_html = f'<figcaption class="figure-caption" style="font-size:8pt;color:#000;margin-top:5pt;text-align:justify;line-height:1.25;"><strong>Fig. {fnum}.</strong> {alt}.</figcaption>'
+                return match.group(0).replace('</div>', f'{caption_html}\n</div>')
                 
             content = re.sub(
                 r'(<div[^>]*class=["\']diagram-container[^"\']*["\'][^>]*>([\s\S]*?(<img\s[^>]*>)[\s\S]*?)<\/div>)',
@@ -1521,11 +1567,11 @@ def _enhance_sections_content(sections: list) -> list:
             fnum = figure_counter[0]
             figure_counter[0] += 1
             return (
-                f'\n<div class="diagram-container" style="text-align:center;margin:18pt auto;padding:20px;'
-                f'border:1px dashed #bbb;background:#fafafa;">'
-                f'<pre style="text-align:left;font-size:7.5pt;color:#555;overflow:auto;">{code}</pre>'
-                f'<p class="figure-caption" style="font-size:8.5pt;color:#333;margin-top:6px;font-style:italic;">'
-                f'Fig. {fnum}. System architecture diagram.</p>'
+                f'\n<div class="diagram-container" style="text-align:center;margin:12pt auto;padding:12px;'
+                f'border:1px solid #d4d4d8;background:#fafafa;">'
+                f'<pre style="text-align:left;font-size:7.5pt;color:#333;overflow:auto;">{code}</pre>'
+                f'<figcaption class="figure-caption" style="font-size:8pt;color:#000;margin-top:5pt;text-align:justify;line-height:1.25;">'
+                f'<strong>Fig. {fnum}.</strong> System architecture workflow diagram.</figcaption>'
                 f'</div>\n'
             )
         content = re.sub(r'```mermaid\n([\s\S]*?)\n```', mermaid_fallback, content)
@@ -1550,11 +1596,10 @@ def _enhance_sections_content(sections: list) -> list:
 
     return enhanced
 
-def replace_diagrams_with_napkin(sections: list) -> list:
+def replace_diagrams_with_napkin(sections: list, user_api_keys: Optional[Dict[str, Any]] = None) -> list:
     """
-    Multi-engine academic visual generator:
-    Attempts Qwen Image Generation first, falling back to Napkin AI for diagrams and schematics.
-    Wraps generated visuals in standard customizable figure markup recognized by the Writing Workspace replacer.
+    Multi-engine academic visual generator strictly using user-supplied API keys:
+    Attempts user Qwen/Napkin key if supplied, or generates clean vector SVG schematics via user LLM keys.
     """
     from services.visual_generator import generate_visual
     import re
@@ -1578,7 +1623,7 @@ def replace_diagrams_with_napkin(sections: list) -> list:
                 f"{mermaid_code}\n\n"
                 f"Render as a clean schematic block diagram, minimalist monochrome/slate tones, white background."
             )
-            img_path = generate_visual(prompt, visual_type="diagram")
+            img_path = generate_visual(prompt, visual_type="diagram", user_api_keys=user_api_keys)
             if img_path:
                 escaped_code = mermaid_code.replace('"', '&quot;').replace('\n', '&#10;')
                 curr_idx = fig_idx
@@ -1613,7 +1658,7 @@ def replace_diagrams_with_napkin(sections: list) -> list:
                             f"{ascii_text}\n\n"
                             f"Render as a clean, publication-grade academic flowchart."
                         )
-                        img_path = generate_visual(prompt, visual_type="diagram")
+                        img_path = generate_visual(prompt, visual_type="diagram", user_api_keys=user_api_keys)
                         if img_path:
                             escaped_ascii = ascii_text.replace('"', '&quot;').replace('\n', '&#10;')
                             curr_idx = fig_idx
@@ -1640,7 +1685,7 @@ def replace_diagrams_with_napkin(sections: list) -> list:
                     f"{ascii_text}\n\n"
                     f"Render as a clean, publication-grade academic flowchart."
                 )
-                img_path = generate_visual(prompt, visual_type="diagram")
+                img_path = generate_visual(prompt, visual_type="diagram", user_api_keys=user_api_keys)
                 if img_path:
                     escaped_ascii = ascii_text.replace('"', '&quot;').replace('\n', '&#10;')
                     curr_idx = fig_idx
@@ -1693,22 +1738,34 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
         {
             "name": "Part 2: Context & Motivation", 
             "sections": ["## 2. Related Work", "## 3. Research Gap", "## 4. Objectives"],
-            "focus": "Formal literature synthesis citing relevant papers in brackets like [1], [2], identification of gaps in contemporary research, and definition of explicit research objectives."
+            "focus": (
+                "Formal literature synthesis grouping prior methods into subsections ('### A. ...'), citing papers numerically with [1], [2] (NEVER author-year keys like [Smith2024]), "
+                "explicit research gaps, and crisp numbered research objectives. When comparing >=3 prior approaches, include a compact 3-4 column markdown table preceded by a 'Table I: Descriptive Title' line."
+            )
         },
         {
             "name": "Part 3: Framework & Methodology", 
             "sections": ["## 5. Proposed Framework", "## 6. System Architecture", "## 7. Methodology"],
-            "focus": "Describe the proposed model/system. You MUST derive mathematical formulations using LaTeX/KaTeX (use $$...$$ for block equations, and $...$ for inline equations). You MUST include a detailed, complete architectural diagram in Mermaid syntax inside a ```mermaid code block. Be highly technical."
+            "focus": (
+                "Describe the proposed model and formal methodology. Derive compact single-column mathematical formulations using clean LaTeX/KaTeX ($$...$$ for block equations, $...$ inline, splitting wide equations with \\begin{aligned}...\\end{aligned} and raw '&' rather than '&amp;'). "
+                "Include a complete system architecture diagram inside a ```mermaid block, and if proposing an iterative/inference procedure, include a crisp pseudocode block starting with 'Algorithm 1: <Title>' inside a ```algorithm fenced block."
+            )
         },
         {
             "name": "Part 4: Implementation & Evaluation", 
             "sections": ["## 8. Implementation Details", "## 9. Experimental Setup", "## 10. Results and Evaluation"],
-            "focus": "Specify hyperparameters, software packages, dataset information, hardware specifications, and experimental evaluation results. You MUST present the data and metrics in Markdown tables. Compare performance against baseline models."
+            "focus": (
+                "Specify exact hyperparameters, libraries, datasets, hardware, and quantitative benchmarks. Present evaluation metrics in concise Markdown tables preceded by descriptive captions ('Table II: Comparative Performance on ...'). "
+                "Keep tables to 3-4 columns when possible so they fit a single IEEE column cleanly without wrapping issues; only use 5+ columns for master ablation tables."
+            )
         },
         {
             "name": "Part 5: Discussion & References", 
             "sections": ["## 11. Discussion", "## 12. Limitations", "## 13. Future Work", "## 14. Conclusion", "## References", "## Appendix"],
-            "focus": "Deep interpretation of the results, potential limitations of the system, avenues for future research, and a clear final summary. In '## References', list the full bibliographic details of the cited papers based on the bibliography context provided. Ensure the format matches the citation style."
+            "focus": (
+                "Interpret results, failure modes/limitations, future directions, and conclusion in crisp prose paragraphs (NO <br> breaks inside paragraphs). "
+                "In '## References', format every entry in strict IEEE numeric order matching in-text citations: '[1] A. Author and B. Author, \"Paper title,\" *Venue*, vol. V, no. N, pp. X-Y, Year.'"
+            )
         }
     ]
     
@@ -1717,7 +1774,14 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
     paper_text = ""
     written_sections_history = ""
     
-    system = f"You are a professional Academic Writing Agent producing a {pages}-page, publication-grade paper in {format_style} format with LaTeX math, ASCII/Mermaid diagrams, and Markdown tables. Be thorough and write complete, dense, academic text."
+    system = (
+        f"You are a senior Academic Writing Agent producing a {pages}-page IEEE publication-grade research manuscript in {format_style} two-column format. "
+        "STRICT RULES: (1) Always use numeric brackets [1], [2] in order of appearance—never author-year strings; "
+        "(2) Write clean paragraphs separated by blank lines (never <br>); "
+        "(3) Preceded every markdown table with 'Table I: <Specific Descriptive Title>'; "
+        "(4) Format equations cleanly in $...$ / $$...$$ for narrow IEEE columns without HTML entities; "
+        "(5) Ensure 'Keywords' outputs concise comma-separated Index Terms without trailing punctuation."
+    )
     
     try:
         for idx, batch in enumerate(batches):
@@ -1770,10 +1834,10 @@ def writer_node(state: AgentWorkflowState) -> AgentWorkflowState:
         print(f"Writer fallback engaged: {e}")
         sections = generate_fallback_data("writing", state["project_id"], state["query"], state.get("pages", 5))
             
-    # Post-process: Generate AI visuals (Qwen AI with Napkin fallback) for diagrams, tables, and formulas
+    # Post-process: Generate AI visuals strictly using the user's supplied API keys
     try:
-        print("[WriterNode] Processing visuals via Qwen AI & Napkin fallback...")
-        sections = replace_diagrams_with_napkin(sections)
+        print("[WriterNode] Processing visuals via user-supplied AI keys...")
+        sections = replace_diagrams_with_napkin(sections, user_api_keys=state.get("user_api_keys"))
     except Exception as diagram_err:
         print(f"[WriterNode] Visual post-processing failed (non-fatal): {diagram_err}")
 
@@ -1807,6 +1871,8 @@ def qa_node(state: AgentWorkflowState) -> AgentWorkflowState:
         "research_gaps": state["research_gaps"],
         "fact_checks": state["fact_checks"],
         "literature_reviews": state.get("literature_reviews", []),
+        "comparison_matrix": state.get("comparison_matrix", []),
+        "methodologies": state.get("methodologies", []),
         "qa_summary": qa_summary,
     }
     state["logs"].append(

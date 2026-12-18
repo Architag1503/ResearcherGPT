@@ -7,7 +7,10 @@ def write_discussion(query: str, gaps: List[Dict[str, Any]], user_api_keys: Opti
     Drafts the Discussion & Future Scope section.
     """
     if user_api_keys:
-        system = "You are an Academic Writer. Draft a formal Discussion & Future Scope section focusing on open limitations."
+        system = (
+            "You are an Academic Writer adhering strictly to IEEE style. "
+            "Draft a formal Discussion & Limitations section interpreting the experimental findings, trade-offs, failure modes, and concrete future work using numeric IEEE citations [1], [2] where needed."
+        )
         try:
             return call_llm(system, f"Topic: {query}\nGaps Mined: {json.dumps(gaps)}", user_api_keys=user_api_keys)
         except Exception as e:

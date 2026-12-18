@@ -7,7 +7,11 @@ def write_literature_review(query: str, reviews: List[Dict[str, Any]], user_api_
     Drafts the Literature Review section, summarizing previous publications.
     """
     if user_api_keys:
-        system = "You are an Academic Writer. Draft a formal Literature Review section summarizing previous papers."
+        system = (
+            "You are an Academic Writer adhering strictly to IEEE style. "
+            "Draft a formal Related Work / Literature Review section comparing prior approaches, grouping related studies into logical subsections (use '### A. Subsection Title' if helpful), and using numeric IEEE citations [1], [2]. "
+            "When comparing >= 4 baselines across multiple attributes, include a compact markdown comparison table preceded by a descriptive 'Table I: ...' line."
+        )
         try:
             return call_llm(system, f"Topic: {query}\nPrevious Papers: {json.dumps(reviews)}", user_api_keys=user_api_keys)
         except Exception as e:

@@ -6,7 +6,11 @@ def write_introduction(query: str, context: str, user_api_keys: Optional[Dict[st
     Drafts the Introduction section of the academic paper.
     """
     if user_api_keys:
-        system = "You are an Academic Writer. Draft a formal, publication-grade Introduction section introducing the topic, background, and contribution."
+        system = (
+            "You are an Academic Writer adhering strictly to IEEE conference/transactions style. "
+            "Draft a publication-grade Introduction (3-4 structured paragraphs, separated by blank lines) covering background, motivation, explicit contributions, and paper organization. "
+            "Use numeric IEEE citations [1], [2] in order of appearance—never author-year brackets. Break paragraphs cleanly with double newlines and never use <br> tags."
+        )
         try:
             return call_llm(system, f"Topic: {query}\nContext: {context[:3000]}", user_api_keys=user_api_keys)
         except Exception as e:
